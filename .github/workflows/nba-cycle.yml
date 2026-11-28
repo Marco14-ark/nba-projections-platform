@@ -41,11 +41,21 @@ jobs:
         id: fetch
         continue-on-error: true
         run: python scripts/fetch_capture.py "$RUNNER_TEMP/capture.json" --archive state/data/s2627/nba_2026_27_pbp_box.jsonl.gz
+      # plan B: nba.com blocks the runner -> use the newest unconsumed browser capture (inbox branch, scripts/mac/)
+      - uses: actions/checkout@v4
+        if: steps.fetch.outcome != 'success'
+        continue-on-error: true
+        with: { ref: inbox, path: inbox, fetch-depth: 1 }
+      - name: Browser capture fallback (inbox branch)
+        id: inbox
+        if: steps.fetch.outcome != 'success'
+        continue-on-error: true
+        run: python scripts/ci/inbox.py take inbox state/data "$RUNNER_TEMP/capture.json"
       - name: Model cycle (archive finals, settle published distributions, freeze due snapshots)
         id: cycle
-        if: steps.fetch.outcome == 'success'
+        if: steps.fetch.outcome == 'success' || steps.inbox.outcome == 'success'
         continue-on-error: true
-        run: python scripts/prospective_cycle.py "$RUNNER_TEMP/capture.json" | tee "$RUNNER_TEMP/cycle.log"
+        run: python scripts/prospective_cycle.py "$RUNNER_TEMP/capture.json" ${{ steps.inbox.outputs.forecast == 'false' && '--no-forecast' || '' }} | tee "$RUNNER_TEMP/cycle.log"
       - name: Sportsbook odds capture (own frequency + free-plan budget; never blocks projections)
         id: odds
         if: always()
@@ -71,7 +81,7 @@ jobs:
       - name: Public status
         if: always()
         env:
-          STEPS_JSON: '{"probe":"${{ steps.probe.outcome }}","fetch":"${{ steps.fetch.outcome }}","cycle":"${{ steps.cycle.outcome }}","export":"${{ steps.export.outcome }}","odds":"${{ steps.odds.outcome }}","market_gate":"${{ steps.market_gate.outcome }}"}'
+          STEPS_JSON: '{"probe":"${{ steps.probe.outcome }}","fetch":"${{ steps.fetch.outcome }}","inbox":"${{ steps.inbox.outcome }}","cycle":"${{ steps.cycle.outcome }}","export":"${{ steps.export.outcome }}","odds":"${{ steps.odds.outcome }}","market_gate":"${{ steps.market_gate.outcome }}"}'
         run: mkdir -p state/web/data && python scripts/ci/status.py state/web/data/status.json "$RUNNER_TEMP/probe.json" "$RUNNER_TEMP/cycle.log"
       - name: Persist state (append-only check, gzip chunks, single commit, force-pushed)
         id: persist

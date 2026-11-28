@@ -2,7 +2,9 @@
 // Produces one JSON download: schedule, latest official injury PDF, pregame boxscores (<= 2.5h to tip),
 // and final boxscore + play-by-play for every finished game not yet archived (pass known ids).
 // Gentle pacing; on any non-200 the item is recorded as missing — nothing is invented.
-async function captureBundle(knownFinalIds = [], fname = "nba_capture.json") {
+// postUrl: send the bundle to a local receiver (scripts/mac/receive_capture.py) instead of downloading it.
+// recentDays: only finished games that tipped within this many days are captured (the cloud archive dedups).
+async function captureBundle(knownFinalIds = [], fname = "nba_capture.json", postUrl = null, recentDays = 3) {
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const now = new Date();
   const sched = await fetch("https://cdn.nba.com/static/json/staticData/scheduleLeagueV2.json").then(r => r.json());
@@ -33,7 +35,7 @@ async function captureBundle(knownFinalIds = [], fname = "nba_capture.json") {
       if (r.status === 200) { const b = (await r.json()).game;
         live[g.gameId] = {status: b.gameStatusText, period: b.period, clock: b.gameClock, home: b.homeTeam.score, away: b.awayTeam.score, captured_at: new Date().toISOString()}; }
     }
-    if (g.st === 3 && !knownFinalIds.includes(g.gameId)) {
+    if (g.st === 3 && !knownFinalIds.includes(g.gameId) && (now - new Date(g.t)) / 86400000 <= recentDays) {
       const b = await fetch(`https://cdn.nba.com/static/json/liveData/boxscore/boxscore_${g.gameId}.json`); await sleep(300);
       const p = await fetch(`https://cdn.nba.com/static/json/liveData/playbyplay/playbyplay_${g.gameId}.json`); await sleep(300);
       if (b.status === 200 && p.status === 200) finals.push({gameId: g.gameId, actions: (await p.json()).game.actions, box: (await b.json()).game});
@@ -51,7 +53,12 @@ async function captureBundle(knownFinalIds = [], fname = "nba_capture.json") {
     } catch (e) {}
   }
   const out = {captured_at: now.toISOString(), rosters, injury_pdf_url: url, injury_pdf_b64: pdf, schedule: games, pregame_box: pre, finals, missing_finals: missing, live};
-  const blob = new Blob([JSON.stringify(out)], {type: "application/json"}); const el = document.createElement("a");
-  el.href = URL.createObjectURL(blob); el.download = fname; document.body.appendChild(el); el.click();
+  const blob = new Blob([JSON.stringify(out)], {type: "application/json"});
+  if (postUrl) {
+    const r = await fetch(postUrl, {method: "POST", body: blob, headers: {"Content-Type": "application/json"}});
+    if (r.status !== 200) throw new Error("receiver HTTP " + r.status);
+  } else {
+    const el = document.createElement("a"); el.href = URL.createObjectURL(blob); el.download = fname; document.body.appendChild(el); el.click();
+  }
   return {games: games.length, pdf: url, pregame: Object.keys(pre).length, finals: finals.length, missing, bytes: blob.size};
 }

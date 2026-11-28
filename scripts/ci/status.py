@@ -22,10 +22,17 @@ if os.path.exists(cycle_log):
             errors.append(f"settlement {cat} failed")
 OPTIONAL = ("team roster (stats.nba.com)",)   # enhancement only: names/current team also come from boxscores
 bad_sources = [k for k, v in probe.items() if isinstance(v, dict) and v.get("http") != 200]
-errors += [f"source unavailable: {k}" for k in bad_sources if k not in OPTIONAL]
+# plan B: nba.com blocked the runner but a browser capture from the inbox branch was used instead
+fallback = steps.get("fetch") not in ("success", None) and steps.get("inbox") == "success"
+CDN = tuple(k for k in bad_sources if "cdn.nba.com" in k)
+errors += [f"source unavailable: {k}" for k in bad_sources if k not in OPTIONAL and not (fallback and k in CDN)]
 warnings = [f"optional source unavailable: {k}" for k in bad_sources if k in OPTIONAL]
-OPTIONAL_STEPS = ("odds", "market_gate")      # sportsbook capture never blocks projections
-errors += [f"step failed: {k}" for k, v in steps.items() if v not in ("success", "skipped") and k not in OPTIONAL_STEPS]
+if fallback:
+    warnings.append("nba.com blocked the cloud runner; data from a browser capture (inbox) was used")
+    steps = {**steps, "fetch": "fallback"}
+OPTIONAL_STEPS = ("odds", "market_gate", "inbox")      # sportsbook capture never blocks projections
+steps = {k: v for k, v in steps.items() if not (k == "inbox" and v == "skipped")}
+errors += [f"step failed: {k}" for k, v in steps.items() if v not in ("success", "skipped", "fallback") and k not in OPTIONAL_STEPS]
 warnings += [f"optional step failed: {k}" for k, v in steps.items() if v not in ("success", "skipped") and k in OPTIONAL_STEPS]
 odds_f = os.path.join(os.environ.get("NBA_DATA_DIR", ""), "odds", "odds_status.json")
 odds = None
