@@ -45,7 +45,8 @@ elif state == "DEGRADED":
 elif state == "UNAVAILABLE":
     errors.append("DATA UNAVAILABLE: " + "; ".join([(data_source or {}).get("detail") or ""] if isinstance((data_source or {}).get("detail"), str) else (data_source or {}).get("detail") or []))
 OPTIONAL_STEPS = ("odds", "market_gate", "inbox")      # sportsbook capture never blocks projections
-steps = {k: v for k, v in steps.items() if not (k == "inbox" and v == "skipped")}
+# the inbox is an optional backup: "nothing new to use" (exit 1) is normal, not a failure
+steps = {k: v for k, v in steps.items() if not (k == "inbox" and v in ("skipped", "failure"))}
 errors += [f"step failed: {k}" for k, v in steps.items() if v not in ("success", "skipped", "fallback", "degraded") and k not in OPTIONAL_STEPS]
 warnings += [f"optional step failed: {k}" for k, v in steps.items() if v not in ("success", "skipped") and k in OPTIONAL_STEPS]
 odds_f = os.path.join(os.environ.get("NBA_DATA_DIR", ""), "odds", "odds_status.json")

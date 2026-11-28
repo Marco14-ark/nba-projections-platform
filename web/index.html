@@ -141,6 +141,32 @@ details.tech summary { cursor: pointer; }
 .gtabs button { background: none; border: 0; color: var(--muted); font-family: var(--font-display); font-size: 17px; font-weight: 600; padding: 8px 12px; cursor: pointer; white-space: nowrap; border-bottom: 2px solid transparent; }
 .gtabs button.on { color: var(--text); border-bottom-color: var(--accent); }
 [data-pane], [data-pane] .card > * { min-width: 0; }
+.mchips { gap: 6px; }
+.pgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 10px; }
+.pcard2 { text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px; color: var(--text); cursor: pointer; display: grid; gap: 10px; font: inherit; }
+.pcard2:hover { border-color: rgba(255,122,47,.5); }
+.pc-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.pc-head .mk { font-family: var(--font-display); font-weight: 700; font-size: 15px; color: var(--accent); }
+.pc-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pc-proj .k, .pc-side .k, .score-hero .k, .mgrid .k { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.pc-proj .big, .pc-side .big, .mgrid .big { font-family: var(--font-display); font-size: 30px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.pc-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pc-side { border-radius: 10px; padding: 8px 10px; background: var(--panel-2); }
+.pc-side.over { box-shadow: inset 3px 0 0 #ff7a2f; } .pc-side.under { box-shadow: inset 3px 0 0 #5aa9ff; }
+.pc-side.hl { outline: 1px solid rgba(54,211,153,.6); }
+.pc-line, .pc-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; }
+.num.pos { color: var(--good); } .num.neg { color: var(--bad); }
+.score-hero { text-align: center; }
+.hero-row { display: flex; justify-content: center; align-items: flex-end; gap: 22px; margin: 6px 0 10px; }
+.hero { font-family: var(--font-display); font-size: 52px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.vs { font-size: 32px; color: var(--muted); padding-bottom: 6px; }
+.mgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; margin-top: 12px; }
+.two2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 8px; }
+details.adv { margin-top: 14px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--panel); }
+details.adv > summary { cursor: pointer; font-family: var(--font-display); font-size: 17px; font-weight: 600; }
+.datebanner { margin: 8px 0; }
+.sec-h { font-family: var(--font-display); font-size: 20px; margin: 18px 0 8px; }
+
 .tag.res { color: var(--info); border-color: rgba(90,169,255,.5); }
 .ptab td .sub { display: block; font-size: 11px; color: var(--muted); }
 .ptab tr.best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
@@ -179,7 +205,7 @@ details.tech summary { cursor: pointer; }
 <aside class="drawer" id="drawer" aria-modal="true" role="dialog"></aside>
 
 <script>
-const S = { meta: null, slate: null, results: null, index: null, games: {}, teams: {}, date: null, market: "PTS", team: "ALL", q: "", gtab: "sum" };
+const S = { meta: null, slate: null, results: null, index: null, games: {}, teams: {}, date: null, market: "PTS", team: "ALL", q: "", gtab: "pp" };
 const $ = (sel, el = document) => el.querySelector(sel);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const f1 = x => x == null ? "—" : Number(x).toFixed(1);
@@ -187,9 +213,9 @@ const f0 = x => x == null ? "—" : Math.round(Number(x)).toString();
 const pct = x => x == null ? "—" : (100 * x).toFixed(1) + "%";
 const odds = x => x == null ? "—" : (x > 0 ? "+" + x : String(x));
 const sgn = x => x == null ? "—" : (x > 0 ? "+" : "") + Number(x).toFixed(1);
-const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-const tfmt = iso => new Date(iso).toLocaleString("es-MX", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-const hfmt = iso => new Date(iso).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" });
+const tz = "America/Mexico_City";
+const tfmt = iso => new Date(iso).toLocaleString("es-MX", { timeZone: tz, weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const hfmt = iso => new Date(iso).toLocaleTimeString("es-MX", { timeZone: tz, hour: "2-digit", minute: "2-digit" });
 const ago = iso => { const m = (Date.now() - new Date(iso)) / 60000; if (m < 60) return Math.round(m) + " min"; if (m < 48 * 60) return (m / 60).toFixed(1) + " h"; return Math.round(m / 1440) + " d"; };
 const WINDOW = { INITIAL: "Inicial", "6H": "6 h antes", "90M": "90 min antes", "30M": "30 min antes", "15M": "15 min antes" };
 const STATUS_ES = { OUT: "Fuera", QUESTIONABLE: "Duda", DOUBTFUL: "Improbable", PROBABLE: "Probable", AVAILABLE: "Disponible", NOT_WITH_TEAM: "No está con el equipo", SUSPENDED: "Suspendido", GTD: "Decisión de último momento" };
@@ -272,8 +298,8 @@ function renderStatus() {
 }
 
 // today in the viewer's own time zone (e.g. America/Mexico_City), as YYYY-MM-DD
-const localToday = () => new Date().toLocaleDateString("en-CA");
-const gameLocalDate = g => new Date(g.tip_utc).toLocaleDateString("en-CA");
+const localToday = () => new Date().toLocaleDateString("en-CA", { timeZone: tz });
+const gameLocalDate = g => new Date(g.tip_utc).toLocaleDateString("en-CA", { timeZone: tz });
 // dates shown: today and later; a past date only while one of its games is not final yet
 // (finished games live in Results)
 function datesAvailable() {
@@ -297,7 +323,7 @@ function pubTag(f) {
   if (k === "MIXTURE") return `<span class="tag mix" title="Mezcla ponderada con probabilidades empíricas de disponibilidad">Mezcla de escenarios</span>`;
   return "";
 }
-function windowTag(f) { return f ? `<span class="tag" title="Snapshot congelado ${esc(f.created_at)}">${esc(WINDOW[f.window] || f.window)} · hace ${ago(f.created_at)}</span>` : ""; }
+function windowTag(f) { return f ? `<span class="tag" title="Pronóstico generado ${esc(tfmt(f.created_at))}">Pronóstico ${esc(WINDOW[f.window] || f.window)} · ${esc(tfmt(f.created_at))}</span>` : ""; }
 
 function winbar(ph, a, h) {
   return `<div class="winbar" aria-label="Probabilidad de victoria"><span style="width:${(100 * (1 - ph)).toFixed(1)}%;background:#5aa9ff"></span><span style="width:${(100 * ph).toFixed(1)}%;background:var(--accent)"></span></div>
@@ -387,15 +413,33 @@ function gameCard(g) {
   </article>`;
 }
 
+function dataBanner() {
+  const ds = S.meta?.data_source, ht = S.meta?.history_through;
+  if (!ds || ds.state === "FULL") return "";
+  if (ds.state === "DEGRADED") return `<div class="note warn datebanner"><b>STALE DATA</b> — nba.com no está respondiendo a nuestro servidor en la nube. Los pronósticos nuevos usan el calendario guardado y el reporte oficial de lesiones más reciente, pero los resultados y estadísticas de jugadores solo llegan hasta el <b>${esc(ht || "—")}</b>. Cada pronóstico muestra cuándo se generó.</div>`;
+  if (ds.state === "BROWSER_CAPTURE") return `<div class="note datebanner">Datos de una captura de respaldo (${esc((ds.detail || [])[0] || "")}).</div>`;
+  return `<div class="note warn datebanner" style="border-left-color:var(--bad)"><b>DATA UNAVAILABLE</b> — no hay datos suficientes para pronósticos nuevos. Se conservan los últimos pronósticos válidos con su fecha.</div>`;
+}
+function gamesGrid(gs) { return `<div class="grid">${gs.map(gameCard).join("")}</div>`; }
 function viewOverview() {
-  const gs = S.slate.games.filter(g => gameLocalDate(g) === S.date)
-    .sort((a, b) => (a.status === "FINAL") - (b.status === "FINAL") || a.tip_utc.localeCompare(b.tip_utc));
-  const withF = gs.filter(g => g.forecast);
+  const t = localToday();
+  const fmtD = d => new Date(d + "T12:00:00").toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long" });
+  const on = d => S.slate.games.filter(g => gameLocalDate(g) === d).sort((a, b) => a.tip_utc.localeCompare(b.tip_utc));
+  let body;
+  if (S.date && S.date !== t && S.date !== "upcoming") {
+    const gs = on(S.date).filter(g => g.status !== "FINAL");
+    body = `<div class="sec-h">${esc(fmtD(S.date))}</div>${gs.length ? gamesGrid(gs) : `<div class="empty">No hay partidos pendientes para esta fecha.</div>`}`;
+  } else {
+    const today = on(t), live = today.filter(g => g.status !== "FINAL"), done = today.length - live.length;
+    const next = [...new Set(S.slate.games.map(gameLocalDate))].filter(d => d > t).sort()[0];
+    body = `<div class="sec-h">Hoy · ${esc(fmtD(t))}</div>
+      ${live.length ? gamesGrid(live) : `<div class="empty">${today.length ? "Los partidos de hoy ya terminaron." : "No hay partidos hoy."}</div>`}
+      ${done ? `<div class="small muted">${done} partido${done > 1 ? "s" : ""} de hoy ya terminó: <a href="#results">ver en Results</a>.</div>` : ""}
+      ${next ? `<div class="sec-h">Próximos · ${esc(fmtD(next))}</div>${gamesGrid(on(next))}` : ""}`;
+  }
   $("#app").innerHTML = `
-    <div class="section-title"><h2>Partidos</h2><span class="muted small">Horarios en tu zona (${esc(tz)}). Proyecciones congeladas antes del inicio.</span></div>
-    ${dateChips()}
-    ${withF.some(g => g.forecast.flag === "PARTIAL_DATA") ? `<div class="note warn">Algunos partidos usan un snapshot inicial sin reporte oficial de lesiones del día. Se actualizan automáticamente en las ventanas de 6 h, 90 min y 30 min antes del inicio.</div>` : ""}
-    <div class="grid">${gs.map(gameCard).join("") || `<div class="empty">No hay partidos para esta fecha.</div>`}</div>`;
+    <div class="section-title"><h2>Partidos</h2><span class="muted small">Horarios de Ciudad de México. Proyecciones del modelo congeladas antes del inicio; cada tarjeta dice cuándo se actualizó.</span></div>
+    ${dataBanner()}${dateChips()}${body}`;
   bindDates(viewOverview);
   document.querySelectorAll("[data-game]").forEach(c => { c.onclick = () => location.hash = "game-" + c.dataset.game; c.onkeydown = e => { if (e.key === "Enter") c.click(); }; });
 }
@@ -604,18 +648,19 @@ async function viewGame(gid) {
     <div class="bar">${stateBadge(d)}${windowTag(f)}${pubTag(f)}${f.flag === "PARTIAL_DATA" ? `<span class="tag cond">Datos parciales</span>` : ""}</div>
     ${liveLine(d)}${gameState(d) !== "PREGAME" ? `<div class="note">Las proyecciones de esta página son el pronóstico pregame congelado a las ${tfmt(f.created_at)}. No hay modelo durante el partido; el marcador real se muestra aparte.</div>` : ""}${overdue(d)}
     ${f.late_status_conflicts?.length ? `<div class="note warn">Reporte oficial posterior al snapshot: ${f.late_status_conflicts.map(x => esc(x.player) + " " + esc(STATUS_ES[x.status] || x.status) + " (" + tfmt(x.report_ts) + ")").join(", ")}. Las proyecciones afectadas se recalculan en la siguiente ventana.</div>` : ""}
-    ${freshLine(d)}
+    ${dataBanner()}${freshLine(d)}
     <details class="tech"><summary>Detalles técnicos del snapshot</summary>
       <div>Snapshot ${esc(f.snapshot_id)} · creado ${esc(f.created_at)} · ${esc(f.minutes_before_tip)} min antes del inicio · hash de insumos ${esc(f.input_hash)} · modelo ${esc(f.model)} ${esc(f.model_version)} · stack ${esc(f.stack)} · calibración ${esc(f.calibration)} · publicación ${esc(f.publication.GAME)}${f.data_flags?.length ? " · banderas: " + esc(f.data_flags.join(", ")) : ""}</div></details>
     ${mk.length > 1 ? `<div class="note warn">Hay jugadores en duda sin probabilidad justificada para esta ventana. El modelo publica un pronóstico separado para cada escenario y, al terminar el partido, solo se evalúa el escenario que ocurrió.</div>` : ""}
     <div class="gtabs" role="tablist">${[["sum", "Resumen"], ["pp", "Player Props"], ["gm", "Game Markets"], ["bk", "Casas"]].map(([k, l]) => `<button role="tab" data-gtab="${k}" class="${k === S.gtab ? "on" : ""}">${l}</button>`).join("")}</div>
     <div data-pane="pp">${propsTab(d)}</div>
-    <div data-pane="gm">${gameMarketsSection(d)}<div class="card"><h3>Mejores ofertas reales por mercado</h3>${bestOffers(d)}</div>${distCard(d)}
+    <div data-pane="gm">${gmSimple(d)}
+      <details class="adv"><summary>Advanced Analysis</summary>${gameMarketsSection(d)}<div class="card"><h3>Todas las ofertas reales por mercado</h3>${bestOffers(d)}</div>${distCard(d)}
       <div class="card"><h3>Alternativas del modelo</h3>
       <div class="two">
         <div><div class="small muted">Spread ${esc(d.home.tri)}: P(cubre)</div><div class="table-wrap" style="border:0"><table><tbody>${mk[0].markets.alt_spreads_home.filter((_, i) => i % 3 === 0).map(a => `<tr><td class="n">${sgn(a.line)}</td><td class="n">${pct(a.p)}</td><td class="n muted">${odds(american(a.p))}</td></tr>`).join("")}</tbody></table></div></div>
         <div><div class="small muted">Total: P(over)</div><div class="table-wrap" style="border:0"><table><tbody>${mk[0].markets.alt_totals.filter((_, i) => i % 3 === 0).map(a => `<tr><td class="n">${f1(a.line)}</td><td class="n">${pct(a.p_over)}</td><td class="n muted">${odds(american(a.p_over))}</td></tr>`).join("")}</tbody></table></div></div>
-      </div>${mk.length > 1 ? `<div class="small muted">Alternativas del primer escenario: ${mk[0].conditions.map(c => esc(c.player) + (c.state === "OUT" ? " no juega" : " juega")).join(", ")}.</div>` : ""}</div></div>
+      </div>${mk.length > 1 ? `<div class="small muted">Alternativas del primer escenario: ${mk[0].conditions.map(c => esc(c.player) + (c.state === "OUT" ? " no juega" : " juega")).join(", ")}.</div>` : ""}</div></details></div>
     <div data-pane="bk">${bookSection(d)}</div>
     <div data-pane="sum">
     <div class="two">${scen}</div>
@@ -632,7 +677,7 @@ async function viewGame(gid) {
   document.querySelectorAll("tr[data-pid]").forEach(r => r.onclick = () => playerDrawer(props.find(p => p.player_id === r.dataset.pid && p.scenario === r.dataset.sc), d, labels));
   const showTab = k => { S.gtab = k; document.querySelectorAll("[data-gtab]").forEach(b => b.classList.toggle("on", b.dataset.gtab === k)); document.querySelectorAll("[data-pane]").forEach(x => x.style.display = x.dataset.pane === k ? "" : "none"); };
   document.querySelectorAll("[data-gtab]").forEach(b => b.onclick = () => showTab(b.dataset.gtab));
-  showTab(S.gtab || "sum");
+  showTab(S.gtab || "pp");
   bindGameMarkets(d); bindBooks(d); bindPropsTab(d);
 }
 
@@ -812,20 +857,25 @@ function propsTab(d) {
   const has = pairs.length > 0;
   const books = [...new Set(pairs.map(x => x.book))].sort();
   const teams = [d.away.tri, d.home.tri];
-  const cond = d.props.labels.length > 1 ? `<div class="note warn">Hay escenarios condicionales; esta tabla usa el primero (${d.props.labels[0].conditions.map(c => esc(c.player) + (c.state === "OUT" ? " no juega" : " juega")).join(", ") || "publicado"}). Las cuotas reales de partidos condicionales se muestran como NO BET.</div>` : "";
-  return `<div class="card"><div class="section-title"><h3>Player Props</h3><span class="small muted">${has ? `${pairs.length} líneas reales · ${books.length} casa${books.length === 1 ? "" : "s"}` : "Sin líneas reales: se muestran probabilidades del modelo en su línea justa"}</span></div>
-    ${has ? "" : `<div class="note"><b>NO MARKET DATA</b> — ${esc(oddsWhy())}</div>`}${cond}
-    <div class="bar" style="margin-top:8px">
+  const cond = d.props.labels.length > 1 ? `<div class="note warn">Hay escenarios condicionales; se muestra el primero (${d.props.labels[0].conditions.map(c => esc(c.player) + (c.state === "OUT" ? " no juega" : " juega")).join(", ") || "publicado"}). Las cuotas reales de partidos condicionales quedan como NO BET.</div>` : "";
+  S.ppm = S.ppm || "PTS";
+  return `<div class="section-title"><h3>Player Props</h3><span class="small muted">${has ? `${pairs.length} líneas reales · ${books.map(BOOK_ES).map(esc).join(", ")}` : "Proyecciones del modelo · sin líneas de casas todavía"}</span></div>
+    ${has ? "" : `<div class="note"><b>NO MARKET DATA</b> — ${esc(oddsWhy())} Mientras tanto ves cuánto esperamos de cada jugador.</div>`}${cond}
+    <div class="bar mchips" role="group" aria-label="Mercado">${["ALL", ...PMKTS].map(k => `<button class="chip ${k === S.ppm ? "on" : ""}" data-ppm="${k}">${k === "ALL" ? "Todos" : k}</button>`).join("")}</div>
+    <div class="bar">
       <select id="ppt" aria-label="Equipo"><option value="">Ambos equipos</option>${teams.map(t => `<option>${esc(t)}</option>`).join("")}</select>
-      <select id="ppm" aria-label="Mercado"><option value="">Todos los mercados</option>${PMKTS.map(k => `<option value="${k}">${k} · ${esc(MKT[k] || MKT2[k])}</option>`).join("")}</select>
+      <input type="search" id="ppq" placeholder="Buscar jugador" aria-label="Buscar jugador">
       ${has ? `<select id="ppb" aria-label="Casa"><option value="">Todas las casas</option>${books.map(b => `<option value="${esc(b)}">${esc(BOOK_ES(b))}</option>`).join("")}</select>
-      <select id="pps" aria-label="Lado"><option value="">Over y Under</option><option value="over">Mejor lado: Over</option><option value="under">Mejor lado: Under</option></select>` : ""}
-      <select id="ppo" aria-label="Orden">${has ? `<option value="ev">Mejor EV conservador</option><option value="conf">Mayor confianza</option>` : ""}<option value="proj">Mayor proyección</option><option value="name">Jugador A–Z</option></select>
-      ${has ? `<label class="small"><input type="checkbox" id="ppbest"> Mejor oferta por jugador y mercado</label>` : ""}
-      <input type="search" id="ppq" placeholder="Buscar jugador" aria-label="Buscar jugador"></div>
+      <select id="pps" aria-label="Lado"><option value="">Over y Under</option><option value="over">Mejor lado: Over</option><option value="under">Mejor lado: Under</option></select>
+      <select id="ppp" aria-label="Probabilidad mínima"><option value="0">Cualquier probabilidad</option><option value="0.55">Lado favorito ≥ 55%</option><option value="0.6">≥ 60%</option><option value="0.65">≥ 65%</option></select>
+      <select id="ppd" aria-label="Diferencia contra la línea"><option value="0">Cualquier diferencia</option><option value="1">|Proyección − línea| ≥ 1</option><option value="2">≥ 2</option><option value="3">≥ 3</option></select>
+      <select id="ppe" aria-label="EV conservador"><option value="-9">Cualquier EV</option><option value="0">EV conservador > 0</option></select>
+      <select id="ppo" aria-label="Orden"><option value="imp">Jugadores importantes primero</option><option value="ev">Mejor EV conservador</option><option value="prob">Mayor probabilidad</option><option value="diff">Mayor diferencia vs línea</option></select>
+      <label class="small"><input type="checkbox" id="ppall"> Todas las casas y líneas</label>` : `<select id="ppo" aria-label="Orden"><option value="imp">Jugadores importantes primero</option><option value="proj">Mayor proyección</option></select>`}
+      <label class="small"><input type="checkbox" id="pptable"> Vista tabla</label></div>
     <div id="ppbody"></div>
-    <details style="margin-top:10px"><summary class="small" style="cursor:pointer">Jugadores sin minutos relevantes proyectados (<span id="ppsecn">0</span>)</summary><div id="ppsec"></div></details>
-    <div class="small muted" style="margin-top:8px">Over/Under: probabilidad del modelo (10,000 simulaciones Monte Carlo del snapshot congelado; calibrada solo en medias líneas de PTS/REB/AST/3PM/PRA). Proyección = media simulada, que no es lo mismo que la probabilidad de superar la línea. Edge = probabilidad del modelo (sin push) menos probabilidad sin vig de la casa, en puntos porcentuales. EV por unidad apostada. Cada fila usa la línea y las dos cuotas de una sola casa.</div></div>`;
+    <details style="margin-top:12px"><summary class="small" style="cursor:pointer">Jugadores con pocos minutos proyectados (<span id="ppsecn">0</span>) — siguen en todos los cálculos</summary><div id="ppsec" style="margin-top:8px"></div></details>
+    <details class="adv"><summary>Advanced Analysis</summary><div class="small muted">Probabilidades: 10,000 simulaciones Monte Carlo del snapshot congelado; calibración BETA_MKT solo en medias líneas de PTS/REB/AST/3PM/PRA. Proyección = media simulada (no es la probabilidad de superar la línea). Diferencia = proyección − línea. Edge = probabilidad del modelo sin push − probabilidad sin vig de la casa. EV por unidad apostada; EV conservador resta el error de calibración medido y 2 errores Monte Carlo. Cada tarjeta usa la línea y las dos cuotas de una sola casa. Toca una tarjeta para ver la distribución completa, el intervalo de confianza y la calculadora.</div></details>`;
 }
 function bindPropsTab(d) {
   if (!$("#ppbody")) return;
@@ -833,40 +883,88 @@ function bindPropsTab(d) {
   const pls = d.props.players.filter(p => p.scenario === lb0);
   const byId = Object.fromEntries(pls.map(p => [p.player_id, p]));
   const pairs = propPairs(d), has = pairs.length > 0;
-  const v = id => $("#" + id) ? $("#" + id).value : "";
-  const CONF = { ALTA: 3, MEDIA: 2, BAJA: 1 };
-  const modelRows = () => pls.flatMap(p => PMKTS.filter(k => p.markets[k]).map(k => {
-    const m = p.markets[k]; let over = m.p_over, under = m.p_under;
-    if (over == null && p.dist?.[k] && m.fair_line != null) { const r = lineProbs(p.dist[k], m.fair_line); over = r.over; under = r.under; }
-    return { player_id: p.player_id, market: k, line: null, fair: m.fair_line, model_over: over, model_under: under };
-  }));
+  const v = id => $("#" + id) ? ($("#" + id).type === "checkbox" ? $("#" + id).checked : $("#" + id).value) : "";
+  const fav = x => Math.max(x.over?.p_model ?? 0, x.under?.p_model ?? 0);
+  const diff = x => (byId[x.player_id]?.markets[x.market]?.mean ?? NaN) - x.line;
   const run = () => {
-    const q = v("ppq").toLowerCase(), team = v("ppt"), mk = v("ppm"), bk = v("ppb"), sd = v("pps"), ord = v("ppo");
-    let rows = has ? pairs.slice() : modelRows();
-    rows = rows.filter(x => { const p = byId[x.player_id]; return p && (!team || p.team === team) && (!mk || x.market === mk) && (!bk || x.book === bk) && (!sd || x.best?.side === sd) && (!q || p.player.toLowerCase().includes(q)); });
-    if (has && $("#ppbest")?.checked) { const b = {}; rows.forEach(x => { const k = x.player_id + "|" + x.market; if (!b[k] || (x.best?.ev_conservative ?? -9) > (b[k].best?.ev_conservative ?? -9)) b[k] = x; }); rows = Object.values(b); }
-    const proj = x => byId[x.player_id]?.markets[x.market]?.mean ?? -1;
-    rows.sort(ord === "ev" ? (a, b) => (b.best?.ev_conservative ?? -9) - (a.best?.ev_conservative ?? -9)
-      : ord === "conf" ? (a, b) => (CONF[b.best?.confidence] || 0) - (CONF[a.best?.confidence] || 0) || (b.best?.score ?? -9) - (a.best?.score ?? -9)
-      : ord === "name" ? (a, b) => byId[a.player_id].player.localeCompare(byId[b.player_id].player) || a.market.localeCompare(b.market)
-      : (a, b) => proj(b) - proj(a));
+    const q = String(v("ppq")).toLowerCase(), team = v("ppt"), mk = S.ppm === "ALL" ? "" : S.ppm, bk = v("ppb"), sd = v("pps"), ord = v("ppo");
+    let rows;
+    if (has) {
+      rows = pairs.filter(x => { const p = byId[x.player_id]; return p && (!team || p.team === team) && (!mk || x.market === mk) && (!bk || x.book === bk) && (!sd || x.best?.side === sd) && (!q || p.player.toLowerCase().includes(q))
+        && fav(x) >= +v("ppp") && Math.abs(diff(x)) >= +v("ppd") && (x.best?.ev_conservative ?? -9) > +v("ppe"); });
+      if (!v("ppall")) { const b = {}; rows.forEach(x => { const k = x.player_id + "|" + x.market; if (!b[k] || (x.best?.ev_conservative ?? -9) > (b[k].best?.ev_conservative ?? -9)) b[k] = x; }); rows = Object.values(b); }
+    } else {
+      rows = pls.flatMap(p => PMKTS.filter(k => p.markets[k] && (!mk || k === mk)).map(k => ({ player_id: p.player_id, market: k, model_only: true })))
+        .filter(x => { const p = byId[x.player_id]; return (!team || p.team === team) && (!q || p.player.toLowerCase().includes(q)); });
+    }
+    const minutes = x => byId[x.player_id]?.minutes.mean ?? 0;
+    const sorters = { imp: (a, b) => minutes(b) - minutes(a) || a.market.localeCompare(b.market), ev: (a, b) => (b.best?.ev_conservative ?? -9) - (a.best?.ev_conservative ?? -9),
+      prob: (a, b) => fav(b) - fav(a), diff: (a, b) => Math.abs(diff(b)) - Math.abs(diff(a)), proj: (a, b) => (byId[b.player_id].markets[b.market]?.mean ?? 0) - (byId[a.player_id].markets[a.market]?.mean ?? 0) };
+    rows.sort(sorters[ord] || sorters.imp);
     const main = rows.filter(x => byId[x.player_id].rotation !== "SECONDARY"), sec = rows.filter(x => byId[x.player_id].rotation === "SECONDARY");
-    const tr = x => {
-      const p = byId[x.player_id], m = p.markets[x.market] || {}, o = x.over, u = x.under, b = x.best;
-      if (!has) return `<tr class="click" data-pp="${esc(x.player_id)}|${x.market}|${x.fair ?? ""}"><td>${esc(p.player)}<span class="sub">${esc(p.team)} · ${f1(p.minutes.mean)} min</span></td><td>${x.market}</td><td class="n">${f1(m.mean)}<span class="sub">P10–P90 ${f1(m.p10)}–${f1(m.p90)}</span></td><td class="n">—<span class="sub">justa ${f1(x.fair)}</span></td><td class="n">${pct(x.model_over)}</td><td class="n">${pct(x.model_under)}</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td><span class="tag">NO MARKET DATA</span></td></tr>`;
-      return `<tr class="click" data-pp="${esc(x.player_id)}|${x.market}|${x.line}"><td>${esc(p.player)}<span class="sub">${esc(p.team)} · ${f1(p.minutes.mean)} min${p.late_status ? " · " + esc(STATUS_ES[p.late_status.status] || p.late_status.status) : ""}</span></td><td>${x.market}</td>
-        <td class="n">${f1(m.mean)}<span class="sub">P10–P90 ${f1(m.p10)}–${f1(m.p90)}</span></td><td class="n">${x.line}<span class="sub">${esc(BOOK_ES(x.book))} · ${esc(LINE_ES[x.line_type] || "")}</span></td>
-        <td class="n">${pct(o?.p_model)}${o ? ci(o) : ""}</td><td class="n">${pct(u?.p_model)}${u ? ci(u) : ""}</td><td class="n">${odds(o?.price)}</td><td class="n">${odds(u?.price)}</td>
-        <td class="n">${b?.edge == null ? "—" : sgn(100 * b.edge) + " pp"}<span class="sub">${b ? (b.side === "over" ? "Over" : "Under") : ""}</span></td><td class="n">${evp(b?.ev)}<span class="sub">cons. ${evp(b?.ev_conservative)}</span></td>
-        <td>${decisionTag(b)}${b?.confidence ? `<span class="sub">confianza ${esc(CONF_ES[b.confidence])}</span>` : ""}</td></tr>`;
-    };
-    const table = list => list.length ? `<div class="table-wrap ptab"><table><thead><tr><th>Jugador</th><th>Mercado</th><th class="n">Proyección</th><th class="n">Línea de casa</th><th class="n">Over</th><th class="n">Under</th><th class="n">Cuota Over</th><th class="n">Cuota Under</th><th class="n">Edge</th><th class="n">EV</th><th>Estado</th></tr></thead><tbody>${list.slice(0, 400).map(tr).join("")}</tbody></table></div>` : `<div class="muted small" style="padding:10px">Sin filas para este filtro.</div>`;
-    $("#ppbody").innerHTML = table(main);
-    $("#ppsec").innerHTML = table(sec); $("#ppsecn").textContent = new Set(sec.map(x => x.player_id)).size;
-    document.querySelectorAll("tr[data-pp]").forEach(r => r.onclick = () => { const [pid, mkk, ln] = r.dataset.pp.split("|"); const p = byId[pid]; if (p) playerDrawer(p, d, d.props.labels, ln !== "" ? { market: mkk, line: +ln } : { market: mkk, line: p.markets[mkk]?.fair_line }); });
+    const render = list => !list.length ? `<div class="muted small" style="padding:10px">Sin jugadores para este filtro.</div>` : v("pptable") ? propTable(list, byId, has) : `<div class="pgrid">${list.slice(0, 240).map(x => propCard(x, byId[x.player_id])).join("")}</div>`;
+    $("#ppbody").innerHTML = render(main);
+    $("#ppsec").innerHTML = render(sec); $("#ppsecn").textContent = new Set(sec.map(x => x.player_id)).size;
+    document.querySelectorAll("[data-pp]").forEach(r => r.onclick = () => { const [pid, mkk, ln] = r.dataset.pp.split("|"); const p = byId[pid]; if (p) playerDrawer(p, d, d.props.labels, ln !== "" ? { market: mkk, line: +ln } : { market: mkk, line: p.markets[mkk]?.fair_line }); });
   };
-  ["ppt", "ppm", "ppb", "pps", "ppo", "ppbest"].forEach(i => { if ($("#" + i)) $("#" + i).onchange = run; });
+  document.querySelectorAll("[data-ppm]").forEach(b => b.onclick = () => { S.ppm = b.dataset.ppm; document.querySelectorAll("[data-ppm]").forEach(z => z.classList.toggle("on", z === b)); run(); });
+  ["ppt", "ppb", "pps", "ppp", "ppd", "ppe", "ppo", "ppall", "pptable"].forEach(i => { if ($("#" + i)) $("#" + i).onchange = run; });
   $("#ppq").oninput = run; run();
+}
+function propCard(x, p) {
+  const m = p.markets[x.market] || {}, unit = MKTU[x.market] || "";
+  const head = `<div class="pc-head"><div><b>${esc(p.player)}</b><div class="small muted">${esc(p.team)} · ${f1(p.minutes.mean)} min${p.late_status ? ` · <span style="color:var(--bad)">${esc(STATUS_ES[p.late_status.status] || p.late_status.status)}</span>` : ""}</div></div><span class="mk">${esc(x.market)}</span></div>`;
+  const projB = `<div class="pc-proj"><div class="k">Nuestra proyección</div><div class="big">${f1(m.mean)}</div><div class="small muted">${esc(unit)} · rango probable ${f0(m.p10)}–${f0(m.p90)}</div></div>`;
+  if (x.model_only) return `<button class="pcard2" data-pp="${esc(x.player_id)}|${x.market}|">${head}${projB}<div class="pc-line"><span class="tag">NO MARKET DATA</span><span class="small muted">Sin línea real de casa</span></div></button>`;
+  const o = x.over, u = x.under, b = x.best, df = (m.mean ?? NaN) - x.line;
+  const side = (s, r) => `<div class="pc-side ${s} ${b && b.side === s && b.ev_conservative > 0 ? "hl" : ""}"><div class="k">${s === "over" ? "Over" : "Under"} ${x.line}</div><div class="big">${r ? (100 * r.p_model).toFixed(0) + "%" : "—"}</div><div class="small">cuota <b class="num">${odds(r?.price)}</b></div><div class="small muted">EV ${evp(r?.ev)}</div></div>`;
+  return `<button class="pcard2" data-pp="${esc(x.player_id)}|${x.market}|${x.line}">${head}
+    <div class="pc-row">${projB}<div class="pc-proj"><div class="k">Línea de la casa</div><div class="big">${x.line}</div><div class="small muted">${esc(BOOK_ES(x.book))} · ${o?.captured_at || u?.captured_at ? "hace " + ago(o?.captured_at || u?.captured_at) : ""}</div></div></div>
+    <div class="pc-sides">${side("over", o)}${side("under", u)}</div>
+    <div class="pc-foot"><span>Diferencia <b class="num ${df > 0 ? "pos" : df < 0 ? "neg" : ""}">${isFinite(df) ? sgn(df) : "—"}</b></span>${decisionTag(b)}</div></button>`;
+}
+function propTable(list, byId, has) {
+  const tr = x => {
+    const p = byId[x.player_id], m = p.markets[x.market] || {};
+    if (x.model_only) return `<tr class="click" data-pp="${esc(x.player_id)}|${x.market}|"><td>${esc(p.player)}<span class="sub">${esc(p.team)} · ${f1(p.minutes.mean)} min</span></td><td>${x.market}</td><td class="n">${f1(m.mean)}<span class="sub">${f0(m.p10)}–${f0(m.p90)}</span></td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td><span class="tag">NO MARKET DATA</span></td></tr>`;
+    const o = x.over, u = x.under, b = x.best;
+    return `<tr class="click" data-pp="${esc(x.player_id)}|${x.market}|${x.line}"><td>${esc(p.player)}<span class="sub">${esc(p.team)} · ${f1(p.minutes.mean)} min</span></td><td>${x.market}</td>
+      <td class="n">${f1(m.mean)}<span class="sub">${f0(m.p10)}–${f0(m.p90)}</span></td><td class="n">${x.line}<span class="sub">${esc(BOOK_ES(x.book))}</span></td>
+      <td class="n">${pct(o?.p_model)}</td><td class="n">${pct(u?.p_model)}</td><td class="n">${odds(o?.price)}</td><td class="n">${odds(u?.price)}</td>
+      <td class="n">${sgn((m.mean ?? NaN) - x.line)}</td><td class="n">${evp(b?.ev)}<span class="sub">cons. ${evp(b?.ev_conservative)}</span></td><td>${decisionTag(b)}</td></tr>`;
+  };
+  return `<div class="table-wrap ptab"><table><thead><tr><th>Jugador</th><th>Mercado</th><th class="n">Proyección</th><th class="n">Línea</th><th class="n">Over</th><th class="n">Under</th><th class="n">Cuota O</th><th class="n">Cuota U</th><th class="n">Dif.</th><th class="n">EV</th><th>Estado</th></tr></thead><tbody>${list.slice(0, 400).map(tr).join("")}</tbody></table></div>`;
+}
+const MKTU = { PTS: "puntos", REB: "rebotes", AST: "asistencias", "3PM": "triples", PRA: "pts+reb+ast", PR: "pts+reb", PA: "pts+ast", RA: "reb+ast", FGA: "tiros de campo intentados", FGM: "tiros de campo anotados", "3PA": "triples intentados" };
+// Game Markets, simple first: expected score, then one card per market with the best real offer per side
+function gmSimple(d) {
+  const x = d.forecast.game_markets[0], m = x.markets, H = d.home, A = d.away;
+  const rows = oddsRows(d).filter(o => o.kind === "GAME");
+  const best = (mk, side, ts) => rows.filter(o => o.market === mk && o.side === side && (!ts || o.team_side === ts)).sort((a, b) => b.price - a.price)[0];
+  const offer = o => o ? `<div class="small">${o.side === "over" ? "Over · " : o.side === "under" ? "Under · " : ""}Casa: <b>${odds(o.price)}</b>${o.line != null ? ` en <b>${o.market === "SPREAD" ? sgn(o.line) : o.line}</b>` : ""} · ${esc(BOOK_ES(o.book))}<br><span class="muted">Modelo ${pct(o.p_model)} · EV ${evp(o.ev)} · </span>${decisionTag(o)}</div>` : `<div class="small"><span class="tag">NO MARKET DATA</span></div>`;
+  const fav = m.proj_home >= m.proj_away ? H : A, mg = Math.abs(m.proj_home - m.proj_away);
+  const gd = x.dist;
+  const lp = (dist, L) => dist ? lineProbs(dist, L) : null;
+  const tl = best("TOTAL", "over") || best("TOTAL", "under"); const T = tl ? tl.line : null;
+  const tp = T != null ? lp(gd?.TOTAL, T) : null;
+  const sh = best("SPREAD", "home"), sa = best("SPREAD", "away");
+  const ttCard = (side) => { const t = side === "home" ? H : A, mm = side === "home" ? m.team_total_home : m.team_total_away; const ov = best("TEAM_TOTAL", "over", side), un = best("TEAM_TOTAL", "under", side); const L = (ov || un)?.line; const pr = L != null ? lp(side === "home" ? gd?.HOME_PTS : gd?.AWAY_PTS, L) : null;
+    return `<div><div class="k">${esc(t.tri)}</div><div class="big">${f1(mm.mean)}</div>${L != null ? `<div class="small">Línea ${L}: Over <b>${pct(pr?.over)}</b> · Under <b>${pct(pr?.under)}</b></div>${offer(ov)}${offer(un)}` : `<div class="small"><span class="tag">NO MARKET DATA</span></div>`}</div>`; };
+  return `<div class="card score-hero"><div class="k">Marcador esperado</div>
+      <div class="hero-row"><div><div class="small muted">${esc(A.city)} ${esc(A.name)}</div><div class="hero">${f0(m.proj_away)}</div></div><div class="vs">–</div><div><div class="small muted">${esc(H.city)} ${esc(H.name)}</div><div class="hero">${f0(m.proj_home)}</div></div></div>
+      <div class="bar" style="justify-content:center"><span class="pill">Total esperado <b>${f0(m.total.mean)}</b></span><span class="pill">Diferencia esperada: <b>${esc(fav.tri)} por ${f1(mg)}</b></span></div>
+      ${d.forecast.game_markets.length > 1 ? `<div class="small muted" style="text-align:center">Escenario: ${x.conditions.map(c => esc(c.player) + (c.state === "OUT" ? " no juega" : " juega")).join(", ") || "publicado"} (hay escenarios condicionales; ver Advanced Analysis).</div>` : ""}</div>
+    <div class="mgrid">
+      <div class="card"><h3>Moneyline</h3>${winbar(m.p_home_win, A.tri, H.tri)}
+        <div class="two2"><div><div class="k">${esc(A.tri)} gana</div><div class="big">${pct(m.p_away_win)}</div><div class="small muted">cuota justa ${odds(m.fair_ml_away)}</div>${offer(best("ML", "away"))}</div>
+        <div><div class="k">${esc(H.tri)} gana</div><div class="big">${pct(m.p_home_win)}</div><div class="small muted">cuota justa ${odds(m.fair_ml_home)}</div>${offer(best("ML", "home"))}</div></div></div>
+      <div class="card"><h3>Spread</h3><div class="small muted">Diferencia proyectada: ${esc(fav.tri)} por ${f1(mg)} · spread justo ${esc(H.tri)} ${sgn(m.fair_spread_home)}</div>
+        ${sh || sa ? `<div class="two2"><div><div class="k">${esc(A.tri)} ${sa ? sgn(sa.line) : ""}</div><div class="big">${pct(sa?.p_model)}</div><div class="small muted">cubre${sa?.p_push ? ` · push ${pct(sa.p_push)}` : ""}</div>${offer(sa)}</div><div><div class="k">${esc(H.tri)} ${sh ? sgn(sh.line) : ""}</div><div class="big">${pct(sh?.p_model)}</div><div class="small muted">cubre${sh?.p_push ? ` · push ${pct(sh.p_push)}` : ""}</div>${offer(sh)}</div></div>` : `<div class="small"><span class="tag">NO MARKET DATA</span> <span class="muted">Sin línea real. Usa la calculadora en Advanced Analysis.</span></div>`}</div>
+      <div class="card"><h3>Total Over/Under</h3><div class="two2"><div><div class="k">Total proyectado</div><div class="big">${f1(m.total.mean)}</div><div class="small muted">rango ${f0(m.total.p10)}–${f0(m.total.p90)}</div></div>
+        ${T != null ? `<div><div class="k">Línea ${T}</div><div class="big">${pct(tp?.over)}</div><div class="small muted">Over · Under ${pct(tp?.under)}${tp?.push ? ` · push ${pct(tp.push)}` : ""}</div></div>` : `<div><div class="k">Línea de la casa</div><div class="small"><span class="tag">NO MARKET DATA</span></div></div>`}</div>
+        ${T != null ? `${offer(best("TOTAL", "over"))}${offer(best("TOTAL", "under"))}` : ""}</div>
+      <div class="card"><h3>Team Totals</h3><div class="two2">${ttCard("away")}${ttCard("home")}</div></div>
+    </div>`;
 }
 // best real offer per market/side/line across books (line and price always from the same book)
 function bestOffers(d) {
