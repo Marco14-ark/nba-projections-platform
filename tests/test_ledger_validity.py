@@ -61,9 +61,12 @@ def test_validity_rules():
     assert v["status"] == "OUTDATED" and v["reasons"][0].startswith("OUTDATED_WINDOW:6H->90M")
     f["window"] = "90M"
     assert ns["validity"](f, pl, inj, tip, now, False)["status"] == "CURRENT"
-    inj["home"] = [{"player_id": "P1", "status": "QUESTIONABLE", "after_snapshot": True}]
+    inj["home"] = [{"player_id": "P1", "status": "QUESTIONABLE", "after_snapshot": True, "changed_after_snapshot": True}]
     v = ns["validity"](f, pl, inj, tip, now, False)
     assert v["status"] == "OUTDATED" and v["player_invalid"] == {"P1": "QUESTIONABLE"}
+    # the same status re-published after the snapshot is not a change
+    inj["home"] = [{"player_id": "P1", "status": "QUESTIONABLE", "after_snapshot": True, "changed_after_snapshot": False}]
+    assert ns["validity"](f, pl, inj, tip, now, False)["status"] == "CURRENT"
     inj["home"] = []
     f["publication"]["PROPS"] = "CONDITIONAL"
     assert ns["validity"](f, pl, inj, tip, now, False)["status"] == "CONDITIONAL"

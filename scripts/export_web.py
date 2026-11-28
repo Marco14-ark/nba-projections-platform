@@ -141,7 +141,8 @@ def validity(forecast, players, injuries, tip, now, started):
     for side in ("home", "away"):
         for i in injuries[side]:
             pl = proj.get(i["player_id"])
-            if i["after_snapshot"] and i["status"] in MATERIAL and pl and (pl["minutes"].get("mean") or 0) >= 12 and (pl["p_dnp"] or 0) < 0.5:
+            if i.get("changed_after_snapshot", i["after_snapshot"]) and i["status"] in MATERIAL and pl \
+                    and (pl["minutes"].get("mean") or 0) >= 12 and (pl["p_dnp"] or 0) < 0.5:
                 reasons.append(f"INJURY_AFTER_SNAPSHOT:{pl['player']}:{i['status']}")
                 player_invalid[i["player_id"]] = i["status"]
     pubs = forecast.get("publication") or {}
@@ -203,14 +204,20 @@ for g in games:
                      "weight": scen_info.get(lb, {}).get("weight"), "markets": mk(lb)} for lb in labels]
     # injuries: official observations attached to this game, latest per player, with source and timestamps
     inj = defaultdict(list)
+    at_snap = {}                       # status each player had in the report the snapshot could see
     for o in c.execute("""SELECT * FROM injury_status WHERE game_id=? ORDER BY observed_at""", (g["game_id"],)):
         inj[o["player_id"]] = dict(o)
+        if o["observed_at"] <= snap["created_at"]:
+            at_snap[o["player_id"]] = o["status"]
     injuries = {"home": [], "away": []}
     for pid, o in inj.items():
         side = "home" if o["team_id"] == g["home_team_id"] else "away"
         injuries[side].append({"player_id": pid, "player": pname(pid), "status": o["status"], "reason": o["reason"],
                                "source": o["source"], "report_ts": o["report_ts"], "observed_at": o["observed_at"],
-                               "after_snapshot": o["observed_at"] > snap["created_at"]})
+                               "after_snapshot": o["observed_at"] > snap["created_at"],
+                               "status_at_snapshot": at_snap.get(pid),
+                               # a re-published report repeating the same status is not news
+                               "changed_after_snapshot": o["observed_at"] > snap["created_at"] and at_snap.get(pid) != o["status"]})
     # props: published label(s) for the PROPS component
     pp = pubs.get(("PROPS", 0))
     plabels = [pp["published_label"]] if pp and pp["published_label"] else sorted({x[0] for x in c.execute(
