@@ -111,6 +111,51 @@ def freshness(g, snap, injury_captured, odds_last):
             "schedule_captured_at": (q or {}).get("schedule_captured_at")}
 
 
+WRANK = {"INITIAL": 0, "6H": 1, "90M": 2, "30M": 3, "15M": 4}
+MATERIAL = {"OUT", "DOUBTFUL", "QUESTIONABLE", "GAME_TIME_DECISION", "GTD", "NOT_WITH_TEAM", "SUSPENDED"}
+
+
+def expected_window(tip, now):
+    m = (tip - now).total_seconds() / 60
+    return "30M" if m <= 30 else "90M" if m <= 90 else "6H" if m <= 360 else "INITIAL"
+
+
+def validity(forecast, players, injuries, tip, now, started):
+    """Is this frozen forecast still a fair basis for comparing with a CURRENT line? (the snapshot itself never changes)
+    status: OUTDATED > CONDITIONAL > STALE_STATS > CURRENT. Player-level invalidations listed separately."""
+    reasons, player_invalid = [], {}
+    win = forecast["window"]
+    rv = (forecast.get("revalidated") or {}).get("window")
+    done = max(WRANK.get(win, 0), WRANK.get(rv, 0) if rv else 0)
+    if not started:
+        exp = expected_window(tip, now)
+        if WRANK[exp] > done:
+            reasons.append(f"OUTDATED_WINDOW:{win}->{exp}")
+    age_h = (now - _dt(forecast["created_at"])).total_seconds() / 3600
+    if age_h > 24:
+        reasons.append(f"OUTDATED_AGE:{age_h:.0f}h")
+    # injury news after the snapshot about a player it expected to play meaningful minutes
+    proj = {}
+    for pl in players.values():
+        proj.setdefault(pl["player_id"], pl)
+    for side in ("home", "away"):
+        for i in injuries[side]:
+            pl = proj.get(i["player_id"])
+            if i["after_snapshot"] and i["status"] in MATERIAL and pl and (pl["minutes"].get("mean") or 0) >= 12 and (pl["p_dnp"] or 0) < 0.5:
+                reasons.append(f"INJURY_AFTER_SNAPSHOT:{pl['player']}:{i['status']}")
+                player_invalid[i["player_id"]] = i["status"]
+    pubs = forecast.get("publication") or {}
+    if "CONDITIONAL" in (pubs.get("GAME"), pubs.get("PROPS")):
+        reasons.append("CONDITIONAL")
+    if (forecast.get("freshness") or {}).get("quality") == "STALE_STATS":
+        reasons.append("STALE_STATS")
+    status = ("OUTDATED" if any(r.startswith(("OUTDATED", "INJURY_AFTER")) for r in reasons) else
+              "CONDITIONAL" if "CONDITIONAL" in reasons else "STALE_STATS" if "STALE_STATS" in reasons else "CURRENT")
+    return {"status": status, "reasons": reasons, "evaluable": status == "CURRENT", "player_invalid": player_invalid,
+            "checked_at": now.isoformat(timespec="seconds")}
+
+
+UNPUBLISHED_PROVIDERS = {"bovada"}   # terms forbid publication without written consent: stored history is never published
 CLOSE_VERIFY_MIN = 30      # a pre-tip line is a verified CLOSING line only if a successful fetch returned the event this close to tip
 MAIN_MIN_MINUTES = 12      # players below this projected minutes (or P(DNP) >= 0.5) go to the secondary props list
 HAS_GDIST = bool(c.execute("SELECT 1 FROM sqlite_master WHERE name='game_distributions'").fetchone())
@@ -311,6 +356,7 @@ for g in games:
     if odds_store is not None:
         # pregame integrity: once the game starts, only quotes captured strictly BEFORE tip are ever used
         qs = odds_store.current(game_id=g["game_id"], before=g["tip_utc"] if started else None)
+        qs = [q for q in qs if q["provider"] not in UNPUBLISHED_PROVIDERS]
         if started:
             for prov in {q["provider"] for q in qs}:
                 eids = {q["provider_event_id"] for q in qs if q["provider"] == prov}
@@ -336,8 +382,17 @@ for g in games:
             own = {i["player_id"]: i["status"] for s_ in ("home", "away") for i in injuries[s_]}
             pl0 = {pl["player_id"]: pl for pl in players.values() if pl["scenario"] == plabels[0]}
             f_age = (min(NOW, tip_dt) - _dt(snap["created_at"])).total_seconds() / 60
+            fr0 = freshness(g, snap, (forecast.get("injury_report") or {}).get("captured_at"), None)
+            val0 = validity({**forecast, "freshness": fr0}, players, injuries, tip_dt, NOW, started)
             for o in odds_rows:
                 o["line_type"] = (line_info.get(o["provider"]) or {}).get("line_type")
+                # only a CURRENT forecast may back an opportunity (research or value)
+                why = [r.split(":")[0] for r in val0["reasons"]]
+                if o.get("player_id") in val0["player_invalid"]:
+                    why.append("PLAYER_STATUS_CHANGED")
+                if why and o.get("ev") is not None:
+                    o["blockers"] = list(o.get("blockers") or []) + [f"FORECAST_NOT_CURRENT:{w}" for w in sorted(set(why))]
+                    o["decision"], o["research"] = "NO_BET", False
                 pp_ = pl0.get(o.get("player_id")) or {}
                 if o.get("ev") is not None:
                     odds_rank.block_stale(o, f_age)
@@ -350,6 +405,7 @@ for g in games:
                         "books": sorted({o["book"] for o in odds_rows}), "providers": line_info,
                         "last_capture": max((o["captured_at"] for o in odds_rows if o.get("captured_at")), default=None)}
     forecast["freshness"] = freshness(g, snap, (forecast.get("injury_report") or {}).get("captured_at"), forecast["odds"]["last_capture"])
+    forecast["validity"] = validity(forecast, players, injuries, tip_dt, NOW, started)
     detail = {**base, "forecast": forecast,
               "props": {"labels": [{"label": lb, "conditions": cond_text(pscen.get(lb, {}).get("conditions", {})),
                                     "weight": pscen.get(lb, {}).get("weight")} for lb in plabels],
@@ -364,6 +420,7 @@ for g in games:
     lite["injuries"] = {s: [i for i in v if i["status"] not in ("AVAILABLE",)] for s, v in injuries.items()}
     lite["revalidated"] = forecast.get("revalidated")
     lite["freshness"] = forecast["freshness"]
+    lite["validity"] = forecast["validity"]
     lite["important_absences"] = {s_: [{k: o[k] for k in ("player_id", "player", "status", "category", "long_absence")}
                                        for o in v if o["show_main"]] for s_, v in important.items()}
     lite["markets"] = game_markets[0]["markets"] if len(game_markets) == 1 else None
@@ -462,6 +519,8 @@ try:
     results["window_age"] = _wa(os.path.join(D, "live", "prospective.db"))
 except Exception as e:      # never block the export
     results["prospective_models"] = {"error": f"{type(e).__name__}: {e}"}
+LS = os.path.join(D, "odds", "ledger_summary.json")
+results["market_ledger"] = json.load(open(LS)) if os.path.exists(LS) else None      # aggregates only, no prices
 GR = os.path.join(D, "odds", "market_gate_report.json")
 results["market_gate"] = json.load(open(GR)) if os.path.exists(GR) else None
 json.dump(results, open(os.path.join(OUT, "results.json"), "w"), separators=(",", ":"), default=str)
@@ -487,7 +546,9 @@ meta = {"generated_at": NOW.isoformat(timespec="seconds"), "champion": champ["na
         # where the latest cycle's inputs came from: FULL | BROWSER_CAPTURE | DEGRADED (stale history) | UNAVAILABLE
         "data_source": (json.load(open(os.path.join(D, "live", "data_source.json")))
                         if os.path.exists(os.path.join(D, "live", "data_source.json")) else None),
-        "history_through": c.execute("SELECT MAX(game_date_et) FROM games WHERE status=3").fetchone()[0]}
+        "history_through": c.execute("SELECT MAX(game_date_et) FROM games WHERE status=3").fetchone()[0],
+        "odds_audit": (json.load(open(os.path.join(D, "odds", "odds_audit.json")))
+                       if os.path.exists(os.path.join(D, "odds", "odds_audit.json")) else None)}
 json.dump(meta, open(os.path.join(OUT, "meta.json"), "w"), indent=1)
 opportunities.sort(key=odds_rank.sort_key)
 json.dump({"generated_at": meta["generated_at"], "status": meta["sportsbook_lines"]["status"],

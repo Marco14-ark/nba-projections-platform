@@ -284,6 +284,6 @@ def test_odds_cycle_without_keys_records_no_key(tmp_path):
     assert out.returncode == 0, out.stderr
     st = json.load(open(tmp_path / "odds" / "odds_status.json"))
     assert all(v["state"] == "NO_KEY" for k, v in st["providers"].items() if k != "bovada")
-    assert st["providers"]["bovada"]["state"] == "NO_STATE_KEY"          # keyless feed: never stored unencrypted
+    assert st["providers"]["bovada"]["state"] == "DISABLED_TERMS"        # not authorized by its terms: never collected
     c = sqlite3.connect(tmp_path / "odds" / "odds.db")
     assert c.execute("SELECT COUNT(*) FROM odds_quotes").fetchone()[0] == 0

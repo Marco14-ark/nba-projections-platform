@@ -294,9 +294,11 @@ class Bovada(Provider):
                       "Total Points and Rebounds": "PR", "Total Points and Assists": "PA", "Total Rebounds and Assists": "RA",
                       "Total Points, Rebounds and Assists": "PRA"}
 
+    # DISABLED (V15): the owner's rule is "only authorized sources"; Bovada's terms 9.3 forbid including its content
+    # in other websites without written consent. Re-enable only with that consent: BOVADA_ENABLED=1.
     @property
     def configured(self) -> bool:
-        return os.environ.get("BOVADA_DISABLED", "") == ""
+        return os.environ.get("BOVADA_ENABLED", "") == "1"
 
     def fetch(self, starts_after: str, starts_before: str, max_events: int = 15, pause_s: float = 1.0) -> FetchResult:
         now = datetime.now(timezone.utc).isoformat()

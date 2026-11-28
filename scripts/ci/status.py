@@ -20,7 +20,7 @@ if os.path.exists(cycle_log):
         settled += len(re.findall(r'"status": "SETTLED"', v))
         if v.startswith("FAILED"):
             errors.append(f"settlement {cat} failed")
-OPTIONAL = ("team roster (stats.nba.com)", "odds feed (bovada.lv)")   # enhancement only: names/current team also come from boxscores
+OPTIONAL = ("team roster (stats.nba.com)", "results: balldontlie games (free key required)", "results: stats.nba.com boxscore")   # enhancement only: names/current team also come from boxscores
 bad_sources = [k for k, v in probe.items() if isinstance(v, dict) and v.get("http") != 200]
 # where this cycle's inputs came from (written by fetch_capture.py / inbox.py): FULL | BROWSER_CAPTURE | DEGRADED | UNAVAILABLE
 ds_f = os.path.join(os.environ.get("NBA_DATA_DIR", ""), "live", "data_source.json")
@@ -44,7 +44,7 @@ elif state == "DEGRADED":
     steps = {**steps, "fetch": "degraded"}
 elif state == "UNAVAILABLE":
     errors.append("DATA UNAVAILABLE: " + "; ".join([(data_source or {}).get("detail") or ""] if isinstance((data_source or {}).get("detail"), str) else (data_source or {}).get("detail") or []))
-OPTIONAL_STEPS = ("odds", "market_gate", "inbox", "alt_results")      # sportsbook capture never blocks projections
+OPTIONAL_STEPS = ("odds", "market_gate", "inbox", "alt_results", "odds_audit", "ledger")      # sportsbook capture never blocks projections
 # the inbox is an optional backup: "nothing new to use" (exit 1) is normal, not a failure
 steps = {k: v for k, v in steps.items() if not (k == "inbox" and v in ("skipped", "failure"))}
 errors += [f"step failed: {k}" for k, v in steps.items() if v not in ("success", "skipped", "fallback", "degraded") and k not in OPTIONAL_STEPS]

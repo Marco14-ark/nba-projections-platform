@@ -123,7 +123,7 @@ def main():
         prov = cls()
         st = {"configured": prov.configured, "unit": prov.unit, "monthly_limit": prov.monthly_limit}
         if not prov.configured:
-            st["state"] = "NO_KEY"
+            st["state"] = "DISABLED_TERMS" if name == "bovada" else "NO_KEY"
             status["providers"][name] = st
             continue
         if not os.environ.get("ODDS_STATE_KEY", "").strip() and not os.environ.get("ODDS_ALLOW_CLEAR_STATE"):

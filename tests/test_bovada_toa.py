@@ -60,6 +60,10 @@ class _Sess:
         return _Resp(404, {})
 
 
+def test_bovada_disabled_by_default():
+    assert Bovada().configured is False
+
+
 def test_bovada_fetch_honest_user_agent_and_refusal(monkeypatch):
     monkeypatch.setattr("time.sleep", lambda s: None)
     ev = _ev()

@@ -347,6 +347,19 @@ function qualityTag(fr) {
   const miss = Object.entries(fr.missing_games || {}).map(([t, n]) => `${t}: ${n}`).join(", ");
   return `<span class="tag ${cls}" title="${esc(miss ? "Partidos jugados que el pronóstico no conocía — " + miss : "")}">${esc(lab)}</span>`;
 }
+const VAL = { CURRENT: ["final", "Actualizado y evaluable"], CONDITIONAL: ["cond", "Condicionado por lesiones"], STALE_STATS: ["out", "Estadísticas incompletas"], OUTDATED: ["out", "Desactualizado"] };
+const VAL_WHY = { OUTDATED_WINDOW: "ya corresponde una ventana más cercana al inicio", OUTDATED_AGE: "pronóstico con más de 24 h", INJURY_AFTER_SNAPSHOT: "cambio de lesiones posterior", CONDITIONAL: "depende de jugadores en duda", STALE_STATS: "faltan partidos recientes en las estadísticas" };
+function valTag(v, hasOdds) {
+  if (!v) return "";
+  const [cls, lab] = VAL[v.status] || ["", v.status];
+  const why = (v.reasons || []).map(r => { const [k, ...x] = r.split(":"); return (VAL_WHY[k] || k) + (x.length ? " (" + x.join(" ") + ")" : ""); }).join(" · ");
+  return `<span class="tag ${cls}" title="${esc(why)}">${esc(lab)}</span>${hasOdds === false ? ` <span class="tag">Sin cuotas</span>` : ""}`;
+}
+function valNote(v) {
+  if (!v || v.status === "CURRENT") return "";
+  const why = (v.reasons || []).map(r => { const [k, ...x] = r.split(":"); return (VAL_WHY[k] || k) + (x.length ? " (" + x.join(" ") + ")" : ""); });
+  return `<div class="note warn"><b>${esc(VAL[v.status]?.[1] || v.status)}</b> — ${esc(why.join(" · "))}. Las probabilidades se muestran como referencia, pero ningún mercado de este pronóstico cuenta como oportunidad vigente.</div>`;
+}
 function freshBlock(d) {
   const fr = d.forecast?.freshness; if (!fr) return "";
   const miss = Object.entries(fr.missing_games || {});
@@ -415,7 +428,7 @@ function gameCard(g) {
   const nOther = f && IA ? ((f.injuries.away || []).length + (f.injuries.home || []).length - injs.length) : 0;
   const keyp = f ? ["away", "home"].map(s => (f.key_players[s] || []).map(p => esc(p.player.split(" ").slice(-1)[0]) + ` <span class="num muted">${f1(p.pts)}</span>`).join(", ")).filter(Boolean) : [];
   return `<article class="card click" data-game="${g.game_id}" tabindex="0" aria-label="${esc(g.away.tri)} en ${esc(g.home.tri)}">
-    <div class="game-head"><div class="bar">${tip}${windowTag(f)}${qualityTag(f?.freshness)}</div>${pubTag(f)}</div>
+    <div class="game-head"><div class="bar">${tip}${windowTag(f)}${valTag(f?.validity, f ? (f.odds_status === "OK") : undefined)}</div>${pubTag(f)}</div>
     <div class="teams">
       <div class="team-row">${logo(g.away)}<div><div class="team-name">${esc(g.away.city)} ${esc(g.away.name)}</div><div class="small muted">Visitante</div></div>${proj("away")}</div>
       <div class="team-row">${logo(g.home)}<div><div class="team-name">${esc(g.home.city)} ${esc(g.home.name)}</div><div class="small muted">Local</div></div>${proj("home")}</div>
@@ -665,7 +678,7 @@ async function viewGame(gid) {
     <div class="bar">${stateBadge(d)}${windowTag(f)}${pubTag(f)}${f.flag === "PARTIAL_DATA" ? `<span class="tag cond">Datos parciales</span>` : ""}</div>
     ${liveLine(d)}${gameState(d) !== "PREGAME" ? `<div class="note">Las proyecciones de esta página son el pronóstico pregame congelado a las ${tfmt(f.created_at)}. No hay modelo durante el partido; el marcador real se muestra aparte.</div>` : ""}${overdue(d)}
     ${f.late_status_conflicts?.length ? `<div class="note warn">Reporte oficial posterior al snapshot: ${f.late_status_conflicts.map(x => esc(x.player) + " " + esc(STATUS_ES[x.status] || x.status) + " (" + tfmt(x.report_ts) + ")").join(", ")}. Las proyecciones afectadas se recalculan en la siguiente ventana.</div>` : ""}
-    ${dataBanner()}${freshBlock(d)}${freshLine(d)}
+    ${dataBanner()}<div class="bar">${valTag(f.validity, f.odds?.status === "OK")}</div>${valNote(f.validity)}${freshBlock(d)}${freshLine(d)}
     <details class="tech"><summary>Detalles técnicos del snapshot</summary>
       <div>Snapshot ${esc(f.snapshot_id)} · creado ${esc(f.created_at)} · ${esc(f.minutes_before_tip)} min antes del inicio · hash de insumos ${esc(f.input_hash)} · modelo ${esc(f.model)} ${esc(f.model_version)} · stack ${esc(f.stack)} · calibración ${esc(f.calibration)} · publicación ${esc(f.publication.GAME)}${f.data_flags?.length ? " · banderas: " + esc(f.data_flags.join(", ")) : ""}</div></details>
     ${mk.length > 1 ? `<div class="note warn">Hay jugadores en duda sin probabilidad justificada para esta ventana. El modelo publica un pronóstico separado para cada escenario y, al terminar el partido, solo se evalúa el escenario que ocurrió.</div>` : ""}
@@ -705,7 +718,7 @@ const MKTALL = k => MKTG[k] || MKT[k] || MKT2[k] || k;
 const BLOCK_ES = { NOT_VALIDATED_VS_MARKET: "mercado sin validar contra líneas reales", STALE_ODDS: "cuota vieja", NOT_PREGAME: "partido ya empezó",
   LATE_STATUS_CHANGE: "cambio de estatus posterior al snapshot", ONE_SIDED_PRICE: "solo un lado con precio", CONDITIONAL_FORECAST: "pronóstico condicional",
   NO_CONSERVATIVE_EDGE: "sin ventaja conservadora", UNMATCHED: "jugador/partido sin identificar", NO_MODEL_DISTRIBUTION: "sin distribución del modelo",
-  INCONSISTENT_OFFER: "cuotas incoherentes en la misma oferta", STALE_FORECAST: "pronóstico con más de 24 h: no comparable con la línea actual", PLAYER_NOT_IN_GAME: "el jugador no pertenece a este partido" };
+  INCONSISTENT_OFFER: "cuotas incoherentes en la misma oferta", STALE_FORECAST: "pronóstico con más de 24 h: no comparable con la línea actual", "FORECAST_NOT_CURRENT:OUTDATED_WINDOW": "ya corresponde una ventana más reciente", "FORECAST_NOT_CURRENT:OUTDATED_AGE": "pronóstico viejo", "FORECAST_NOT_CURRENT:INJURY_AFTER_SNAPSHOT": "cambio de lesiones posterior", "FORECAST_NOT_CURRENT:CONDITIONAL": "pronóstico condicionado por lesiones", "FORECAST_NOT_CURRENT:STALE_STATS": "estadísticas incompletas", "FORECAST_NOT_CURRENT:PLAYER_STATUS_CHANGED": "cambió el estatus del jugador", PLAYER_NOT_IN_GAME: "el jugador no pertenece a este partido" };
 const LINE_ES = { CURRENT: "actual", PREGAME_LAST: "última pregame", CLOSING_VERIFIED: "cierre verificado" };
 const CONF_ES = { ALTA: "alta", MEDIA: "media", BAJA: "baja" };
 const evp = x => x == null ? "—" : sgn(100 * x) + "%";
@@ -896,6 +909,7 @@ function propsTab(d) {
 }
 function bindPropsTab(d) {
   if (!$("#ppbody")) return;
+  S.curVal = d.forecast.validity;
   const lb0 = d.props.labels[0]?.label;
   const pls = d.props.players.filter(p => p.scenario === lb0);
   const byId = Object.fromEntries(pls.map(p => [p.player_id, p]));
@@ -930,7 +944,8 @@ function bindPropsTab(d) {
 }
 function propCard(x, p) {
   const m = p.markets[x.market] || {}, unit = MKTU[x.market] || "";
-  const head = `<div class="pc-head"><div><b>${esc(p.player)}</b><div class="small muted">${esc(p.team)} · ${f1(p.minutes.mean)} min${p.late_status ? ` · <span style="color:var(--bad)">${esc(STATUS_ES[p.late_status.status] || p.late_status.status)}</span>` : ""}</div></div><span class="mk">${esc(x.market)}</span></div>`;
+  const inv = S.curVal?.player_invalid?.[x.player_id];
+  const head = `<div class="pc-head"><div><b>${esc(p.player)}</b>${inv ? ` <span class="tag out">Desactualizado: ${esc(STATUS_ES[inv] || inv)}</span>` : ""}<div class="small muted">${esc(p.team)} · ${f1(p.minutes.mean)} min${p.late_status ? ` · <span style="color:var(--bad)">${esc(STATUS_ES[p.late_status.status] || p.late_status.status)}</span>` : ""}</div></div><span class="mk">${esc(x.market)}</span></div>`;
   const projB = `<div class="pc-proj"><div class="k">Nuestra proyección</div><div class="big">${f1(m.mean)}</div><div class="small muted">${esc(unit)} · rango probable ${f0(m.p10)}–${f0(m.p90)}</div></div>`;
   if (x.model_only) return `<button class="pcard2" data-pp="${esc(x.player_id)}|${x.market}|">${head}${projB}<div class="pc-line"><span class="tag">NO MARKET DATA</span><span class="small muted">Sin línea real de casa</span></div></button>`;
   const o = x.over, u = x.under, b = x.best, df = (m.mean ?? NaN) - x.line;
@@ -967,7 +982,7 @@ function gmSimple(d) {
   const sh = best("SPREAD", "home"), sa = best("SPREAD", "away");
   const ttCard = (side) => { const t = side === "home" ? H : A, mm = side === "home" ? m.team_total_home : m.team_total_away; const ov = best("TEAM_TOTAL", "over", side), un = best("TEAM_TOTAL", "under", side); const L = (ov || un)?.line; const pr = L != null ? lp(side === "home" ? gd?.HOME_PTS : gd?.AWAY_PTS, L) : null;
     return `<div><div class="k">${esc(t.tri)}</div><div class="big">${f1(mm.mean)}</div>${L != null ? `<div class="small">Línea ${L}: Over <b>${pct(pr?.over)}</b> · Under <b>${pct(pr?.under)}</b></div>${offer(ov)}${offer(un)}` : `<div class="small"><span class="tag">NO MARKET DATA</span></div>`}</div>`; };
-  return `<div class="card score-hero"><div class="k">Marcador esperado</div>
+  return `<div class="card score-hero"><div class="bar" style="justify-content:center">${valTag(d.forecast.validity, rows.length > 0)}</div><div class="k">Marcador esperado</div>
       <div class="hero-row"><div><div class="small muted">${esc(A.city)} ${esc(A.name)}</div><div class="hero">${f0(m.proj_away)}</div></div><div class="vs">–</div><div><div class="small muted">${esc(H.city)} ${esc(H.name)}</div><div class="hero">${f0(m.proj_home)}</div></div></div>
       <div class="bar" style="justify-content:center"><span class="pill">Total esperado <b>${f0(m.total.mean)}</b></span><span class="pill">Diferencia esperada: <b>${esc(fav.tri)} por ${f1(mg)}</b></span></div>
       ${d.forecast.game_markets.length > 1 ? `<div class="small muted" style="text-align:center">Escenario: ${x.conditions.map(c => esc(c.player) + (c.state === "OUT" ? " no juega" : " juega")).join(", ") || "publicado"} (hay escenarios condicionales; ver Advanced Analysis).</div>` : ""}</div>
