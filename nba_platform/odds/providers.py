@@ -313,12 +313,14 @@ class Bovada(Provider):
             res.error = f"HTTP_{r.status_code}"
             return res
         lo, hi = datetime.fromisoformat(starts_after), datetime.fromisoformat(starts_before)
-        evs = []
+        evs, listed = [], []
         for grp in r.json() or []:
+            listed += [datetime.fromtimestamp(e.get("startTime", 0) / 1000, tz=timezone.utc).isoformat()[:16] for e in grp.get("events") or []]
             for ev in grp.get("events") or []:
                 t = datetime.fromtimestamp(ev.get("startTime", 0) / 1000, tz=timezone.utc)
                 if lo <= t <= hi and not ev.get("live"):
                     evs.append(ev)
+        res.headers = {"listed": len(listed), "listed_starts": sorted(set(listed))[:12], "window": [starts_after[:16], starts_before[:16]]}
         for ev in evs[:max_events]:
             time.sleep(pause_s)
             try:

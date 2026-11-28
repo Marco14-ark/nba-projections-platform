@@ -54,7 +54,7 @@ def policy(prov, store, pending, now):
         since = None if not last else (now - datetime.fromisoformat(last["requested_at"])).total_seconds() / 60
         first_tip = min(datetime.fromisoformat(g["tip_utc"].replace("Z", "+00:00")) for g in pending)
         mins_to_tip = (first_tip - now).total_seconds() / 60
-        if since is None or since >= 60:
+        if since is None or since >= 60 or os.environ.get("ODDS_FORCE_FREE_FEED"):
             return True, "SCHEDULED(60m)", 1 + len(pending), b
         if mins_to_tip <= CLOSE_WINDOW_MIN and since >= 30:
             return True, "NEAR_CLOSE", 1 + len(pending), b
@@ -168,7 +168,7 @@ def main():
                 rec = store.record(res, rows, events)
                 st.update({"state": "OK" if res.ok else "ERROR", "fetched": True, "http": res.http_status,
                            "error": res.error, "cost": res.cost_units, "events": res.n_events, "quotes": len(rows),
-                           "changes": rec["n_changes"],
+                           "changes": rec["n_changes"], "diag": res.headers if name == "bovada" else None,
                            "unmatched_players": sum(1 for r in rows if r["kind"] == "PLAYER" and r["player_id"] is None)})
             else:
                 st.update({"state": "SKIPPED", "fetched": False})

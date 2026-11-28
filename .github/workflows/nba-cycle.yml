@@ -65,6 +65,7 @@ jobs:
         env:
           SGO_API_KEY: ${{ secrets.SGO_API_KEY }}
           ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
+          ODDS_FORCE_FREE_FEED: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }}
         run: python scripts/odds_cycle.py
       - name: Alternate final results (SportsGameOdds; settles only after exact cross-validation vs official boxes)
         id: alt_results
