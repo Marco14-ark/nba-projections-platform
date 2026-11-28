@@ -74,3 +74,85 @@ def test_status_reports_fallback_instead_of_error(tmp_path):
                    env=env, check=True, capture_output=True)
     st = json.load(open(out))
     assert not st["ok"] and "source unavailable: schedule (cdn.nba.com)" in st["errors"]
+
+
+# ------------------------------------------------------------------ cloud-only degraded mode (no Mac, no browser)
+def _run_fetch(tmp_path, monkeypatch, stored=True, pdf_ok=True):
+    import io
+    import runpy
+    import urllib.error
+    import urllib.request
+    data = tmp_path / "data"
+    (data / "live").mkdir(parents=True)
+    now = datetime.now(timezone.utc)
+    if stored:
+        sched = [{"gameId": "0022600001", "t": (now - timedelta(days=1)).isoformat(), "h": 1, "a": 2, "st": 3},
+                 {"gameId": "0022600002", "t": (now - timedelta(hours=5)).isoformat(), "h": 3, "a": 4, "st": 1},   # unknown result
+                 {"gameId": "0022600003", "t": (now + timedelta(hours=5)).isoformat(), "h": 5, "a": 6, "st": 1}]
+        json.dump({"captured_at": (now - timedelta(hours=8)).isoformat(), "schedule": sched,
+                   "rosters": [{"TeamID": 5, "PLAYER_ID": 9, "PLAYER": "A B", "POSITION": "G"}]},
+                  open(data / "live" / "bundle_20261128T0000.json", "w"))
+    calls = []
+
+    def fake(req, timeout=0):
+        u = req.full_url
+        calls.append(u)
+        if "ak-static" in u and pdf_ok:
+            return io.BytesIO(b"%PDF-1.4 synthetic")
+        raise urllib.error.HTTPError(u, 403 if "cdn.nba.com" in u else 404, "x", {}, None)
+
+    class R(io.BytesIO):
+        status = 200
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    monkeypatch.setattr(urllib.request, "urlopen", lambda req, timeout=0: R(fake(req, timeout).getvalue()))
+    monkeypatch.setattr("time.sleep", lambda s: None)
+    monkeypatch.setenv("NBA_DATA_DIR", str(data))
+    gh = tmp_path / "gh_out"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(gh))
+    out = tmp_path / "cap.json"
+    monkeypatch.setattr(sys, "argv", ["fetch_capture.py", str(out)])
+    code = 0
+    try:
+        runpy.run_path(os.path.join(ROOT, "scripts", "fetch_capture.py"), run_name="__main__")
+    except SystemExit as e:
+        code = e.code
+    return code, out, data, gh, calls
+
+
+def test_degraded_mode_uses_stored_schedule_and_live_injury_report(tmp_path, monkeypatch):
+    code, out, data, gh, calls = _run_fetch(tmp_path, monkeypatch)
+    assert code in (0, None)
+    c = json.load(open(out))
+    assert c["source"] == "CLOUD_DEGRADED" and c["degraded"]
+    assert [g["gameId"] for g in c["schedule"]] == ["0022600001", "0022600003"]     # past game with unknown result dropped
+    assert c["finals"] == [] and c["pregame_box"] == {} and c["injury_pdf_b64"]
+    assert c["rosters"] and json.load(open(data / "live" / "data_source.json"))["state"] == "DEGRADED"
+    assert "capture=degraded" in gh.read_text()
+    assert sum("cdn.nba.com" in u for u in calls) == 1                               # blocked endpoint not hammered
+    assert not any("stats.nba.com" in u for u in calls)
+
+
+def test_no_stored_schedule_is_data_unavailable(tmp_path, monkeypatch):
+    code, out, data, gh, calls = _run_fetch(tmp_path, monkeypatch, stored=False)
+    assert code and not out.exists()
+    assert json.load(open(data / "live" / "data_source.json"))["state"] == "UNAVAILABLE"
+
+
+def test_status_degraded_is_stale_not_error(tmp_path):
+    (tmp_path / "live").mkdir()
+    json.dump({"state": "DEGRADED", "detail": ["schedule: stored copy"]}, open(tmp_path / "live" / "data_source.json", "w"))
+    probe = tmp_path / "probe.json"
+    probe.write_text(json.dumps({"schedule (cdn.nba.com)": {"http": 403}}))
+    out = tmp_path / "status.json"
+    env = {**os.environ, "STEPS_JSON": json.dumps({"fetch": "success", "inbox": "failure", "cycle": "success", "export": "success"}),
+           "NBA_DATA_DIR": str(tmp_path)}
+    subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "ci", "status.py"), str(out), str(probe), str(tmp_path / "x.log")],
+                   env=env, check=True, capture_output=True)
+    st = json.load(open(out))
+    assert st["ok"] and st["data_state"] == "DEGRADED" and any(w.startswith("STALE DATA") for w in st["warnings"])

@@ -452,7 +452,11 @@ meta = {"generated_at": NOW.isoformat(timespec="seconds"), "champion": champ["na
         "calibration_params": {"version": CAL.get("version"), "markets": {k: {x: v[x] for x in ("a", "b", "c")} for k, v in CAL["markets"].items()},
                                "eps": 1e-4, "valid_for": "half-point lines; fitted on lines within the model fair line +-1..6"}, "integrity": {"team_mismatch": len(integrity["team_mismatch"]),
                                                  "post_tip_snapshots_exported": integrity["post_tip_snapshot"]},
-        "dates": dates}
+        "dates": dates,
+        # where the latest cycle's inputs came from: FULL | BROWSER_CAPTURE | DEGRADED (stale history) | UNAVAILABLE
+        "data_source": (json.load(open(os.path.join(D, "live", "data_source.json")))
+                        if os.path.exists(os.path.join(D, "live", "data_source.json")) else None),
+        "history_through": c.execute("SELECT MAX(game_date_et) FROM games WHERE status=3").fetchone()[0]}
 json.dump(meta, open(os.path.join(OUT, "meta.json"), "w"), indent=1)
 opportunities.sort(key=odds_rank.sort_key)
 json.dump({"generated_at": meta["generated_at"], "status": meta["sportsbook_lines"]["status"],

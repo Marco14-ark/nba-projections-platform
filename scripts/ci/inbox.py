@@ -67,6 +67,8 @@ def take(inbox: str, data: str, out: str, now: datetime) -> dict | None:
         ledger["consumed"] = (ledger["consumed"] + [name])[-500:]
         os.makedirs(os.path.dirname(ledger_p), exist_ok=True)
         json.dump(ledger, open(ledger_p, "w"), indent=1)
+        json.dump({"state": "BROWSER_CAPTURE", "at": now.isoformat(), "detail": [f"browser capture {c['captured_at']} ({name})"]},
+                  open(os.path.join(data, "live", "data_source.json"), "w"))
         return {"capture": name, "captured_at": c["captured_at"], "age_h": round(age_h, 2),
                 "forecast": age_h <= MAX_FORECAST_AGE_H, "finals": len(c["finals"]), "pregame": len(c["pregame_box"])}
     return None

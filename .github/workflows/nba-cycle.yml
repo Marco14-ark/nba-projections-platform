@@ -41,14 +41,15 @@ jobs:
         id: fetch
         continue-on-error: true
         run: python scripts/fetch_capture.py "$RUNNER_TEMP/capture.json" --archive state/data/s2627/nba_2026_27_pbp_box.jsonl.gz
-      # plan B: nba.com blocks the runner -> use the newest unconsumed browser capture (inbox branch, scripts/mac/)
+      # cdn.nba.com refuses the runner -> fetch_capture.py runs in DEGRADED mode (stored schedule + live official injury
+      # report, history frozen). A newer full browser capture (inbox branch, optional backup) replaces it when present.
       - uses: actions/checkout@v4
-        if: steps.fetch.outcome != 'success'
+        if: steps.fetch.outputs.capture != 'full'
         continue-on-error: true
         with: { ref: inbox, path: inbox, fetch-depth: 1 }
-      - name: Browser capture fallback (inbox branch)
+      - name: Browser capture backup (inbox branch, optional)
         id: inbox
-        if: steps.fetch.outcome != 'success'
+        if: steps.fetch.outputs.capture != 'full'
         continue-on-error: true
         run: python scripts/ci/inbox.py take inbox state/data "$RUNNER_TEMP/capture.json"
       - name: Model cycle (archive finals, settle published distributions, freeze due snapshots)

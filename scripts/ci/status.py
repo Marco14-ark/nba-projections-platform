@@ -22,17 +22,31 @@ if os.path.exists(cycle_log):
             errors.append(f"settlement {cat} failed")
 OPTIONAL = ("team roster (stats.nba.com)",)   # enhancement only: names/current team also come from boxscores
 bad_sources = [k for k, v in probe.items() if isinstance(v, dict) and v.get("http") != 200]
+# where this cycle's inputs came from (written by fetch_capture.py / inbox.py): FULL | BROWSER_CAPTURE | DEGRADED | UNAVAILABLE
+ds_f = os.path.join(os.environ.get("NBA_DATA_DIR", ""), "live", "data_source.json")
+data_source = json.load(open(ds_f)) if os.path.exists(ds_f) else None
 # plan B: nba.com blocked the runner but a browser capture from the inbox branch was used instead
 fallback = steps.get("fetch") not in ("success", None) and steps.get("inbox") == "success"
+if fallback and not data_source:
+    data_source = {"state": "BROWSER_CAPTURE", "detail": []}
+state = (data_source or {}).get("state", "FULL")
 CDN = tuple(k for k in bad_sources if "cdn.nba.com" in k)
-errors += [f"source unavailable: {k}" for k in bad_sources if k not in OPTIONAL and not (fallback and k in CDN)]
+handled = state in ("BROWSER_CAPTURE", "DEGRADED")
+errors += [f"source unavailable: {k}" for k in bad_sources if k not in OPTIONAL and not (handled and k in CDN)]
 warnings = [f"optional source unavailable: {k}" for k in bad_sources if k in OPTIONAL]
-if fallback:
+if handled and CDN:
+    warnings.append(f"cdn.nba.com refused the cloud runner ({', '.join(CDN)})")
+if state == "BROWSER_CAPTURE":
     warnings.append("nba.com blocked the cloud runner; data from a browser capture (inbox) was used")
     steps = {**steps, "fetch": "fallback"}
+elif state == "DEGRADED":
+    warnings.append("STALE DATA: cloud-only degraded mode — " + "; ".join((data_source or {}).get("detail") or []))
+    steps = {**steps, "fetch": "degraded"}
+elif state == "UNAVAILABLE":
+    errors.append("DATA UNAVAILABLE: " + "; ".join([(data_source or {}).get("detail") or ""] if isinstance((data_source or {}).get("detail"), str) else (data_source or {}).get("detail") or []))
 OPTIONAL_STEPS = ("odds", "market_gate", "inbox")      # sportsbook capture never blocks projections
 steps = {k: v for k, v in steps.items() if not (k == "inbox" and v == "skipped")}
-errors += [f"step failed: {k}" for k, v in steps.items() if v not in ("success", "skipped", "fallback") and k not in OPTIONAL_STEPS]
+errors += [f"step failed: {k}" for k, v in steps.items() if v not in ("success", "skipped", "fallback", "degraded") and k not in OPTIONAL_STEPS]
 warnings += [f"optional step failed: {k}" for k, v in steps.items() if v not in ("success", "skipped") and k in OPTIONAL_STEPS]
 odds_f = os.path.join(os.environ.get("NBA_DATA_DIR", ""), "odds", "odds_status.json")
 odds = None
@@ -71,6 +85,7 @@ status = {"run_finished_at": datetime.now(timezone.utc).isoformat(timespec="seco
           "settlement_this_run": settled_now,
           "cloud_settlements_total": {"runs": len({a["run_id"] for a in audit}), "games": len({a["game_id"] for a in audit}),
                                       "first": min((a["settled_at"] for a in audit), default=None)},
+          "data_state": state, "data_source": data_source,
           "ok": not errors, "errors": errors, "warnings": warnings}
 json.dump(status, open(out, "w"), indent=1)
 print(json.dumps(status, indent=1))

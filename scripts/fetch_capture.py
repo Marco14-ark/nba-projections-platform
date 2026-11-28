@@ -2,7 +2,7 @@
   python scripts/fetch_capture.py OUT.json [--archive ARCHIVE.jsonl.gz]
 Same sources (public nba.com JSON + official injury-report PDF), same gentle pacing, same output format.
 On any non-200 the item is recorded as missing; nothing is invented. NOT VERIFIED until a real CI run succeeds."""
-import base64, gzip, json, sys, time, urllib.request
+import base64, glob, gzip, json, os, sys, time, urllib.request
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 H = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15",
@@ -26,12 +26,38 @@ if "--archive" in sys.argv:
         if line.strip():
             known.add(json.loads(line)["gameId"])
 now = datetime.now(timezone.utc)
+D = os.environ.get("NBA_DATA_DIR", "")
+
+
+def mark(state, detail):
+    """Public record of where this cycle's inputs came from (read by export/status; no secrets)."""
+    if D:
+        os.makedirs(os.path.join(D, "live"), exist_ok=True)
+        json.dump({"state": state, "at": now.isoformat(), "detail": detail}, open(os.path.join(D, "live", "data_source.json"), "w"))
+    if os.environ.get("GITHUB_OUTPUT"):
+        with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+            f.write(f"capture={state.lower()}\n")
+
+
 st, sched = get("https://cdn.nba.com/static/json/staticData/scheduleLeagueV2.json")
-if st != 200:
-    sys.exit(f"schedule HTTP {st}")
-games = [{"gameId": g["gameId"], "t": g["gameDateTimeUTC"], "h": g["homeTeam"]["teamId"], "a": g["awayTeam"]["teamId"],
-          "ht": g["homeTeam"]["teamTricode"], "at": g["awayTeam"]["teamTricode"], "st": g["gameStatus"]}
-         for d in sched["leagueSchedule"]["gameDates"] for g in d["games"] if g["gameId"].startswith("002")]
+degraded = []
+if st == 200:
+    games = [{"gameId": g["gameId"], "t": g["gameDateTimeUTC"], "h": g["homeTeam"]["teamId"], "a": g["awayTeam"]["teamId"],
+              "ht": g["homeTeam"]["teamTricode"], "at": g["awayTeam"]["teamTricode"], "st": g["gameStatus"]}
+             for d in sched["leagueSchedule"]["gameDates"] for g in d["games"] if g["gameId"].startswith("002")]
+else:
+    # cdn.nba.com refuses this runner (e.g. Akamai 403). Degraded, honest mode: the season schedule from the last
+    # stored capture (only games still in the future or already final, so no status is ever regressed) plus the
+    # official injury report, which stays reachable. Blocked endpoints are not requested again in this run.
+    stored = sorted(glob.glob(os.path.join(D, "live", "bundle_*.json"))) if D else []
+    if not stored:
+        mark("UNAVAILABLE", f"cdn.nba.com HTTP {st}; no stored schedule")
+        sys.exit(f"schedule HTTP {st} and no stored schedule")
+    B0 = json.load(open(stored[-1]))
+    games = [g for g in B0["schedule"] if g["st"] == 3 or datetime.fromisoformat(g["t"].replace("Z", "+00:00")) > now]
+    degraded = [f"schedule: stored copy captured {B0['captured_at']} (cdn.nba.com HTTP {st})",
+                "no new final box scores / play-by-play (results and player history stay at their last update)",
+                "no pregame starters (lineups are the model's expected starters)"]
 pdf = url = None
 et = now.astimezone(ZoneInfo("America/New_York"))
 for k in range(20):
@@ -42,7 +68,7 @@ for k in range(20):
         pdf, url = base64.b64encode(body).decode(), u
         break
 pre, finals, missing, live = {}, [], [], {}
-for g in games:
+for g in ([] if degraded else games):
     dt = (datetime.fromisoformat(g["t"].replace("Z", "+00:00")) - now).total_seconds() / 3600
     if g["st"] == 1 and 0 < dt <= 2.5:
         st, b = get(f"https://cdn.nba.com/static/json/liveData/boxscore/boxscore_{g['gameId']}.json")
@@ -61,7 +87,9 @@ for g in games:
         else:
             missing.append(g["gameId"])
 rosters, roster_status = [], None
-for tid in sorted({x for g in games for x in (g["h"], g["a"]) if x}):
+if degraded:
+    rosters = B0.get("rosters") or []      # official rosters from the stored capture (clearly older)
+for tid in ([] if degraded else sorted({x for g in games for x in (g["h"], g["a"]) if x})):
     st, j = get(f"https://stats.nba.com/stats/commonteamroster?LeagueID=00&Season=2026-27&TeamID={tid}", timeout=12)
     if roster_status is None:
         roster_status = st
@@ -72,8 +100,11 @@ for tid in sorted({x for g in games for x in (g["h"], g["a"]) if x}):
         for row in rs["rowSet"]:
             o = dict(zip(rs["headers"], row))
             rosters.append({k: o[k] for k in ("TeamID", "PLAYER_ID", "PLAYER", "POSITION")})
-out = {"captured_at": now.isoformat(), "rosters": rosters, "injury_pdf_url": url, "injury_pdf_b64": pdf, "schedule": games,
+if degraded and not pdf:
+    degraded.append("no official injury report reachable")
+out = {"captured_at": now.isoformat(), "source": "CLOUD_DEGRADED" if degraded else "CLOUD", "degraded": degraded, "rosters": rosters, "injury_pdf_url": url, "injury_pdf_b64": pdf, "schedule": games,
        "pregame_box": pre, "finals": finals, "missing_finals": missing, "live": live}
 json.dump(out, open(out_path, "w"))
-print(json.dumps({"games": len(games), "pdf": url, "pregame": len(pre), "finals": len(finals), "missing": missing,
+mark("DEGRADED" if degraded else "FULL", degraded)
+print(json.dumps({"degraded": degraded, "games": len(games), "pdf": url, "pregame": len(pre), "finals": len(finals), "missing": missing,
                   "live": len(live), "rosters": len(rosters), "roster_http": roster_status}))
