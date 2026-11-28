@@ -29,5 +29,20 @@ out = {"probed_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
        "playbyplay (cdn.nba.com)": probe("https://cdn.nba.com/static/json/liveData/playbyplay/playbyplay_0022600040.json"),
        "injury report PDF (ak-static.cms.nba.com)": inj,
        "team roster (stats.nba.com)": probe("https://stats.nba.com/stats/commonteamroster?LeagueID=00&Season=2026-27&TeamID=1610612759")}
+# Bovada public NBA coupon (secondary odds source): status + how many games it lists to this runner
+def bovada():
+    t = time.time()
+    try:
+        req = urllib.request.Request("https://www.bovada.lv/services/sports/event/coupon/events/A/description/basketball/nba?marketFilterId=def&lang=en",
+                                     headers={"User-Agent": "nba-projections-platform/1.0 (+https://github.com/Marco14-ark/nba-projections-platform)",
+                                              "Accept": "application/json"})
+        with urllib.request.urlopen(req, timeout=25) as r:
+            body = json.loads(r.read() or b"[]")
+            return {"http": r.status, "games_listed": sum(len(g.get("events") or []) for g in body or []), "s": round(time.time() - t, 2)}
+    except Exception as e:  # noqa: BLE001
+        return {"http": getattr(e, "code", 0), "error": type(e).__name__ + ": " + str(e)[:120], "s": round(time.time() - t, 2)}
+
+
+out["odds feed (bovada.lv)"] = bovada()
 json.dump(out, open(sys.argv[1], "w"), indent=1)
 print(json.dumps(out, indent=1))

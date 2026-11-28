@@ -20,7 +20,7 @@ if os.path.exists(cycle_log):
         settled += len(re.findall(r'"status": "SETTLED"', v))
         if v.startswith("FAILED"):
             errors.append(f"settlement {cat} failed")
-OPTIONAL = ("team roster (stats.nba.com)",)   # enhancement only: names/current team also come from boxscores
+OPTIONAL = ("team roster (stats.nba.com)", "odds feed (bovada.lv)")   # enhancement only: names/current team also come from boxscores
 bad_sources = [k for k, v in probe.items() if isinstance(v, dict) and v.get("http") != 200]
 # where this cycle's inputs came from (written by fetch_capture.py / inbox.py): FULL | BROWSER_CAPTURE | DEGRADED | UNAVAILABLE
 ds_f = os.path.join(os.environ.get("NBA_DATA_DIR", ""), "live", "data_source.json")
