@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from .value import STALE_MINUTES
 
+STALE_FORECAST_MIN = 24 * 60     # a frozen forecast older than this never feeds an opportunity (research or value)
 RISKY_STATUS = {"QUESTIONABLE", "DOUBTFUL", "GAME_TIME_DECISION", "PROBABLE"}
 
 
@@ -71,3 +72,11 @@ STATUS_ORDER = {"VALUE": 0, "RESEARCH": 1, "NO_BET": 2}
 def sort_key(row: dict):
     return (STATUS_ORDER.get(row.get("status"), 3), -(row["score"] if row.get("score") is not None else -9),
             row.get("odds_age_min") if row.get("odds_age_min") is not None else 9e9)
+
+
+def block_stale(row: dict, forecast_age_min: float | None) -> dict:
+    """Old forecasts (e.g. a 3-day-old INITIAL snapshot vs today's line) are not comparable to a current price."""
+    if forecast_age_min is not None and forecast_age_min > STALE_FORECAST_MIN:
+        row["blockers"] = list(row.get("blockers") or []) + ["STALE_FORECAST"]
+        row["decision"], row["research"] = "NO_BET", False
+    return row

@@ -339,6 +339,8 @@ for g in games:
             for o in odds_rows:
                 o["line_type"] = (line_info.get(o["provider"]) or {}).get("line_type")
                 pp_ = pl0.get(o.get("player_id")) or {}
+                if o.get("ev") is not None:
+                    odds_rank.block_stale(o, f_age)
                 odds_rank.annotate(o, forecast_age_min=f_age, minutes=pp_.get("minutes"), p_dnp=pp_.get("p_dnp"),
                                    own_status=own.get(o.get("player_id")))
                 if o.get("ev") is not None:

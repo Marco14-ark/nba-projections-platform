@@ -705,7 +705,7 @@ const MKTALL = k => MKTG[k] || MKT[k] || MKT2[k] || k;
 const BLOCK_ES = { NOT_VALIDATED_VS_MARKET: "mercado sin validar contra líneas reales", STALE_ODDS: "cuota vieja", NOT_PREGAME: "partido ya empezó",
   LATE_STATUS_CHANGE: "cambio de estatus posterior al snapshot", ONE_SIDED_PRICE: "solo un lado con precio", CONDITIONAL_FORECAST: "pronóstico condicional",
   NO_CONSERVATIVE_EDGE: "sin ventaja conservadora", UNMATCHED: "jugador/partido sin identificar", NO_MODEL_DISTRIBUTION: "sin distribución del modelo",
-  INCONSISTENT_OFFER: "cuotas incoherentes en la misma oferta", PLAYER_NOT_IN_GAME: "el jugador no pertenece a este partido" };
+  INCONSISTENT_OFFER: "cuotas incoherentes en la misma oferta", STALE_FORECAST: "pronóstico con más de 24 h: no comparable con la línea actual", PLAYER_NOT_IN_GAME: "el jugador no pertenece a este partido" };
 const LINE_ES = { CURRENT: "actual", PREGAME_LAST: "última pregame", CLOSING_VERIFIED: "cierre verificado" };
 const CONF_ES = { ALTA: "alta", MEDIA: "media", BAJA: "baja" };
 const evp = x => x == null ? "—" : sgn(100 * x) + "%";

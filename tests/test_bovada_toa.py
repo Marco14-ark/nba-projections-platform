@@ -95,3 +95,22 @@ def test_game_lines_fetch_does_not_withdraw_props():
     assert {q["market"] for q in st.current(game_id="G1")} == {"PTS", "ML"}
     st.record(FetchResult("the_odds_api", "x", "2026-12-01T00:45:00+00:00", 200, True, markets_checked=[("E1", "PTS"), ("E1", "ML")]), [ml], ev)
     assert {q["market"] for q in st.current(game_id="G1")} == {"ML"}          # props really pulled -> withdrawn
+
+
+def test_every_team_matches_uniquely_including_suffix_collisions():
+    from nba_platform.odds.match import _team_of, team_index
+    from nba_platform.sources.teams import TEAMS
+    idx = team_index([{"team_id": t[0], "tricode": t[1], "city": t[2], "name": t[3]} for t in TEAMS])
+    for tid, tri, city, nick in TEAMS:
+        assert _team_of(f"{city} {nick}", idx) == tid, (city, nick)        # e.g. Charlotte Hornets vs Brooklyn Nets
+        assert _team_of(nick, idx) == tid and _team_of(tri, idx) == tid
+        assert _team_of(f"{city} {nick}".upper().replace(" ", "_") + "_NBA", idx) == tid
+
+
+def test_stale_forecast_never_an_opportunity():
+    from nba_platform.odds import rank as R
+    row = {"kind": "PLAYER", "decision": "NO_BET", "research": True, "ev_conservative": 0.3, "odds_age_min": 5, "uncertainty": 0.01,
+           "blockers": ["NOT_VALIDATED_VS_MARKET"]}
+    R.block_stale(row, forecast_age_min=3 * 1440)
+    assert row["research"] is False and "STALE_FORECAST" in row["blockers"]
+    assert R.annotate(row, forecast_age_min=3 * 1440)["status"] == "NO_BET"

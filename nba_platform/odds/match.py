@@ -25,11 +25,26 @@ def _team_of(name: str, idx: dict[int, set[str]]) -> int | None:
     n = _norm(name)
     if not n:
         return None
-    hits = [tid for tid, keys in idx.items() if n in keys or any(k and len(k) >= 4 and n.endswith(k) for k in keys)]
-    if not hits:   # SGO teamID style 'LOS_ANGELES_LAKERS_NBA'
-        n2 = _norm(re.sub(r"_NBA$", "", name or ""))
-        hits = [tid for tid, keys in idx.items() if any(k and len(k) >= 4 and n2.endswith(k) for k in keys)]
-    return hits[0] if len(set(hits)) == 1 else None
+    exact = [tid for tid, keys in idx.items() if n in keys]
+    if len(set(exact)) == 1:
+        return exact[0]
+
+    def suffix(s):
+        # longest matching key wins: 'charlottehornets' ends with 'hornets' AND 'nets'; Hornets is the answer
+        best = {}
+        for tid, keys in idx.items():
+            m = max((len(k) for k in keys if k and len(k) >= 4 and s.endswith(k)), default=0)
+            if m:
+                best[tid] = m
+        if not best:
+            return None
+        top = max(best.values())
+        win = [t for t, m in best.items() if m == top]
+        return win[0] if len(win) == 1 else None
+    hit = suffix(n)
+    if hit is None:   # SGO teamID style 'LOS_ANGELES_LAKERS_NBA'
+        hit = suffix(_norm(re.sub(r"_NBA$", "", name or "")))
+    return hit
 
 
 def match_event(home: str, away: str, commence: str, games: list[dict], idx) -> tuple[str | None, str]:
