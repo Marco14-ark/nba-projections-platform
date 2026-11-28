@@ -41,6 +41,24 @@ def platform():
 def policy(prov, store, pending, now):
     """-> (should_fetch: bool, reason, est_cost, budget)"""
     month, day = now.strftime("%Y-%m"), now.strftime("%Y-%m-%d")
+    if getattr(prov, "free_feed", False):
+        # no quota: own politeness rule — at most every 60 min, plus one near-close capture (<= 75 min to tip)
+        b = {"limit": None, "remaining_today": None}
+        if not pending:
+            return False, "NO_PENDING_GAMES", 0, b
+        last = store.last_fetch(prov.name)
+        if last and last.get("http_status") in (401, 403, 429):
+            since_block = (now - datetime.fromisoformat(last["requested_at"])).total_seconds() / 3600
+            if since_block < 12:
+                return False, f"REFUSED_HTTP_{last['http_status']}(pause 12h)", 0, b
+        since = None if not last else (now - datetime.fromisoformat(last["requested_at"])).total_seconds() / 60
+        first_tip = min(datetime.fromisoformat(g["tip_utc"].replace("Z", "+00:00")) for g in pending)
+        mins_to_tip = (first_tip - now).total_seconds() / 60
+        if since is None or since >= 60:
+            return True, "SCHEDULED(60m)", 1 + len(pending), b
+        if mins_to_tip <= CLOSE_WINDOW_MIN and since >= 30:
+            return True, "NEAR_CLOSE", 1 + len(pending), b
+        return False, f"WAIT(since={since:.0f}m)", 0, b
     if getattr(prov, "window_days", None):
         b = rolling_allowance(prov.monthly_limit, store.usage_since(prov.name, (now - timedelta(days=prov.window_days)).isoformat()),
                               store.usage(prov.name, month, day), prov.window_days)
@@ -62,6 +80,29 @@ def policy(prov, store, pending, now):
     if mins_to_tip <= CLOSE_WINDOW_MIN and since >= 30:
         return True, "NEAR_CLOSE", est, b
     return False, f"WAIT(gap={gap:.0f}m,since={since:.0f}m)", est, b
+
+
+TOA_PROP_MARKETS = [m for m in os.environ.get("TOA_PROP_MARKETS", "player_points").split(",") if m]
+PROP_WINDOW_MIN = 150     # props for a game are bought once, inside its last 150 min before tip (closest to the real line)
+
+
+def toa_props(prov, store, pending, games, tidx, now):
+    """The Odds API: which events get player props now. Uses the free /events list (no credits)."""
+    soon = [g for g in pending if (datetime.fromisoformat(g["tip_utc"].replace("Z", "+00:00")) - now).total_seconds() / 60 <= PROP_WINDOW_MIN]
+    if not soon or not TOA_PROP_MARKETS:
+        return [], None
+    tips = [datetime.fromisoformat(g["tip_utc"].replace("Z", "+00:00")) for g in soon]
+    evs, err = prov.list_events((min(tips) - timedelta(minutes=5)).isoformat(), (max(tips) + timedelta(minutes=5)).isoformat())
+    out = []
+    for eid, h, a, start in evs:
+        gid, ms = match_event(h, a, start, games, tidx)
+        if ms != "MATCHED" or gid not in {g["game_id"] for g in soon}:
+            continue
+        done = store.q("""SELECT 1 FROM odds_quotes WHERE provider=? AND game_id=? AND kind='PLAYER' AND captured_at >= ? LIMIT 1""",
+                       (prov.name, gid, (now - timedelta(hours=6)).isoformat()))
+        if not done:
+            out.append(eid)
+    return out, err
 
 
 def main():
@@ -92,10 +133,20 @@ def main():
             continue
         try:
             go, why, est, b = policy(prov, store, pending, NOW)
-            st.update({"decision": why, "budget": {k: round(v, 1) if isinstance(v, float) else v for k, v in b.items()}})
-            if go:
+            prop_ids = []
+            if name == "the_odds_api" and pending:
+                prop_ids, perr = toa_props(prov, store, pending, games, tidx, NOW)
+                spare = b["remaining_today"] - (est if go else 0)
+                prop_ids = prop_ids[:max(0, int(spare // max(1, len(TOA_PROP_MARKETS))))]
+                if prop_ids:
+                    why += f"; props for {len(prop_ids)} game(s): {','.join(TOA_PROP_MARKETS)}"
+                elif perr:
+                    why += f"; props: {perr}"
+            st.update({"decision": why, "budget": {k: round(v, 1) if isinstance(v, float) else v for k, v in b.items() if v is not None}})
+            if go or prop_ids:
                 tips = [datetime.fromisoformat(g["tip_utc"].replace("Z", "+00:00")) for g in pending]
-                res = prov.fetch((min(tips) - timedelta(minutes=5)).isoformat(), (max(tips) + timedelta(minutes=5)).isoformat())
+                kw = {"prop_event_ids": prop_ids, "prop_markets": TOA_PROP_MARKETS, "game_lines": go} if name == "the_odds_api" else {}
+                res = prov.fetch((min(tips) - timedelta(minutes=5)).isoformat(), (max(tips) + timedelta(minutes=5)).isoformat(), **kw)
                 events, ev_game = [], {}
                 for eid, h, a, start in res.events:
                     gid, ms = match_event(h, a, start, games, tidx)

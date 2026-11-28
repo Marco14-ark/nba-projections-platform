@@ -45,6 +45,7 @@ class FetchResult:
     raw_sha256: str | None = None
     headers: dict = field(default_factory=dict)
     events: list = field(default_factory=list)    # [(provider_event_id, home, away, commence)]
+    markets_checked: list = field(default_factory=list)   # [(provider_event_id, canonical market)] requested
 
 
 class Provider:
@@ -178,7 +179,20 @@ class TheOddsAPI(Provider):
     BASE = "https://api.the-odds-api.com/v4/sports/basketball_nba"
     GAME_MARKETS = ("h2h", "spreads", "totals")
 
-    def fetch(self, starts_after: str, starts_before: str, prop_event_ids=(), prop_markets=()) -> FetchResult:
+    def list_events(self, starts_after: str, starts_before: str) -> tuple[list, str | None]:
+        """Free endpoint (does not count against the quota): [(id, home, away, commence)]."""
+        if not self.configured:
+            return [], "NO_KEY"
+        try:
+            r = self._get(f"{self.BASE}/events", {"apiKey": self.key, "dateFormat": "iso",
+                                                  "commenceTimeFrom": starts_after[:19] + "Z", "commenceTimeTo": starts_before[:19] + "Z"})
+        except Exception as e:                      # noqa: BLE001
+            return [], f"NETWORK:{type(e).__name__}"
+        if r.status_code != 200:
+            return [], f"HTTP_{r.status_code}"
+        return [(str(e.get("id")), e.get("home_team"), e.get("away_team"), e.get("commence_time")) for e in r.json()], None
+
+    def fetch(self, starts_after: str, starts_before: str, prop_event_ids=(), prop_markets=(), game_lines: bool = True) -> FetchResult:
         now = datetime.now(timezone.utc).isoformat()
         res = FetchResult(self.name, "v4/odds", now)
         if not self.configured:
@@ -187,9 +201,11 @@ class TheOddsAPI(Provider):
         base = {"apiKey": self.key, "regions": "us", "oddsFormat": "american", "dateFormat": "iso",
                 "commenceTimeFrom": starts_after[:19] + "Z", "commenceTimeTo": starts_before[:19] + "Z"}
         h = hashlib.sha256()
-        calls = [(f"{self.BASE}/odds", {**base, "markets": ",".join(self.GAME_MARKETS)}, len(self.GAME_MARKETS))]
+        calls = [(f"{self.BASE}/odds", {**base, "markets": ",".join(self.GAME_MARKETS)}, len(self.GAME_MARKETS))] if game_lines else []
+        ev_base = {k: v for k, v in base.items() if not k.startswith("commenceTime")}
         for eid in prop_event_ids:
-            calls.append((f"{self.BASE}/events/{eid}/odds", {**base, "markets": ",".join(prop_markets)}, len(prop_markets)))
+            calls.append((f"{self.BASE}/events/{eid}/odds", {**ev_base, "markets": ",".join(prop_markets)}, len(prop_markets)))
+            res.markets_checked += [(str(eid), TOA_PLAYER_MARKETS[m]) for m in prop_markets if m in TOA_PLAYER_MARKETS]
         for url, params, est in calls:
             try:
                 r = self._get(url, params)
@@ -207,6 +223,8 @@ class TheOddsAPI(Provider):
             body = r.json()
             for ev in body if isinstance(body, list) else [body]:
                 res.quotes += self.parse_event(ev)
+                if url.endswith("/odds") and "/events/" not in url:
+                    res.markets_checked += [(str(ev.get("id")), TOA_GAME_MARKETS[m]) for m in self.GAME_MARKETS]
                 res.events.append((ev.get("id"), ev.get("home_team"), ev.get("away_team"), ev.get("commence_time")))
             time.sleep(0.2)
         res.raw_sha256 = h.hexdigest()
@@ -259,4 +277,151 @@ class TheOddsAPI(Provider):
         return out
 
 
-PROVIDERS = {p.name: p for p in (SportsGameOdds, TheOddsAPI)}
+class Bovada(Provider):
+    """Public sportsbook JSON (no key). Bovada's terms (9.3) forbid including its content in other websites without
+    written consent: used at the owner's explicit choice as a secondary source / book comparison, at low frequency,
+    with an honest User-Agent, never retried when refused. Main lines only (alternates would collide per side)."""
+    name = "bovada"
+    env_key = ""
+    unit = "requests"
+    monthly_limit = 0
+    free_feed = True
+    COUPON = "https://www.bovada.lv/services/sports/event/coupon/events/A/description/basketball/nba"
+    EVENT = "https://www.bovada.lv/services/sports/event/v2/events/A/description"
+    UA = {"User-Agent": "nba-projections-platform/1.0 (+https://github.com/Marco14-ark/nba-projections-platform)",
+          "Accept": "application/json"}
+    PLAYER_MARKETS = {"Total Points": "PTS", "Total Rebounds": "REB", "Total Assists": "AST", "Total Made 3 Points Shots": "3PM",
+                      "Total Points and Rebounds": "PR", "Total Points and Assists": "PA", "Total Rebounds and Assists": "RA",
+                      "Total Points, Rebounds and Assists": "PRA"}
+
+    @property
+    def configured(self) -> bool:
+        return os.environ.get("BOVADA_DISABLED", "") == ""
+
+    def fetch(self, starts_after: str, starts_before: str, max_events: int = 15, pause_s: float = 1.0) -> FetchResult:
+        now = datetime.now(timezone.utc).isoformat()
+        res = FetchResult(self.name, "coupon+events", now)
+        h = hashlib.sha256()
+        try:
+            r = self._get(self.COUPON, {"marketFilterId": "def", "lang": "en"}, self.UA)
+        except Exception as e:                      # noqa: BLE001
+            res.error = f"NETWORK:{type(e).__name__}"
+            return res
+        res.http_status = r.status_code
+        res.cost_units += 1
+        if r.status_code != 200:
+            res.error = f"HTTP_{r.status_code}"
+            return res
+        lo, hi = datetime.fromisoformat(starts_after), datetime.fromisoformat(starts_before)
+        evs = []
+        for grp in r.json() or []:
+            for ev in grp.get("events") or []:
+                t = datetime.fromtimestamp(ev.get("startTime", 0) / 1000, tz=timezone.utc)
+                if lo <= t <= hi and not ev.get("live"):
+                    evs.append(ev)
+        for ev in evs[:max_events]:
+            time.sleep(pause_s)
+            try:
+                rr = self._get(self.EVENT + ev["link"], {"lang": "en"}, self.UA)
+            except Exception as e:                  # noqa: BLE001
+                res.error = f"NETWORK:{type(e).__name__}"
+                break
+            res.cost_units += 1
+            if rr.status_code != 200:
+                res.error = f"HTTP_{rr.status_code}"
+                res.http_status = rr.status_code
+                break
+            h.update(rr.content)
+            body = rr.json() or []
+            full = next((e for g in body for e in (g.get("events") or [])), None)
+            if not full:
+                continue
+            qs = self.parse_event(full)
+            res.quotes += qs
+            home, away = _bov_teams(full)
+            start = datetime.fromtimestamp(full.get("startTime", 0) / 1000, tz=timezone.utc).isoformat()
+            res.events.append((str(full.get("id")), home, away, start))
+            res.markets_checked += [(str(full.get("id")), m) for m in ("ML", "SPREAD", "TOTAL", "TEAM_TOTAL", *self.PLAYER_MARKETS.values())]
+        res.raw_sha256 = h.hexdigest()
+        res.ok = res.error is None
+        res.n_events = len(res.events)
+        return res
+
+    @staticmethod
+    def parse_event(ev: dict) -> list[Quote]:
+        out = []
+        eid = str(ev.get("id"))
+        home, away = _bov_teams(ev)
+        comp = {c.get("id"): ("home" if c.get("home") else "away") for c in ev.get("competitors") or []}
+        names = {c.get("name"): ("home" if c.get("home") else "away") for c in ev.get("competitors") or []}
+        start = datetime.fromtimestamp(ev.get("startTime", 0) / 1000, tz=timezone.utc).isoformat()
+        for g in ev.get("displayGroups") or []:
+            gname = g.get("description")
+            for m in g.get("markets") or []:
+                if (m.get("period") or {}).get("description") != "Game" or m.get("status") != "O":
+                    continue
+                desc = m.get("description") or ""
+                ocs = [o for o in m.get("outcomes") or [] if o.get("status") == "O"]
+
+                def px(o):
+                    a = str((o.get("price") or {}).get("american") or "")
+                    return 100 if a.upper() == "EVEN" else _price(a)
+
+                def add(kind, market, side, price, line=None, ts=None, pname=None):
+                    if price is not None:
+                        out.append(Quote(Bovada.name, "bovada", eid, home, away, start, kind, market, side, price, line, ts, pname))
+                if gname == "Game Lines" and desc in ("Moneyline", "Point Spread", "Total"):
+                    for o in ocs:
+                        side = {"H": "home", "A": "away"}.get(o.get("type"))
+                        hc = _num((o.get("price") or {}).get("handicap"))
+                        if desc == "Moneyline" and side:
+                            add("GAME", "ML", side, px(o))
+                        elif desc == "Point Spread" and side and hc is not None:
+                            add("GAME", "SPREAD", side, px(o), hc)
+                        elif desc == "Total" and o.get("type") in ("O", "U") and hc is not None:
+                            add("GAME", "TOTAL", "over" if o["type"] == "O" else "under", px(o), hc)
+                elif desc.startswith("Total Points - ") and "(" not in desc and desc[len("Total Points - "):] in names:
+                    ts = names[desc[len("Total Points - "):]]
+                    for o in ocs:
+                        hc = _num((o.get("price") or {}).get("handicap"))
+                        if o.get("type") in ("O", "U") and hc is not None:
+                            add("GAME", "TEAM_TOTAL", "over" if o["type"] == "O" else "under", px(o), hc, ts)
+                elif " - " in desc and desc.endswith(")") and m.get("key") == "2W-OU":
+                    mname, rest = desc.split(" - ", 1)
+                    mk = Bovada.PLAYER_MARKETS.get(mname)
+                    pname = rest.rsplit(" (", 1)[0].strip()
+                    if not mk or not pname:
+                        continue
+                    for o in ocs:
+                        hc = _num((o.get("price") or {}).get("handicap"))
+                        if o.get("type") in ("O", "U") and hc is not None:
+                            add("PLAYER", mk, "over" if o["type"] == "O" else "under", px(o), hc, None, pname)
+        return _main_lines(out)
+
+
+def _main_lines(qs: list) -> list:
+    """Bovada lists alternate player lines; keep, per player and market, only the two-sided line whose Over/Under
+    prices are closest to each other (the book's main line). Both sides always come from that same line."""
+    from .pricing import implied_prob
+    keep, groups = [], {}
+    for q in qs:
+        if q.kind != "PLAYER":
+            keep.append(q)
+            continue
+        groups.setdefault((q.player_name, q.market), {}).setdefault(q.line, {})[q.side] = q
+    for lines in groups.values():
+        two = {ln: d for ln, d in lines.items() if "over" in d and "under" in d}
+        if not two:
+            continue
+        ln = min(two, key=lambda x: (abs(implied_prob(two[x]["over"].price) - implied_prob(two[x]["under"].price)), x))
+        keep += [two[ln]["over"], two[ln]["under"]]
+    return keep
+
+
+def _bov_teams(ev):
+    h = next((c.get("name") for c in ev.get("competitors") or [] if c.get("home")), "")
+    a = next((c.get("name") for c in ev.get("competitors") or [] if not c.get("home")), "")
+    return h or "", a or ""
+
+
+PROVIDERS = {p.name: p for p in (SportsGameOdds, TheOddsAPI, Bovada)}

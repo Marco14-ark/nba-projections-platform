@@ -72,6 +72,9 @@ class OddsStore:
             for r in self.q("SELECT * FROM odds_quotes WHERE provider=? ORDER BY captured_at, rowid", (res.provider,)):
                 prev[tuple(r[k] for k in KEY)] = dict(r)
             seen_events = {e["provider_event_id"] for e in events}
+            # a quote is "withdrawn" only if this fetch looked at that same event AND market (a game-lines-only
+            # fetch must not withdraw props captured earlier for the same event)
+            seen_markets = {(m["provider_event_id"], m["market"]) for m in matched} | set(getattr(res, "markets_checked", ()) or ())
             now_keys = set()
             for m in matched:
                 k = tuple(m.get(x) or ("" if x in ("team_side", "player_key") else None) for x in KEY)
@@ -85,7 +88,8 @@ class OddsStore:
                 self._ins(fid, res.requested_at, m)
                 n_changes += 1
             for k, p in prev.items():
-                if p["available"] and p["provider_event_id"] in seen_events and k not in now_keys:
+                if p["available"] and p["provider_event_id"] in seen_events and k not in now_keys \
+                        and (p["provider_event_id"], p["market"]) in seen_markets:
                     self._ins(fid, res.requested_at, {**p, "price": None, "available": 0, "notes": json.dumps(["WITHDRAWN"])})
                     n_changes += 1
             for e in events:
