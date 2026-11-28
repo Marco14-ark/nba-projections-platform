@@ -134,6 +134,7 @@ def test_degraded_mode_uses_stored_schedule_and_live_injury_report(tmp_path, mon
     assert c["finals"] == [] and c["pregame_box"] == {} and c["injury_pdf_b64"]
     assert c["rosters"] and json.load(open(data / "live" / "data_source.json"))["state"] == "DEGRADED"
     assert "capture=degraded" in gh.read_text()
+    assert c["schedule_captured_at"] != c["captured_at"]                              # schedule keeps its real age
     assert sum("cdn.nba.com" in u for u in calls) == 1                               # blocked endpoint not hammered
     assert not any("stats.nba.com" in u for u in calls)
 

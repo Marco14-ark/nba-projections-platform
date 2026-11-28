@@ -63,7 +63,7 @@ for cat, db in dbs.items():
     log["settle"][cat] = r.stdout[-1500:] if r.returncode == 0 else "FAILED " + r.stderr[-800:]
 # 4) freeze new snapshots
 if "--no-forecast" not in sys.argv:
-    bundle = {k: C.get(k) for k in ("captured_at", "injury_pdf_url", "injury_pdf_b64", "schedule", "pregame_box", "rosters", "source", "degraded")}
+    bundle = {k: C.get(k) for k in ("captured_at", "injury_pdf_url", "injury_pdf_b64", "schedule", "pregame_box", "rosters", "source", "degraded", "schedule_captured_at")}
     bp = os.path.join(D, "live", "bundle_" + C["captured_at"][:16].replace(":", "").replace("-", "") + ".json")
     json.dump(bundle, open(bp, "w"))
     runs = {"PROSPECTIVE": [bp, dbs["PROSPECTIVE"]]}

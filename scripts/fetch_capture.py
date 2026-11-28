@@ -55,7 +55,16 @@ else:
         sys.exit(f"schedule HTTP {st} and no stored schedule")
     B0 = json.load(open(stored[-1]))
     games = [g for g in B0["schedule"] if g["st"] == 3 or datetime.fromisoformat(g["t"].replace("Z", "+00:00")) > now]
-    degraded = [f"schedule: stored copy captured {B0['captured_at']} (cdn.nba.com HTTP {st})",
+    sched_at = B0.get("schedule_captured_at")                          # origin of the schedule, carried across degraded runs
+    if not sched_at:
+        for f_ in reversed(stored):                                    # older bundles without the field: first full capture
+            b_ = json.load(open(f_))
+            if b_.get("source") != "CLOUD_DEGRADED":
+                sched_at = b_["captured_at"]
+                break
+        else:
+            sched_at = json.load(open(stored[0]))["captured_at"] + " or earlier"
+    degraded = [f"schedule: stored copy captured {sched_at} (cdn.nba.com HTTP {st})",
                 "no new final box scores / play-by-play (results and player history stay at their last update)",
                 "no pregame starters (lineups are the model's expected starters)"]
 pdf = url = None
@@ -102,7 +111,8 @@ for tid in ([] if degraded else sorted({x for g in games for x in (g["h"], g["a"
             rosters.append({k: o[k] for k in ("TeamID", "PLAYER_ID", "PLAYER", "POSITION")})
 if degraded and not pdf:
     degraded.append("no official injury report reachable")
-out = {"captured_at": now.isoformat(), "source": "CLOUD_DEGRADED" if degraded else "CLOUD", "degraded": degraded, "rosters": rosters, "injury_pdf_url": url, "injury_pdf_b64": pdf, "schedule": games,
+out = {"captured_at": now.isoformat(), "source": "CLOUD_DEGRADED" if degraded else "CLOUD", "degraded": degraded,
+       "schedule_captured_at": sched_at if degraded else now.isoformat(), "rosters": rosters, "injury_pdf_url": url, "injury_pdf_b64": pdf, "schedule": games,
        "pregame_box": pre, "finals": finals, "missing_finals": missing, "live": live}
 json.dump(out, open(out_path, "w"))
 mark("DEGRADED" if degraded else "FULL", degraded)
