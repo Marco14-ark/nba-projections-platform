@@ -84,6 +84,33 @@ GATE = json.load(open(os.path.join(D, "odds", "market_gate.json"))) if os.path.e
 odds_store = OddsStore(ODDS_DB) if os.path.exists(ODDS_DB) else None
 CAL_PARAMS = {"markets": {k: {x: v[x] for x in ("a", "b", "c")} for k, v in CAL["markets"].items()}, "eps": 1e-4}
 opportunities = []
+# per-cycle data-quality log (prospective_cycle.py): matched to each snapshot by creation time
+DQ = []
+if os.path.exists(os.path.join(D, "live", "data_quality_log.jsonl")):
+    DQ = sorted((json.loads(l) for l in open(os.path.join(D, "live", "data_quality_log.jsonl")) if l.strip()), key=lambda x: x["cycle_at"])
+
+
+def freshness(g, snap, injury_captured, odds_last):
+    """What the frozen forecast could know, stated plainly: newest official stats, injury report, forecast time,
+    odds time, and whether either team has played games whose results were not in the data yet."""
+    made = snap["created_at"]
+    q = next((x for x in reversed(DQ) if x["cycle_at"] <= made or x["cycle_at"][:19] <= made[:19]), None)
+    st_utc = (q or {}).get("stats_through_utc") or c.execute(
+        "SELECT MAX(tip_utc) FROM games WHERE status=3 AND tip_utc < ?", (made,)).fetchone()[0]
+    missing = {}
+    for side in ("home", "away"):
+        tid = g[f"{side}_team_id"]
+        n = c.execute("""SELECT COUNT(*) FROM games WHERE (home_team_id=? OR away_team_id=?) AND tip_utc > ? AND tip_utc < ?
+                         AND game_id != ?""", (tid, tid, st_utc or "", made, g["game_id"])).fetchone()[0]
+        if n:
+            missing[TEAM[tid]["tri"]] = n
+    state = (q or {}).get("state") or "NOT_RECORDED"          # snapshots made before the quality log existed
+    quality = "STALE_STATS" if missing else ("DEGRADED_INPUTS" if state == "DEGRADED" else "COMPLETE")
+    return {"stats_through_utc": st_utc, "missing_games": missing, "injury_report_captured_at": injury_captured,
+            "forecast_at": made, "odds_updated_at": odds_last, "data_state": state, "quality": quality,
+            "schedule_captured_at": (q or {}).get("schedule_captured_at")}
+
+
 CLOSE_VERIFY_MIN = 30      # a pre-tip line is a verified CLOSING line only if a successful fetch returned the event this close to tip
 MAIN_MIN_MINUTES = 12      # players below this projected minutes (or P(DNP) >= 0.5) go to the secondary props list
 HAS_GDIST = bool(c.execute("SELECT 1 FROM sqlite_master WHERE name='game_distributions'").fetchone())
@@ -320,6 +347,7 @@ for g in games:
     forecast["odds"] = {"status": "OK" if odds_rows else "NO_MARKET_DATA", "rows": odds_rows,
                         "books": sorted({o["book"] for o in odds_rows}), "providers": line_info,
                         "last_capture": max((o["captured_at"] for o in odds_rows if o.get("captured_at")), default=None)}
+    forecast["freshness"] = freshness(g, snap, (forecast.get("injury_report") or {}).get("captured_at"), forecast["odds"]["last_capture"])
     detail = {**base, "forecast": forecast,
               "props": {"labels": [{"label": lb, "conditions": cond_text(pscen.get(lb, {}).get("conditions", {})),
                                     "weight": pscen.get(lb, {}).get("weight")} for lb in plabels],
@@ -333,6 +361,7 @@ for g in games:
     lite["odds_books"] = forecast["odds"]["books"]
     lite["injuries"] = {s: [i for i in v if i["status"] not in ("AVAILABLE",)] for s, v in injuries.items()}
     lite["revalidated"] = forecast.get("revalidated")
+    lite["freshness"] = forecast["freshness"]
     lite["important_absences"] = {s_: [{k: o[k] for k in ("player_id", "player", "status", "category", "long_absence")}
                                        for o in v if o["show_main"]] for s_, v in important.items()}
     lite["markets"] = game_markets[0]["markets"] if len(game_markets) == 1 else None

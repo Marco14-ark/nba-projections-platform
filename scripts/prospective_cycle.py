@@ -28,6 +28,16 @@ if new:
             f.write(json.dumps(r) + "\n")
     os.replace(arch + ".tmp", arch)
 log["archive"] = {"before": len(recs), "added": len(new), "duplicates_in_archive": dups}
+# data-quality log (append-only): what this cycle's forecasts can know. stats_through = tip date (UTC) of the newest
+# official final in the archive; source = FULL | BROWSER_CAPTURE | DEGRADED (written by fetch_capture.py / inbox.py)
+_ds = os.path.join(D, "live", "data_source.json")
+_src = json.load(open(_ds)) if os.path.exists(_ds) else {"state": "FULL"}
+_last = max((r["box"].get("gameTimeUTC", "") for r in recs + new), default="")
+with open(os.path.join(D, "live", "data_quality_log.jsonl"), "a") as _f:
+    _f.write(json.dumps({"at": C["captured_at"] if _src.get("state") != "DEGRADED" else _src.get("at", C["captured_at"]),
+                         "cycle_at": __import__("datetime").datetime.now(__import__("datetime").timezone.utc).isoformat(),
+                         "state": _src.get("state", "FULL"), "stats_through_utc": _last,
+                         "schedule_captured_at": C.get("schedule_captured_at") or C["captured_at"]}) + "\n")
 # live scores (display only, timestamped; not a model input)
 json.dump({"captured_at": C["captured_at"], "games": C.get("live", {})},
           open(os.path.join(D, "live", "live_scores.json"), "w"))

@@ -340,6 +340,23 @@ function freshLine(d) {
   return `<div class="small muted">Información usada en este pronóstico: snapshot congelado hace ${ago(f.created_at)} (${esc(WINDOW[f.window] || f.window)})${rv}${f.injury_report?.captured_at ? ` · reporte de lesiones capturado hace ${ago(f.injury_report.captured_at)}` : " · sin reporte oficial de lesiones aún"} · titulares ${f.starters.away.state === "CONFIRMED" && f.starters.home.state === "CONFIRMED" ? "confirmados" : "esperados por el modelo"}.</div>
     ${newer ? `<div class="small warnline">Hay un reporte oficial de lesiones más reciente (${tfmt(li.captured_at)}) que el usado por este snapshot. El pronóstico congelado no cambia; la siguiente ventana lo incorpora.</div>` : ""}`;
 }
+const QUAL = { COMPLETE: ["final", "Datos completos"], STALE_STATS: ["out", "Estadísticas incompletas"], DEGRADED_INPUTS: ["cond", "Datos parciales"] };
+function qualityTag(fr) {
+  if (!fr) return "";
+  const [cls, lab] = QUAL[fr.quality] || ["", fr.quality];
+  const miss = Object.entries(fr.missing_games || {}).map(([t, n]) => `${t}: ${n}`).join(", ");
+  return `<span class="tag ${cls}" title="${esc(miss ? "Partidos jugados que el pronóstico no conocía — " + miss : "")}">${esc(lab)}</span>`;
+}
+function freshBlock(d) {
+  const fr = d.forecast?.freshness; if (!fr) return "";
+  const miss = Object.entries(fr.missing_games || {});
+  const it = (k, v) => `<div><div class="k">${k}</div><div class="v small">${v}</div></div>`;
+  return `<div class="card fresh"><div class="section-title"><h3>Frescura de los datos de este pronóstico</h3>${qualityTag(fr)}</div>
+    <div class="kv">${it("Última estadística disponible", fr.stats_through_utc ? esc(tfmt(fr.stats_through_utc)) : "—")}${it("Reporte de lesiones", fr.injury_report_captured_at ? esc(tfmt(fr.injury_report_captured_at)) : "sin reporte")}
+      ${it("Pronóstico generado", esc(tfmt(fr.forecast_at)))}${it("Cuotas actualizadas", fr.odds_updated_at ? esc(tfmt(fr.odds_updated_at)) : "sin cuotas reales")}</div>
+    ${miss.length ? `<div class="small warnline">Este pronóstico no incluye ${miss.map(([t, n]) => `${n} partido${n > 1 ? "s" : ""} reciente${n > 1 ? "s" : ""} de ${esc(t)}`).join(" ni ")}: sus resultados aún no estaban disponibles (nba.com bloquea la descarga automática). No es equivalente a un pronóstico con datos completos.</div>` : ""}
+    ${fr.data_state === "DEGRADED" && !miss.length ? `<div class="small muted">Generado en modo degradado (calendario guardado del ${esc(fr.schedule_captured_at ? tfmt(fr.schedule_captured_at) : "—")}, sin titulares confirmados).</div>` : ""}</div>`;
+}
 function absencesCard(d) {
   const f = d.forecast, IA = f.important_absences;
   if (!IA) return null;
@@ -398,7 +415,7 @@ function gameCard(g) {
   const nOther = f && IA ? ((f.injuries.away || []).length + (f.injuries.home || []).length - injs.length) : 0;
   const keyp = f ? ["away", "home"].map(s => (f.key_players[s] || []).map(p => esc(p.player.split(" ").slice(-1)[0]) + ` <span class="num muted">${f1(p.pts)}</span>`).join(", ")).filter(Boolean) : [];
   return `<article class="card click" data-game="${g.game_id}" tabindex="0" aria-label="${esc(g.away.tri)} en ${esc(g.home.tri)}">
-    <div class="game-head"><div class="bar">${tip}${windowTag(f)}</div>${pubTag(f)}</div>
+    <div class="game-head"><div class="bar">${tip}${windowTag(f)}${qualityTag(f?.freshness)}</div>${pubTag(f)}</div>
     <div class="teams">
       <div class="team-row">${logo(g.away)}<div><div class="team-name">${esc(g.away.city)} ${esc(g.away.name)}</div><div class="small muted">Visitante</div></div>${proj("away")}</div>
       <div class="team-row">${logo(g.home)}<div><div class="team-name">${esc(g.home.city)} ${esc(g.home.name)}</div><div class="small muted">Local</div></div>${proj("home")}</div>
@@ -648,7 +665,7 @@ async function viewGame(gid) {
     <div class="bar">${stateBadge(d)}${windowTag(f)}${pubTag(f)}${f.flag === "PARTIAL_DATA" ? `<span class="tag cond">Datos parciales</span>` : ""}</div>
     ${liveLine(d)}${gameState(d) !== "PREGAME" ? `<div class="note">Las proyecciones de esta página son el pronóstico pregame congelado a las ${tfmt(f.created_at)}. No hay modelo durante el partido; el marcador real se muestra aparte.</div>` : ""}${overdue(d)}
     ${f.late_status_conflicts?.length ? `<div class="note warn">Reporte oficial posterior al snapshot: ${f.late_status_conflicts.map(x => esc(x.player) + " " + esc(STATUS_ES[x.status] || x.status) + " (" + tfmt(x.report_ts) + ")").join(", ")}. Las proyecciones afectadas se recalculan en la siguiente ventana.</div>` : ""}
-    ${dataBanner()}${freshLine(d)}
+    ${dataBanner()}${freshBlock(d)}${freshLine(d)}
     <details class="tech"><summary>Detalles técnicos del snapshot</summary>
       <div>Snapshot ${esc(f.snapshot_id)} · creado ${esc(f.created_at)} · ${esc(f.minutes_before_tip)} min antes del inicio · hash de insumos ${esc(f.input_hash)} · modelo ${esc(f.model)} ${esc(f.model_version)} · stack ${esc(f.stack)} · calibración ${esc(f.calibration)} · publicación ${esc(f.publication.GAME)}${f.data_flags?.length ? " · banderas: " + esc(f.data_flags.join(", ")) : ""}</div></details>
     ${mk.length > 1 ? `<div class="note warn">Hay jugadores en duda sin probabilidad justificada para esta ventana. El modelo publica un pronóstico separado para cada escenario y, al terminar el partido, solo se evalúa el escenario que ocurrió.</div>` : ""}
