@@ -30,7 +30,7 @@ def main():
         c.row_factory = sqlite3.Row
         obs = defaultdict(list)       # market -> [(p_model, p_novig, y)]
         for g in c.execute("SELECT * FROM games WHERE status=3 AND game_id IN (SELECT DISTINCT game_id FROM settlements WHERE category='PROSPECTIVE')"):
-            qs = [q for q in st.current(game_id=g["game_id"], at=g["tip_utc"]) if q["match_status"] in ("MATCHED", "MATCHED_FUZZY")]
+            qs = [q for q in st.current(game_id=g["game_id"], before=g["tip_utc"]) if q["match_status"] in ("MATCHED", "MATCHED_FUZZY")]
             if not qs:
                 continue
             sets = {(s["component"], s["player_id"], s["market"]): dict(s) for s in

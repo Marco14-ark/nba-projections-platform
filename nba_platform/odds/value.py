@@ -8,6 +8,9 @@ Decision ladder (first match wins):
   NO_BET          any blocking reason (market not validated against real lines, stale odds,
                   game not pregame, late status conflict, unmatched player, model flag, conservative EV <= 0)
   VALUE           conservative EV > 0 and the market passed validation
+
+A NO_BET row whose ONLY blocker is NOT_VALIDATED_VS_MARKET (positive conservative EV, fresh, pregame,
+matched, two-sided) is flagged research=True: shown in research mode, never as a recommendation.
 """
 from __future__ import annotations
 import math
@@ -16,7 +19,7 @@ from datetime import datetime
 import numpy as np
 
 from .pricing import (american_to_decimal, ev_per_unit, fair_american, fair_american_with_push, implied_prob,
-                      mc_se, no_vig_pair)
+                      mc_se, no_vig_pair, wilson_interval)
 
 STALE_MINUTES = 90
 
@@ -99,6 +102,10 @@ def evaluate(p_win: float, p_push: float, n_sims: int, price: int, price_other: 
         b.append("NO_CONSERVATIVE_EDGE")
     out["blockers"] = b
     out["decision"] = "VALUE" if not b else "NO_BET"
+    out["research"] = b == ["NOT_VALIDATED_VS_MARKET"]
+    # 95% interval of the model probability: Monte Carlo (Wilson) widened by the measured calibration error
+    lo, hi = wilson_interval(p_win, n_sims)
+    out["p_ci_low"], out["p_ci_high"] = max(0.0, lo - uncertainty), min(1.0, hi + uncertainty)
     return out
 
 

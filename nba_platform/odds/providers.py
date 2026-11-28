@@ -52,6 +52,7 @@ class Provider:
     env_key = ""
     unit = "requests"
     monthly_limit = 0
+    window_days = None        # None = calendar month quota; N = rolling N-day quota
 
     def __init__(self, key: str | None = None, session=None):
         self.key = key if key is not None else os.environ.get(self.env_key, "").strip()
@@ -72,7 +73,9 @@ class SportsGameOdds(Provider):
     name = "sportsgameodds"
     env_key = "SGO_API_KEY"
     unit = "objects"
-    monthly_limit = 2500            # free Amateur plan
+    monthly_limit = 2500            # free Amateur plan: 2.5k objects per rolling 30 days (verified 2026-11-28)
+    window_days = 30
+    rate_per_min = 10
     BASE = "https://api.sportsgameodds.com/v2/events"
 
     def fetch(self, starts_after: str, starts_before: str, max_pages: int = 5) -> FetchResult:
@@ -171,7 +174,7 @@ class TheOddsAPI(Provider):
     name = "the_odds_api"
     env_key = "ODDS_API_KEY"
     unit = "credits"
-    monthly_limit = 500              # free Starter plan
+    monthly_limit = 500              # free Starter plan: 500 credits / month (verified 2026-11-28)
     BASE = "https://api.the-odds-api.com/v4/sports/basketball_nba"
     GAME_MARKETS = ("h2h", "spreads", "totals")
 

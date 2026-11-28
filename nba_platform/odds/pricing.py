@@ -46,3 +46,21 @@ def fair_american_with_push(p_win: float, p_push: float) -> float | None:
 
 def mc_se(p: float, n: int) -> float:
     return math.sqrt(max(p * (1 - p), 1e-12) / max(n, 1))
+
+
+def decimal_to_american(d: float) -> int:
+    """Decimal odds (>1) -> American odds (integer). 2.0 -> +100, 1.5 -> -200, 3.25 -> +225."""
+    d = float(d)
+    if d <= 1:
+        raise ValueError(f"invalid decimal odds {d}")
+    return int(round((d - 1) * 100)) if d >= 2 else int(round(-100 / (d - 1)))
+
+
+def wilson_interval(p: float, n: int, z: float = 1.96) -> tuple[float, float]:
+    """Wilson score interval for a Monte Carlo frequency p estimated from n simulations."""
+    if n <= 0:
+        return 0.0, 1.0
+    den = 1 + z * z / n
+    centre = (p + z * z / (2 * n)) / den
+    half = z * math.sqrt(max(p * (1 - p), 0.0) / n + z * z / (4 * n * n)) / den
+    return max(0.0, centre - half), min(1.0, centre + half)

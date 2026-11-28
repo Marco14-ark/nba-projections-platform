@@ -19,6 +19,8 @@ jobs:
       NBA_DATA_DIR: ${{ github.workspace }}/state/data
       NBA_CODE_DIR: ${{ github.workspace }}
       PYTHONUNBUFFERED: "1"
+      # encrypts licensed sportsbook quotes in the public state branch (see scripts/ci/state_tool.py)
+      ODDS_STATE_KEY: ${{ secrets.ODDS_STATE_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4

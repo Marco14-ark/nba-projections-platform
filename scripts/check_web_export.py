@@ -48,6 +48,11 @@ for f in os.listdir(os.path.join(W, "games")):
                           (o["provider"], o["book"], fc_gid, o["market"], o["side"], o["price"], o["line"], o["line"])).fetchone() if ODB else None
         if not hit:
             problems.append(f"{f}: odds row not found in odds history {o['book']} {o['market']} {o['side']} {o['price']}")
+        # V13: once a game has started only quotes captured strictly before tip may be shown / evaluated
+        if g["status"] != "SCHEDULED" and o.get("captured_at") and o["captured_at"] >= g["tip_utc"]:
+            problems.append(f"{f}: post-tip odds row {o['book']} {o['market']} captured {o['captured_at']}")
+        if o.get("line_type") == "CURRENT" and g["status"] != "SCHEDULED":
+            problems.append(f"{f}: 'CURRENT' line type on a started game")
     for lb, v in (fc.get("coherence") or {}).items():
         for side, x in v.items():
             if abs((x["team"] or 0) - (x["sum_players"] or 0)) > 0.6:

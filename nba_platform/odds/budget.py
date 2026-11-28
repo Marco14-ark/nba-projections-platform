@@ -18,3 +18,13 @@ def allowance(limit: int, used_month: int, used_today: int, now: datetime, reser
 
 def can_spend(a: dict, cost: int) -> bool:
     return cost > 0 and cost <= a["remaining_today"] and cost <= a["remaining_month"]
+
+
+def rolling_allowance(limit: int, used_window: int, used_today: int, window_days: int, reserve: float = 0.10) -> dict:
+    """Rolling quota (e.g. N objects per 30 days): spend at most 1/window_days of the effective limit per day,
+    and never more than what is left in the trailing window."""
+    eff = int(limit * (1 - reserve))
+    daily = eff / window_days
+    return {"limit": limit, "effective_limit": eff, "window_days": window_days, "used_window": used_window,
+            "used_today": used_today, "daily_share": daily, "remaining_today": max(0.0, daily - used_today),
+            "remaining_month": max(0, eff - used_window)}

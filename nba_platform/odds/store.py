@@ -43,8 +43,10 @@ class OddsStore:
     def q(self, sql, args=()):
         return self.c.execute(sql, args).fetchall()
 
-    def current(self, provider: str | None = None, game_id: str | None = None, at: str | None = None) -> list[dict]:
-        """Latest row per quote key (optionally as of time `at`); withdrawn quotes are excluded."""
+    def current(self, provider: str | None = None, game_id: str | None = None, at: str | None = None,
+                before: str | None = None) -> list[dict]:
+        """Latest row per quote key as of time `at` (inclusive) or strictly `before` an instant (pregame use:
+        before=tip so nothing captured at or after the start can leak in); withdrawn quotes are excluded."""
         w, a = ["1=1"], []
         if provider:
             w.append("provider=?"); a.append(provider)
@@ -52,6 +54,8 @@ class OddsStore:
             w.append("game_id=?"); a.append(game_id)
         if at:
             w.append("captured_at<=?"); a.append(at)
+        if before:
+            w.append("captured_at<?"); a.append(before)
         rows = self.q(f"""SELECT * FROM odds_quotes WHERE {' AND '.join(w)} ORDER BY captured_at, rowid""", a)
         last = {}
         for r in rows:
@@ -113,6 +117,22 @@ class OddsStore:
             sql += " AND substr(requested_at,1,10)=?"
             a.append(day)
         return int(self.c.execute(sql, a).fetchone()[0])
+
+    def usage_since(self, provider: str, since_iso: str) -> int:
+        """Units spent since an instant (rolling windows, e.g. SportsGameOdds' 30 days from first use)."""
+        return int(self.c.execute("SELECT COALESCE(SUM(cost_units),0) FROM odds_fetches WHERE provider=? AND synthetic=0 "
+                                  "AND requested_at>=?", (provider, since_iso)).fetchone()[0])
+
+    def last_ok_fetch_before(self, provider: str, t_iso: str, provider_event_id: str | None = None) -> dict | None:
+        """Most recent successful fetch strictly before t (optionally one that returned this event)."""
+        if provider_event_id:
+            r = self.q("""SELECT f.* FROM odds_fetches f JOIN odds_events e ON e.fetch_id=f.fetch_id
+                         WHERE f.provider=? AND f.ok=1 AND f.synthetic=0 AND f.requested_at<? AND e.provider_event_id=?
+                         ORDER BY f.requested_at DESC LIMIT 1""", (provider, t_iso, provider_event_id))
+        else:
+            r = self.q("SELECT * FROM odds_fetches WHERE provider=? AND ok=1 AND synthetic=0 AND requested_at<? "
+                       "ORDER BY requested_at DESC LIMIT 1", (provider, t_iso))
+        return dict(r[0]) if r else None
 
     def last_fetch(self, provider: str) -> dict | None:
         r = self.q("SELECT * FROM odds_fetches WHERE provider=? AND synthetic=0 ORDER BY requested_at DESC LIMIT 1", (provider,))

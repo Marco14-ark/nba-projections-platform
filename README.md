@@ -12,6 +12,14 @@ partido, liquidación automática y página web.
   un solo commit reemplazado en cada ejecución.
 - La página muestra el estado real de cada ejecución (fuentes, pasos, errores).
 
+## V13: Sportsbook integration (Player Props + Game Markets)
+
+Cuotas reales de SportsGameOdds (principal, incluye props) y The Odds API (respaldo, mercados de partido), capturadas
+por GitHub Actions dentro del cupo gratuito y comparadas contra las 10,000 simulaciones del snapshot congelado.
+Cada partido tiene pestañas Resumen · Player Props · Game Markets · Casas; Market Opportunities ordena por EV
+conservador × calidad y muestra `VALOR`, `NO BET · investigación`, `NO BET` o `NO MARKET DATA`.
+Configuración (secretos `SGO_API_KEY`, `ODDS_API_KEY`, `ODDS_STATE_KEY`), licencias y reglas: `docs/FASE_V13_SPORTSBOOK.md`.
+
 # NBA Projection & Market Intelligence Platform ($0 budget)
 
 Data → rosters → injuries → lineups → **minutes distributions**, with immutable pregame snapshots

@@ -3,8 +3,13 @@
   baseline DIR OUT     record row counts of every table of every *.db
   verify DIR BASE      fail (exit 1) if any DB vanished, fails quick_check, or lost rows (append-only)
   pack DIR             gzip every *.db into 45 MB chunks <db>.gz.partNN and remove the raw *.db
-GitHub rejects files > 100 MB; chunking keeps every DB pushable however large it grows."""
-import glob, gzip, json, os, shutil, sqlite3, sys
+GitHub rejects files > 100 MB; chunking keeps every DB pushable however large it grows.
+
+Licensed sportsbook data (data/odds/*.db) is NEVER stored in clear in the public state branch: the
+providers' terms forbid redistributing it as database files. It is encrypted (AES-256, PBKDF2) with the
+repository secret ODDS_STATE_KEY into <db>.gz.enc.partNN. Without that key, an odds DB that contains
+quotes is dropped at pack time instead of being published (and odds_cycle.py refuses to fetch)."""
+import glob, gzip, json, os, shutil, sqlite3, subprocess, sys
 
 CHUNK = 45 * 1024 * 1024
 
@@ -13,7 +18,51 @@ def dbs(d):
     return sorted(glob.glob(os.path.join(d, "**", "*.db"), recursive=True))
 
 
+def is_licensed(path):
+    return os.sep + "odds" + os.sep in os.path.abspath(path)
+
+
+def _openssl(args, src, dst):
+    subprocess.run(["openssl", "enc", "-aes-256-cbc", "-pbkdf2", "-iter", "200000", "-salt", *args,
+                    "-pass", "env:ODDS_STATE_KEY", "-in", src, "-out", dst], check=True)
+
+
+def _join(parts, out):
+    with open(out, "wb") as w:
+        for p in parts:
+            with open(p, "rb") as r:
+                shutil.copyfileobj(r, w)
+
+
+def _split(src, prefix):
+    i = 0
+    with open(src, "rb") as r:
+        while True:
+            b = r.read(CHUNK)
+            if not b:
+                break
+            with open(f"{prefix}{i:02d}", "wb") as w:
+                w.write(b)
+            i += 1
+    return i
+
+
 def restore(d):
+    key = os.environ.get("ODDS_STATE_KEY", "").strip()
+    for h in sorted(glob.glob(os.path.join(d, "**", "*.db.gz.enc.part00"), recursive=True)):
+        base = h[:-len(".gz.enc.part00")]
+        parts = sorted(glob.glob(base + ".gz.enc.part*"))
+        if not key:
+            print("encrypted", os.path.relpath(base, d), "left as is (no ODDS_STATE_KEY)")
+            continue
+        _join(parts, base + ".gz.enc")
+        _openssl(["-d"], base + ".gz.enc", base + ".gz")
+        with gzip.open(base + ".gz", "rb") as r, open(base + ".tmp", "wb") as w:
+            shutil.copyfileobj(r, w)
+        os.replace(base + ".tmp", base)
+        for p in parts + [base + ".gz.enc", base + ".gz"]:
+            os.remove(p)
+        print("restored (decrypted)", os.path.relpath(base, d), os.path.getsize(base))
     heads = sorted(glob.glob(os.path.join(d, "**", "*.db.gz.part00"), recursive=True))
     for h in heads:
         base = h[:-len(".gz.part00")]
@@ -62,8 +111,37 @@ def verify(d, base):
     sys.exit(1 if bad else 0)
 
 
+def _has_rows(path):
+    try:
+        c = sqlite3.connect(path)
+        n = sum(c.execute(f'SELECT COUNT(*) FROM "{t}"').fetchone()[0]
+                for (t,) in c.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"))
+        c.close()
+        return n > 0
+    except sqlite3.Error:
+        return True
+
+
 def pack(d):
+    key = os.environ.get("ODDS_STATE_KEY", "").strip()
     for p in dbs(d):
+        if is_licensed(p):
+            for old in glob.glob(p + ".gz.part*") + glob.glob(p + ".gz.enc.part*"):
+                os.remove(old)
+            if not key:
+                if _has_rows(p):
+                    print("DROPPED", os.path.relpath(p, d), "(licensed odds data, no ODDS_STATE_KEY: never published in clear)")
+                    os.remove(p)
+                    continue
+            else:
+                with open(p, "rb") as r, gzip.open(p + ".gz", "wb", compresslevel=6) as w:
+                    shutil.copyfileobj(r, w)
+                _openssl([], p + ".gz", p + ".gz.enc")
+                n = _split(p + ".gz.enc", p + ".gz.enc.part")
+                for x in (p + ".gz", p + ".gz.enc", p):
+                    os.remove(x)
+                print("packed (encrypted)", os.path.relpath(p, d), n, "chunk(s)")
+                continue
         with open(p, "rb") as r, gzip.open(p + ".gz", "wb", compresslevel=6) as w:
             shutil.copyfileobj(r, w)
         i = 0

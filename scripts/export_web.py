@@ -18,6 +18,7 @@ from nba_platform.sources.teams import TEAMS
 from nba_platform.odds import evaluate as odds_eval
 from nba_platform.injuries import impact as inj_impact
 from nba_platform.odds.store import OddsStore
+from nba_platform.odds import rank as odds_rank
 
 D = os.environ.get("NBA_DATA_DIR", "/home/claude/data")
 OUT = sys.argv[1]
@@ -40,6 +41,11 @@ def american(p):
     if p is None or p <= 0 or p >= 1:
         return None
     return round(-100 * p / (1 - p)) if p >= 0.5 else round(100 * (1 - p) / p)
+
+
+def _dt(x):
+    t = datetime.fromisoformat(str(x).replace("Z", "+00:00"))
+    return t if t.tzinfo else t.replace(tzinfo=timezone.utc)
 
 
 def db(path):
@@ -78,6 +84,8 @@ GATE = json.load(open(os.path.join(D, "odds", "market_gate.json"))) if os.path.e
 odds_store = OddsStore(ODDS_DB) if os.path.exists(ODDS_DB) else None
 CAL_PARAMS = {"markets": {k: {x: v[x] for x in ("a", "b", "c")} for k, v in CAL["markets"].items()}, "eps": 1e-4}
 opportunities = []
+CLOSE_VERIFY_MIN = 30      # a pre-tip line is a verified CLOSING line only if a successful fetch returned the event this close to tip
+MAIN_MIN_MINUTES = 12      # players below this projected minutes (or P(DNP) >= 0.5) go to the secondary props list
 HAS_GDIST = bool(c.execute("SELECT 1 FROM sqlite_master WHERE name='game_distributions'").fetchone())
 
 for g in games:
@@ -266,9 +274,26 @@ for g in games:
                 integrity["coherence_max_gap"] = max(integrity["coherence_max_gap"], abs((gm_["markets"][key] or 0) - sp))
     forecast["coherence"] = coh
     # sportsbook lines vs model (only real captured quotes; nothing when no provider is configured)
+    # rotation relevance for the Player Props tab (main list vs secondary list)
+    for pl in players.values():
+        pl["rotation"] = "MAIN" if (pl["minutes"].get("mean") or 0) >= MAIN_MIN_MINUTES and (pl["p_dnp"] or 0) < 0.5 else "SECONDARY"
     odds_rows = []
+    tip_dt = _dt(g["tip_utc"])
+    started = NOW >= tip_dt or status != "SCHEDULED"
+    line_info = {}
     if odds_store is not None:
-        qs = odds_store.current(game_id=g["game_id"])
+        # pregame integrity: once the game starts, only quotes captured strictly BEFORE tip are ever used
+        qs = odds_store.current(game_id=g["game_id"], before=g["tip_utc"] if started else None)
+        if started:
+            for prov in {q["provider"] for q in qs}:
+                eids = {q["provider_event_id"] for q in qs if q["provider"] == prov}
+                lf = max((odds_store.last_ok_fetch_before(prov, g["tip_utc"], e) or {}).get("requested_at") or "" for e in eids)
+                gap = (tip_dt - _dt(lf)).total_seconds() / 60 if lf else None
+                line_info[prov] = {"line_type": "CLOSING_VERIFIED" if gap is not None and gap <= CLOSE_VERIFY_MIN else "PREGAME_LAST",
+                                   "last_fetch_before_tip": lf or None, "minutes_before_tip": None if gap is None else round(gap)}
+        else:
+            for prov in {q["provider"] for q in qs}:
+                line_info[prov] = {"line_type": "CURRENT"}
         if qs:
             single = len(labels) == 1
             lb0 = labels[0]
@@ -279,13 +304,22 @@ for g in games:
             odds_rows = odds_eval.build(qs, gd, pdists, CAL_PARAMS, GATE, NOW, pregame,
                                         set(late) | {i["player_id"] for s_ in ("home", "away") for i in injuries[s_]
                                                      if i["after_snapshot"] and i["status"] != "AVAILABLE"}, not single or len(plabels) != 1,
-                                        {pid: pname(pid) for pid in {q.get("player_id") for q in qs} if pid})
+                                        {pid: pname(pid) for pid in {q.get("player_id") for q in qs} if pid},
+                                        game_players={pl["player_id"] for pl in players.values()})
+            own = {i["player_id"]: i["status"] for s_ in ("home", "away") for i in injuries[s_]}
+            pl0 = {pl["player_id"]: pl for pl in players.values() if pl["scenario"] == plabels[0]}
+            f_age = (min(NOW, tip_dt) - _dt(snap["created_at"])).total_seconds() / 60
             for o in odds_rows:
+                o["line_type"] = (line_info.get(o["provider"]) or {}).get("line_type")
+                pp_ = pl0.get(o.get("player_id")) or {}
+                odds_rank.annotate(o, forecast_age_min=f_age, minutes=pp_.get("minutes"), p_dnp=pp_.get("p_dnp"),
+                                   own_status=own.get(o.get("player_id")))
                 if o.get("ev") is not None:
                     opportunities.append({"game_id": g["game_id"], "game": f"{away['tri']} @ {home['tri']}",
-                                          "tip_utc": g["tip_utc"], **o})
+                                          "tip_utc": g["tip_utc"], "projection": ((pp_.get("markets") or {}).get(o["market"]) or {}).get("mean"), **o})
     forecast["odds"] = {"status": "OK" if odds_rows else "NO_MARKET_DATA", "rows": odds_rows,
-                        "books": sorted({o["book"] for o in odds_rows})}
+                        "books": sorted({o["book"] for o in odds_rows}), "providers": line_info,
+                        "last_capture": max((o["captured_at"] for o in odds_rows if o.get("captured_at")), default=None)}
     detail = {**base, "forecast": forecast,
               "props": {"labels": [{"label": lb, "conditions": cond_text(pscen.get(lb, {}).get("conditions", {})),
                                     "weight": pscen.get(lb, {}).get("weight")} for lb in plabels],
@@ -420,8 +454,7 @@ meta = {"generated_at": NOW.isoformat(timespec="seconds"), "champion": champ["na
                                                  "post_tip_snapshots_exported": integrity["post_tip_snapshot"]},
         "dates": dates}
 json.dump(meta, open(os.path.join(OUT, "meta.json"), "w"), indent=1)
-rank = {"VALUE": 0, "NO_BET": 1}
-opportunities.sort(key=lambda o: (rank.get(o["decision"], 2), -(o.get("ev_conservative") or -9), o.get("odds_age_min") or 9e9))
+opportunities.sort(key=odds_rank.sort_key)
 json.dump({"generated_at": meta["generated_at"], "status": meta["sportsbook_lines"]["status"],
            "rows": opportunities[:600], "n_total": len(opportunities)},
           open(os.path.join(OUT, "opportunities.json"), "w"), separators=(",", ":"))

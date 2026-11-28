@@ -3,6 +3,7 @@ from __future__ import annotations
 from collections import defaultdict
 from datetime import datetime
 
+from .pricing import implied_prob
 from .value import age_minutes, beta_calibrate, evaluate, side_probs
 
 # Calibration uncertainty (absolute probability) used for the conservative EV, with its evidence.
@@ -22,12 +23,23 @@ def _gate_blockers(gate: dict, market: str) -> list[str]:
     return [] if g.get("status") == "VALIDATED" else ["NOT_VALIDATED_VS_MARKET"]
 
 
+MAX_OVERROUND = 0.30     # a single book's two-way market above this (or below 0) is not a coherent offer
+
+
 def build(quotes: list[dict], game_dists: dict | None, player_dists: dict, cal: dict | None, gate: dict,
-          now: datetime, pregame: bool, late_players: set, conditional: bool, player_names: dict) -> list[dict]:
-    """quotes: current matched quotes for one game. Returns one row per priced side."""
+          now: datetime, pregame: bool, late_players: set, conditional: bool, player_names: dict,
+          game_players: set | None = None, line_type: str | None = None) -> list[dict]:
+    """quotes: matched quotes for ONE game as of one instant (never after tip for pregame use).
+    Returns one row per priced side. Each row keeps its own book's line AND price: a line from one book is
+    never paired with a price (or the opposite side) from another book.
+    game_players: player ids of this game's snapshot (a prop quote for anyone else is rejected)."""
     by = defaultdict(dict)
     for q in quotes:
         k = (q["provider"], q["book"], q["kind"], q["market"], q.get("team_side") or "", q.get("player_id") or "")
+        prev = by[k].get(q["side"])
+        # duplicate key (same book/market/side): keep only the most recent capture
+        if prev is not None and (q.get("captured_at") or "") < (prev.get("captured_at") or ""):
+            continue
         by[k][q["side"]] = q
     rows = []
     for (prov, book, kind, market, ts, pid), sides in by.items():
@@ -50,11 +62,19 @@ def build(quotes: list[dict], game_dists: dict | None, player_dists: dict, cal: 
                 blockers.append("LATE_STATUS_CHANGE")
             if other is None:
                 blockers.append("ONE_SIDED_PRICE")
+            else:
+                ovr = implied_prob(q["price"]) + implied_prob(other["price"]) - 1
+                if ovr < 0 or ovr > MAX_OVERROUND:
+                    blockers.append("INCONSISTENT_OFFER")
+                    other = None
             blockers += _gate_blockers(gate, market)
+            if kind == "PLAYER" and game_players is not None and pid not in game_players:
+                rows.append(_row(q, None, "PLAYER_NOT_IN_GAME", player_names, line_type))
+                continue
             if kind == "PLAYER":
                 d = (player_dists or {}).get(pid) or {}
                 if market not in d:
-                    rows.append(_row(q, None, "NO_MODEL_DISTRIBUTION", player_names))
+                    rows.append(_row(q, None, "NO_MODEL_DISTRIBUTION", player_names, line_type))
                     continue
                 pr = side_probs(market, side, q["line"], {market: d[market]})
                 p_raw = pr["win"]
@@ -68,7 +88,7 @@ def build(quotes: list[dict], game_dists: dict | None, player_dists: dict, cal: 
                 unc, src = UNCERTAINTY["PROPS_CAL" if cal_p is not None else "PROPS_RAW"]
             else:
                 if not game_dists:
-                    rows.append(_row(q, None, "NO_MODEL_DISTRIBUTION", player_names))
+                    rows.append(_row(q, None, "NO_MODEL_DISTRIBUTION", player_names, line_type))
                     continue
                 s = f"{ts}:{side}" if market == "TEAM_TOTAL" else side
                 pr = side_probs(market, s, q["line"], game_dists)
@@ -77,7 +97,7 @@ def build(quotes: list[dict], game_dists: dict | None, player_dists: dict, cal: 
             ev = evaluate(p_use, pr["push"], pr["n"], q["price"], other["price"] if other else None, unc, blockers,
                           age_minutes(q["captured_at"], now))
             ev.update({"p_model_raw": p_raw, "p_model_calibrated": cal_p, "uncertainty": unc, "uncertainty_source": src})
-            rows.append(_row(q, ev, None, player_names))
+            rows.append(_row(q, ev, None, player_names, line_type))
     return rows
 
 
@@ -85,20 +105,21 @@ def _r(x, k=4):
     return None if x is None else round(float(x), k)
 
 
-def _row(q, ev, missing, names):
+def _row(q, ev, missing, names, line_type=None):
     out = {"provider": q["provider"], "book": q["book"], "kind": q["kind"], "market": q["market"],
            "team_side": q.get("team_side") or None, "player_id": q.get("player_id"),
            "player": names.get(q.get("player_id")) or q.get("player_name"), "side": q["side"], "line": q["line"],
            "price": q["price"], "captured_at": q["captured_at"], "book_updated_at": q.get("book_updated_at"),
-           "match_status": q.get("match_status")}
+           "match_status": q.get("match_status"), "line_type": line_type}
     if ev is None:
         out.update({"decision": "NO_BET", "blockers": [missing]})
         return out
     for k in ("implied", "no_vig", "edge", "ev", "ev_conservative", "p_model", "p_model_raw", "p_model_calibrated",
-              "p_push", "p_conservative", "overround", "uncertainty"):
+              "p_push", "p_conservative", "overround", "uncertainty", "p_ci_low", "p_ci_high"):
         out[k] = _r(ev.get(k))
     out["fair_odds"] = None if ev["fair_odds"] is None else round(ev["fair_odds"])
     out["odds_age_min"] = _r(ev["odds_age_min"], 0)
     out["uncertainty_source"] = ev["uncertainty_source"]
     out["decision"], out["blockers"] = ev["decision"], ev["blockers"]
+    out["research"] = bool(ev.get("research"))
     return out

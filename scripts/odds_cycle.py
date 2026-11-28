@@ -9,7 +9,7 @@ import json, os, sqlite3, sys, traceback
 from datetime import datetime, timedelta, timezone
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
-from nba_platform.odds.budget import allowance, can_spend
+from nba_platform.odds.budget import allowance, can_spend, rolling_allowance
 from nba_platform.odds.match import match_event, match_player, player_key_from_provider, team_index
 from nba_platform.odds.providers import PROVIDERS
 from nba_platform.odds.store import OddsStore
@@ -41,7 +41,11 @@ def platform():
 def policy(prov, store, pending, now):
     """-> (should_fetch: bool, reason, est_cost, budget)"""
     month, day = now.strftime("%Y-%m"), now.strftime("%Y-%m-%d")
-    b = allowance(prov.monthly_limit, store.usage(prov.name, month), store.usage(prov.name, month, day), now)
+    if getattr(prov, "window_days", None):
+        b = rolling_allowance(prov.monthly_limit, store.usage_since(prov.name, (now - timedelta(days=prov.window_days)).isoformat()),
+                              store.usage(prov.name, month, day), prov.window_days)
+    else:
+        b = allowance(prov.monthly_limit, store.usage(prov.name, month), store.usage(prov.name, month, day), now)
     if not pending:
         return False, "NO_PENDING_GAMES", 0, b
     est = len(pending) if prov.unit == "objects" else len(prov.GAME_MARKETS)
@@ -79,6 +83,11 @@ def main():
         st = {"configured": prov.configured, "unit": prov.unit, "monthly_limit": prov.monthly_limit}
         if not prov.configured:
             st["state"] = "NO_KEY"
+            status["providers"][name] = st
+            continue
+        if not os.environ.get("ODDS_STATE_KEY", "").strip() and not os.environ.get("ODDS_ALLOW_CLEAR_STATE"):
+            # the state branch is public: licensed quotes may only be persisted encrypted
+            st["state"] = "NO_STATE_KEY"
             status["providers"][name] = st
             continue
         try:
