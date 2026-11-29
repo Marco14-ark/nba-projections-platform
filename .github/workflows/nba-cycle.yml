@@ -84,6 +84,14 @@ jobs:
           HIGHLIGHTLY_API_KEY: ${{ secrets.HIGHLIGHTLY_API_KEY }}
           DUNKAPI_KEY: ${{ secrets.DUNKAPI_KEY }}
         run: python scripts/results_cycle.py
+      - name: Final scores (The Odds API /scores, ~1 call per game day; settles game markets only)
+        id: scores
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 4
+        env:
+          ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
+        run: python scripts/odds/scores_cycle.py
       - name: Odds audit (every stored quote vs game, player, market, line, side, price, time; counts only)
         id: odds_audit
         if: always()
@@ -127,7 +135,7 @@ jobs:
       - name: Public status
         if: always()
         env:
-          STEPS_JSON: '{"probe":"${{ steps.probe.outcome }}","fetch":"${{ steps.fetch.outcome }}","inbox":"${{ steps.inbox.outcome }}","cycle":"${{ steps.cycle.outcome }}","export":"${{ steps.export.outcome }}","odds":"${{ steps.odds.outcome }}","market_gate":"${{ steps.market_gate.outcome }}","alt_results":"${{ steps.alt_results.outcome }}","results_api":"${{ steps.results_api.outcome }}","odds_audit":"${{ steps.odds_audit.outcome }}","ledger":"${{ steps.ledger.outcome }}","photos":"${{ steps.photos.outcome }}","props_audit":"${{ steps.props_audit.outcome }}","settle_evals":"${{ steps.settle_evals.outcome }}"}'
+          STEPS_JSON: '{"probe":"${{ steps.probe.outcome }}","fetch":"${{ steps.fetch.outcome }}","inbox":"${{ steps.inbox.outcome }}","cycle":"${{ steps.cycle.outcome }}","export":"${{ steps.export.outcome }}","odds":"${{ steps.odds.outcome }}","market_gate":"${{ steps.market_gate.outcome }}","alt_results":"${{ steps.alt_results.outcome }}","results_api":"${{ steps.results_api.outcome }}","scores":"${{ steps.scores.outcome }}","odds_audit":"${{ steps.odds_audit.outcome }}","ledger":"${{ steps.ledger.outcome }}","photos":"${{ steps.photos.outcome }}","props_audit":"${{ steps.props_audit.outcome }}","settle_evals":"${{ steps.settle_evals.outcome }}"}'
         run: mkdir -p state/web/data && python scripts/ci/status.py state/web/data/status.json "$RUNNER_TEMP/probe.json" "$RUNNER_TEMP/cycle.log"
       - name: Persist state (append-only check, gzip chunks, single commit, force-pushed)
         id: persist

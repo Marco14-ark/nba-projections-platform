@@ -260,6 +260,8 @@ CLOSE_VERIFY_MIN = 30      # a pre-tip line is a verified CLOSING line only if a
 MAIN_MIN_MINUTES = 12      # players below this projected minutes (or P(DNP) >= 0.5) go to the secondary props list
 HAS_GDIST = bool(c.execute("SELECT 1 FROM sqlite_master WHERE name='game_distributions'").fetchone())
 
+from nba_platform.results.finals import final_scores as _final_scores
+SCORES = _final_scores(D)
 for g in games:
     snap = c.execute("""SELECT * FROM forecast_snapshots WHERE game_id=? AND created_at < ? ORDER BY created_at DESC LIMIT 1""",
                      (g["game_id"], g["tip_utc"])).fetchone()
@@ -270,6 +272,9 @@ for g in games:
     base = {"game_id": g["game_id"], "date_et": g["game_date_et"], "tip_utc": g["tip_utc"], "status": status,
             "home": home, "away": away,
             "final": {"home": g["home_score"], "away": g["away_score"]} if status == "FINAL" else None}
+    if status != "FINAL" and g["game_id"] in SCORES and not SCORES[g["game_id"]]["has_box"]:
+        # final score known (team totals only): shown as such; player props stay pending until a box exists
+        base["final_score"] = {k: SCORES[g["game_id"]][k] for k in ("home", "away", "source")}
     if snap is None:
         slate.append({**base, "forecast": None})
         continue
@@ -806,7 +811,8 @@ meta = {"generated_at": NOW.isoformat(timespec="seconds"), "champion": champ["na
                     "games_roster_uncertain": sum(1 for g_ in slate if ((g_.get("forecast") or {}).get("validity") or {}).get("status") == "ROSTER_UNCERTAIN")},
         # finished games still waiting for an official box score (retried every cycle; never marked complete without it)
         "results_backlog": [{"game_id": r_[0], "tip_utc": r_[1], "home": TEAM.get(r_[2], {}).get("tri"), "away": TEAM.get(r_[3], {}).get("tri"),
-                             "attempts": sum(1 for q_ in DQ if q_["cycle_at"] > r_[1])}
+                             "attempts": sum(1 for q_ in DQ if q_["cycle_at"] > r_[1]),
+                             "final_score": {k: SCORES[r_[0]][k] for k in ("home", "away", "source")} if r_[0] in SCORES else None}
                             for r_ in c.execute("""SELECT game_id, tip_utc, home_team_id, away_team_id FROM games WHERE status != 3 AND tip_utc < ?
                                                    ORDER BY tip_utc""", ((NOW - timedelta(hours=3)).isoformat(),))],
         "reliability": {"rule": "DATA VALID = operational integrity of the pregame projection only (not betting value); MARKET = quote "

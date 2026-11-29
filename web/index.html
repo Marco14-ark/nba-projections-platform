@@ -333,6 +333,7 @@ function stateBadge(g) {
   const st = gameState(g);
   if (st === "FINAL") return `<span class="state final">FINAL</span>`;
   if (st === "LIVE") return `<span class="state live">EN VIVO</span>`;
+  if (st === "PENDING" && g.final_score) return `<span class="state final">FINAL</span>`;
   if (st === "PENDING") return `<span class="state final" style="color:var(--warn);background:rgba(247,192,74,.14)">TERMINADO · SIN CAPTURA</span>`;
   return `<span class="state pre">PREGAME</span>`;
 }
@@ -344,6 +345,7 @@ function liveLine(g) {
     return lv ? `<div class="small">Marcador real: <b class="num">${esc(g.away.tri)} ${lv.away} – ${lv.home} ${esc(g.home.tri)}</b> · ${esc(lv.status || "")} · capturado ${tfmt(lv.captured_at)}</div>`
               : `<div class="small warnline">El partido ya empezó. No hay marcador en vivo capturado; abajo se muestra el pronóstico pregame congelado.</div>`;
   }
+  if (st === "PENDING" && g.final_score) return `<div class="small">Marcador final: <b class="num">${esc(g.away.tri)} ${g.final_score.away} – ${g.final_score.home} ${esc(g.home.tri)}</b> · The Odds API</div><div class="small muted">Estadísticas de jugadores pendientes: las props se liquidan cuando llegue el box score.</div>`;
   if (st === "PENDING") return `<div class="small warnline">El partido ya debió terminar, pero su resultado oficial aún no se ha capturado. Se muestra el pronóstico pregame congelado.</div>`;
   return "";
 }
@@ -1381,7 +1383,7 @@ function gameCard(g) {
   const fav = m && m.proj_home >= m.proj_away ? "home" : "away";
   const v = f?.validity, warn = v && v.status !== "CURRENT" ? `<div class="alert1 sm">${esc(VAL[v.status]?.[1] || v.status)}</div>` : "";
   const side = s => `<div class="side">${badge(g[s].tri, "lg")}<div class="nm">${esc(g[s].name)}</div>
-    <div class="pr ${!m ? "dog" : s === fav ? "fav" : "dog"}">${st === "FINAL" ? g.final[s] : m ? f0(m["proj_" + s]) : "—"}</div></div>`;
+    <div class="pr ${!m ? "dog" : s === fav ? "fav" : "dog"}">${st === "FINAL" ? g.final[s] : g.final_score && st === "PENDING" ? g.final_score[s] : m ? f0(m["proj_" + s]) : "—"}</div></div>`;
   const live = S.live?.games?.[g.game_id];
   const mid = st === "FINAL" ? `<b>Final</b>` : st === "LIVE" ? `<b style="color:var(--bad)">EN VIVO</b>${live ? `${live.away}–${live.home}` : ""}` : `<b>${hfmt(g.tip_utc)}</b>`;
   return `<article class="match" data-game="${g.game_id}" tabindex="0" aria-label="${esc(g.away.tri)} en ${esc(g.home.tri)}">

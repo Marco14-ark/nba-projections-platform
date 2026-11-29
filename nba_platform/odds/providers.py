@@ -192,6 +192,37 @@ class TheOddsAPI(Provider):
             return [], f"HTTP_{r.status_code}"
         return [(str(e.get("id")), e.get("home_team"), e.get("away_team"), e.get("commence_time")) for e in r.json()], None
 
+    SCORES_COST = 2                  # /scores with daysFrom: 2 credits per call (documented usage quota cost)
+
+    def scores(self, days_from: int = 3) -> tuple[FetchResult, list]:
+        """Final scores of games completed in the last `days_from` days (1-3). -> (FetchResult, events).
+        Team totals only (no player stats). Each event: {id, home_team, away_team, commence_time, completed, scores}."""
+        now = datetime.now(timezone.utc).isoformat()
+        res = FetchResult(self.name, "v4/scores", now)
+        if not self.configured:
+            res.error = "NO_KEY"
+            return res, []
+        try:
+            r = self._get(f"{self.BASE}/scores", {"apiKey": self.key, "daysFrom": int(days_from), "dateFormat": "iso"})
+        except Exception as e:                      # noqa: BLE001
+            res.error = f"NETWORK:{type(e).__name__}"
+            return res, []
+        res.http_status = r.status_code
+        res.headers = {k: v for k, v in r.headers.items() if k.lower().startswith("x-requests")}
+        if r.status_code != 200:
+            res.error = f"HTTP_{r.status_code}"
+            return res, []
+        try:
+            res.cost_units = int(r.headers.get("x-requests-last") or self.SCORES_COST)
+        except (TypeError, ValueError):
+            res.cost_units = self.SCORES_COST
+        import hashlib
+        res.raw_sha256 = hashlib.sha256(r.content).hexdigest()
+        evs = r.json() or []
+        res.ok, res.n_events = True, len(evs)
+        res.events = [(str(e.get("id")), e.get("home_team"), e.get("away_team"), e.get("commence_time")) for e in evs]
+        return res, evs
+
     def fetch(self, starts_after: str, starts_before: str, prop_event_ids=(), prop_markets=(), game_lines: bool = True) -> FetchResult:
         now = datetime.now(timezone.utc).isoformat()
         res = FetchResult(self.name, "v4/odds", now)

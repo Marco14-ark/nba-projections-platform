@@ -139,5 +139,7 @@ class OddsStore:
         return dict(r[0]) if r else None
 
     def last_fetch(self, provider: str) -> dict | None:
-        r = self.q("SELECT * FROM odds_fetches WHERE provider=? AND synthetic=0 ORDER BY requested_at DESC LIMIT 1", (provider,))
+        # the daily results call (v4/scores) is not an odds capture: it must not delay the odds schedule
+        r = self.q("SELECT * FROM odds_fetches WHERE provider=? AND synthetic=0 AND COALESCE(endpoint,'') != 'v4/scores' "
+                   "ORDER BY requested_at DESC LIMIT 1", (provider,))
         return dict(r[0]) if r else None

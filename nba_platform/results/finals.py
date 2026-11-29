@@ -38,3 +38,27 @@ def final_boxes(data_dir: str) -> dict[str, dict]:
 
 def source_text(box: dict) -> str:
     return SOURCE_TEXT.get(box.get("_source") or "NBA_OFFICIAL", str(box.get("_source")))
+
+
+def final_scores(data_dir: str, boxes: dict | None = None) -> dict[str, dict]:
+    """Final TEAM scores: from every final box (official or accepted alternate), plus The Odds API scores for games
+    without any box (game markets only). A score source that failed its check against official boxes is ignored.
+    -> {game_id: {'home': int, 'away': int, 'source': str, 'has_box': bool}}"""
+    boxes = final_boxes(data_dir) if boxes is None else boxes
+    out = {gid: {"home": int(b["homeTeam"]["score"]), "away": int(b["awayTeam"]["score"]), "source": source_text(b), "has_box": True}
+           for gid, b in boxes.items()}
+    sp = os.path.join(data_dir, "odds", "scores.db")
+    if os.path.exists(sp):
+        c = sqlite3.connect(f"file:{sp}?mode=ro", uri=True)
+        try:
+            n, ok = c.execute("SELECT COUNT(*), COALESCE(SUM(exact),0) FROM score_checks").fetchone()
+            if ok >= n:                                   # no disagreement with any official box
+                for gid, h, a in c.execute("SELECT game_id, home_pts, away_pts FROM final_scores"):
+                    out.setdefault(gid, {"home": int(h), "away": int(a), "source": SCORE_SOURCE_TEXT, "has_box": False})
+        except sqlite3.OperationalError:
+            pass
+        c.close()
+    return out
+
+
+SCORE_SOURCE_TEXT = "The Odds API final score (team totals only; player stats pending)"

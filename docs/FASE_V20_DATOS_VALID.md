@@ -65,3 +65,18 @@ Controles del ciclo:
 - **Titulares oficiales**: el box pregame de cdn.nba.com está bloqueado. Las alineaciones de Highlightly no traen una marca de "confirmado", así que no se presentan como confirmadas.
 - **Inactivos oficiales**: los proveedores no publican la lista de inactivos, así que los escenarios CONDITIONAL esperan el box oficial.
 - **Activación**: los proveedores necesitan que tú crees la clave gratuita y la guardes en GitHub Secrets como `HIGHLIGHTLY_API_KEY` y, opcionalmente, `DUNKAPI_KEY`. Sin clave, el ciclo informa NO_KEY y no descarga nada.
+
+## 5. Decisión del 2026-11-29: marcadores de The Odds API
+
+- **Highlightly**: la clave dio HTTP 401 y el usuario no quiere planes con créditos ni cuentas nuevas. El secreto se eliminó y el código queda inactivo (NO_KEY).
+- **Marcadores**: se usa `/v4/sports/basketball_nba/scores` con la clave existente `ODDS_API_KEY`, desde `scripts/odds/scores_cycle.py`.
+  - Cada llamada cuesta 2 créditos y trae los últimos 3 días.
+  - Solo se llama si hay partidos pendientes, si ya terminaron todos los de esa noche (3.5 h después del último inicio) y si pasaron al menos 12 h desde la llamada anterior.
+  - Consumo esperado: unos 60 créditos al mes de los 500 gratuitos.
+- **Verificación**: cada marcador se compara con el box score oficial cuando existe. Un solo desacuerdo desactiva la fuente.
+  - Solo se aceptan eventos `completed` que coincidan con un único partido programado.
+  - La tabla `final_scores` es append-only y tiene una fila por partido.
+- **Qué liquida**: los Game Markets de las cuotas pregame (moneyline, spread, total y team totals). En la web, el partido aparece como FINAL con su marcador.
+- **Qué no liquida**:
+  - Player props y minutos, porque estos marcadores no traen estadísticas por jugador.
+  - La liquidación de distribuciones del Champion y los shadows, que se deja intacta para que el box oficial pueda liquidar todos los componentes después.

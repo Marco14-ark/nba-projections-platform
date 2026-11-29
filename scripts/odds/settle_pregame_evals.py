@@ -54,8 +54,9 @@ def settle(D=D):
         return 0, 0
     E = sqlite3.connect(f"file:{ep}?mode=ro", uri=True); E.row_factory = sqlite3.Row
     S = sqlite3.connect(os.path.join(D, "odds", "pregame_settled.db")); S.executescript(SCHEMA)
-    from nba_platform.results.finals import final_boxes, source_text
+    from nba_platform.results.finals import final_boxes, final_scores, source_text
     boxes = final_boxes(D)
+    scores = final_scores(D, boxes)
     groups = defaultdict(list)
     for r in E.execute("SELECT * FROM evals WHERE captured_at < tip_utc ORDER BY captured_at"):
         groups[(r["game_id"], r["provider"], r["book"], r["market"], r["team_side"], r["player_id"], r["side"])].append(dict(r))
@@ -66,11 +67,13 @@ def settle(D=D):
         if S.execute("SELECT 1 FROM settled WHERE game_id=? AND provider=? AND book=? AND market=? AND team_side=? AND player_id=? AND side=?", key).fetchone():
             continue
         b = boxes.get(gid)
-        if b is None:
+        sc = scores.get(gid)
+        # player props need a box; game markets need only the final score
+        if (b is None and rs[0]["kind"] == "PLAYER") or sc is None:
             pending += 1
             continue
         d, c = rs[0], rs[-1]
-        hs, as_ = int(b["homeTeam"]["score"]), int(b["awayTeam"]["score"])
+        hs, as_ = sc["home"], sc["away"]
         if rs[0]["kind"] == "PLAYER":
             p = next((p for t in ("homeTeam", "awayTeam") for p in b[t]["players"] if f"P{p['personId']}" == pid), None)
             if p is None or str(p.get("played", "0")) != "1":
@@ -90,7 +93,7 @@ def settle(D=D):
                 actual = float(hs + as_ if mk == "TOTAL" else (hs if ts == "home" else as_)); oc = outcome(side, actual, d["line"])
         S.execute("INSERT INTO settled VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                   (gid, prov, book, mk, ts, pid, side, d["captured_at"], d["line"], d["price"], d["price_other"], d["p_model"], d["p_push"],
-                   d["reliability"], c["captured_at"], c["line"], c["price"], c["price_other"], actual, oc, source_text(b), now))
+                   d["reliability"], c["captured_at"], c["line"], c["price"], c["price_other"], actual, oc, source_text(b) if b is not None else sc["source"], now))
         added += 1
     S.commit()
     return added, pending
