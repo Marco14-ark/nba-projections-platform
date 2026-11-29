@@ -652,6 +652,11 @@ meta = {"generated_at": NOW.isoformat(timespec="seconds"), "champion": champ["na
         "odds_audit": (json.load(open(os.path.join(D, "odds", "odds_audit.json")))
                        if os.path.exists(os.path.join(D, "odds", "odds_audit.json")) else None)}
 json.dump(meta, open(os.path.join(OUT, "meta.json"), "w"), indent=1)
+# freely licensed player photos (URLs + author + license only; images stay on Wikimedia Commons)
+if os.path.exists(os.path.join(D, "media", "photos.json")):
+    os.makedirs(os.path.join(OUT, "media"), exist_ok=True)
+    import shutil as _sh
+    _sh.copyfile(os.path.join(D, "media", "photos.json"), os.path.join(OUT, "media", "photos.json"))
 opportunities.sort(key=odds_rank.sort_key)
 json.dump({"generated_at": meta["generated_at"], "status": meta["sportsbook_lines"]["status"],
            "rows": opportunities[:600], "n_total": len(opportunities)},

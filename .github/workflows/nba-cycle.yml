@@ -90,6 +90,12 @@ jobs:
         if: always()
         continue-on-error: true
         run: python scripts/odds/validate_vs_market.py
+      - name: Player photos (Wikidata P3647 + Wikimedia Commons free licenses; daily)
+        id: photos
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 5
+        run: python scripts/media/player_photos.py state/data/media --from-state state/data --max-age-h 24
       - name: Export public JSON and validate against snapshots
         id: export
         if: always()
@@ -101,7 +107,7 @@ jobs:
       - name: Public status
         if: always()
         env:
-          STEPS_JSON: '{"probe":"${{ steps.probe.outcome }}","fetch":"${{ steps.fetch.outcome }}","inbox":"${{ steps.inbox.outcome }}","cycle":"${{ steps.cycle.outcome }}","export":"${{ steps.export.outcome }}","odds":"${{ steps.odds.outcome }}","market_gate":"${{ steps.market_gate.outcome }}","alt_results":"${{ steps.alt_results.outcome }}","odds_audit":"${{ steps.odds_audit.outcome }}","ledger":"${{ steps.ledger.outcome }}"}'
+          STEPS_JSON: '{"probe":"${{ steps.probe.outcome }}","fetch":"${{ steps.fetch.outcome }}","inbox":"${{ steps.inbox.outcome }}","cycle":"${{ steps.cycle.outcome }}","export":"${{ steps.export.outcome }}","odds":"${{ steps.odds.outcome }}","market_gate":"${{ steps.market_gate.outcome }}","alt_results":"${{ steps.alt_results.outcome }}","odds_audit":"${{ steps.odds_audit.outcome }}","ledger":"${{ steps.ledger.outcome }}","photos":"${{ steps.photos.outcome }}"}'
         run: mkdir -p state/web/data && python scripts/ci/status.py state/web/data/status.json "$RUNNER_TEMP/probe.json" "$RUNNER_TEMP/cycle.log"
       - name: Persist state (append-only check, gzip chunks, single commit, force-pushed)
         id: persist
