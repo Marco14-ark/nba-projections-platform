@@ -47,9 +47,10 @@ def test_validity_rules():
     _e = importlib.util.spec_from_file_location("exp_fn", os.path.join(ROOT, "scripts", "export_web.py"))
     src = open(os.path.join(ROOT, "scripts", "export_web.py")).read()
     ns = {}
-    start, end = src.index("WRANK = {"), src.index("UNPUBLISHED_PROVIDERS")
+    start, end = src.index("WRANK = {"), src.index("REJECT = {")
     from datetime import datetime, timedelta, timezone
     ns["_dt"] = lambda s: datetime.fromisoformat(str(s).replace("Z", "+00:00"))
+    ns["timedelta"] = timedelta
     exec(src[start:end], ns)
     now = datetime(2026, 11, 28, 20, 0, tzinfo=timezone.utc)
     tip = now + timedelta(minutes=80)                                  # 90M window due
@@ -59,14 +60,25 @@ def test_validity_rules():
          "freshness": {"quality": "COMPLETE"}}
     v = ns["validity"](f, pl, inj, tip, now, False)
     assert v["status"] == "OUTDATED" and v["reasons"][0].startswith("OUTDATED_WINDOW:6H->90M")
-    f["window"] = "90M"
+    f["window"] = "90M"; f["created_at"] = (now - timedelta(minutes=5)).isoformat()
     assert ns["validity"](f, pl, inj, tip, now, False)["status"] == "CURRENT"
-    inj["home"] = [{"player_id": "P1", "status": "QUESTIONABLE", "after_snapshot": True, "changed_after_snapshot": True}]
+    # an older snapshot re-checked by the model inside the 90M window counts as current
+    f["created_at"] = (now - timedelta(hours=5)).isoformat(); f["revalidated"] = {"window": "90M", "at": (now - timedelta(minutes=3)).isoformat()}
+    assert ns["validity"](f, pl, inj, tip, now, False)["status"] == "CURRENT"
+    f["revalidated"] = None; f["created_at"] = (now - timedelta(minutes=5)).isoformat()
+    inj["home"] = [{"player_id": "P1", "status": "QUESTIONABLE", "after_snapshot": True, "changed_after_snapshot": True, "observed_at": (now - timedelta(minutes=2)).isoformat()}]
     v = ns["validity"](f, pl, inj, tip, now, False)
     assert v["status"] == "OUTDATED" and v["player_invalid"] == {"P1": "QUESTIONABLE"}
     # the same status re-published after the snapshot is not a change
     inj["home"] = [{"player_id": "P1", "status": "QUESTIONABLE", "after_snapshot": True, "changed_after_snapshot": False}]
     assert ns["validity"](f, pl, inj, tip, now, False)["status"] == "CURRENT"
+    # the alert does not clear by itself: only a model run after the news (re-check) incorporates it
+    inj["home"] = [{"player_id": "P1", "status": "OUT", "after_snapshot": True, "changed_after_snapshot": True, "observed_at": (now - timedelta(minutes=2)).isoformat()}]
+    f["revalidated"] = {"window": "EVENT", "at": (now - timedelta(minutes=10)).isoformat()}
+    assert ns["validity"](f, pl, inj, tip, now, False)["status"] == "OUTDATED"          # re-check BEFORE the news
+    f["revalidated"] = {"window": "EVENT", "at": (now - timedelta(minutes=1)).isoformat()}
+    assert ns["validity"](f, pl, inj, tip, now, False)["status"] == "CURRENT"           # re-check AFTER the news
+    f["revalidated"] = None
     inj["home"] = []
     f["publication"]["PROPS"] = "CONDITIONAL"
     assert ns["validity"](f, pl, inj, tip, now, False)["status"] == "CONDITIONAL"

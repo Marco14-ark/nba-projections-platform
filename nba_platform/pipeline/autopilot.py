@@ -81,12 +81,13 @@ class Autopilot:
                  play_rates_fn: Callable[[str], dict] | None = None, with_sim: bool = False,
                  sim_n: int = 10_000, anchor_margin_fn: Callable | None = None,
                  context_extra_fn: Callable | None = None, stack_name: str = "STACK_V2_ENV",
-                 game_features: "pd.DataFrame | None" = None, rates_cfg=None, joint_cfg=None):
+                 game_features: "pd.DataFrame | None" = None, rates_cfg=None, joint_cfg=None, event_refresh: bool = True):
         self.s, self.cfg, self.n_sims = store, cfg or MinutesConfig(), n_sims
         self._engines: dict[str, MinutesEngine] = {}
         self._rates: dict[str, OpportunityRates] = {}
         self.rates_cfg = rates_cfg               # None -> RatesConfig() (champion)
         self.joint_cfg = joint_cfg               # None -> JointConfig() (champion)
+        self.event_refresh = event_refresh       # re-evaluate between windows when a new official injury report lands
         self.with_sim, self.sim_n = with_sim, sim_n
         # anchor_margin_fn(game_row, home_inputs, away_inputs) -> expected home margin from
         # NBA_TEAM_RATING_V2 (0.295*point-diff + 0.845*lineup RAPM). None -> point-diff rating.
@@ -299,6 +300,30 @@ class Autopilot:
             self.s.conn.rollback()
             return RefreshResult(g["game_id"], window.value, "FAILED", None, [], repr(e))
 
+    def injury_news(self, game_id: str, now: datetime) -> bool:
+        """True when an OFFICIAL injury observation for this game arrived after both the latest snapshot and the
+        latest EVENT check. Whether it is MATERIAL is decided by refresh_game itself (input-hash change)."""
+        last_obs = self.s.q("SELECT MAX(observed_at) FROM injury_status WHERE game_id=? AND origin='OFFICIAL' AND observed_at <= ?",
+                            (game_id, now.isoformat()))[0][0]
+        if not last_obs:
+            return False
+        snap = self.s.latest_forecast(game_id)
+        last_snap = snap["created_at"] if snap else ""
+        last_evt = self.s.q("SELECT MAX(started_at) FROM job_runs WHERE job=? AND job_id LIKE ?",
+                            (f"refresh:{game_id}", f"{game_id}:EVENT:%"))[0][0] or ""
+        ref = max(last_snap, last_evt)
+        if last_obs <= ref:
+            return False
+
+        def statuses(at):
+            cur = {}
+            for r in self.s.q("""SELECT player_id, status FROM injury_status WHERE game_id=? AND origin='OFFICIAL' AND observed_at <= ?
+                                 ORDER BY observed_at""", (game_id, at)):
+                cur[r["player_id"]] = r["status"]
+            return cur
+        # the league re-publishes the report every 15 min: only a different player/status set is news
+        return statuses(now.isoformat()) != statuses(ref)
+
     def windows_done(self, game_id: str) -> set[str]:
         return {r["refresh_window"] for r in self.s.q(
             "SELECT DISTINCT refresh_window FROM forecast_snapshots WHERE game_id=?", (game_id,))} | {
@@ -314,11 +339,14 @@ class Autopilot:
             for g in self.s.games_on(d):
                 if g["status"] != 1:
                     continue
-                w = due_window(parse_utc(g["tip_utc"]), now, self.windows_done(g["game_id"]))
+                tip = parse_utc(g["tip_utc"])
+                w = due_window(tip, now, self.windows_done(g["game_id"]))
+                if w is None and self.event_refresh and now < tip and self.injury_news(g["game_id"], now):
+                    w = W.EVENT          # new official injury report since the last snapshot/check: re-evaluate now
                 if w is None:
                     continue
                 res = self.refresh_game(g, w, now)
-                job_id = f"{g['game_id']}:{w.value}"
+                job_id = f"{g['game_id']}:{w.value}" + (f":{now.strftime('%Y%m%dT%H%M%S')}" if w is W.EVENT else "")
                 self.s.log_job(job_id, f"refresh:{g['game_id']}",
                                {"COMPUTED": "OK", "SKIPPED_NO_CHANGE": "SKIPPED"}.get(res.status, "FAILED"),
                                w.value if res.status == "SKIPPED_NO_CHANGE" else res.detail)

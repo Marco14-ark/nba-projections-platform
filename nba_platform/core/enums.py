@@ -55,6 +55,7 @@ class RefreshWindow(str, Enum):
     T_90M = "90M"
     T_30M = "30M"
     T_15M = "15M"
+    EVENT = "EVENT"     # out-of-window refresh triggered by a new official injury report (same model, same rules)
 
 
 class TransactionType(str, Enum):

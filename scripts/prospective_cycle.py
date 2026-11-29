@@ -58,7 +58,13 @@ SHADOWS = {"STACK_V3_SIGMA": {"sigma_dof_correct": True, "sigma_dof_scope": "sta
            "STACK_V5_PACE": {},
            "STACK_V6_MINROLE": {"start_mix": True},
            "STACK_V9_COHERENT": {},                            # V11 MIN_V3_COHERENT: rotation script and final score coherent
-           "STACK_V8_TEAMVAR": {}}                             # V11 SHOT_V3_TEAMVAR: team-game opportunity shocks
+           "STACK_V8_TEAMVAR": {},                             # V11 SHOT_V3_TEAMVAR: team-game opportunity shocks
+           # V19 MIN_V4_ROLE_NOW challenger (shadow only, never auto-promoted): minutes from CURRENT role -
+           # shorter memory, absences counted from the last 5 team games, unconfirmed starters drawn per
+           # simulation, residual minutes follow expected role, return-from-absence by games missed,
+           # contextual bench DNP risk
+           "STACK_V10_MINUTES": {"half_life_games": 6.0, "absent_recent_games": 5, "start_mix": True,
+                                 "proj_weight": "var_role", "return_model": "role_decay", "dnp_context_buckets": True}}
 SHADOW_RATES = {"STACK_V5_PACE": {"pace_norm": "team_mean"}}     # V9: pace without double-counted environment
 SHADOW_JOINT = {"STACK_V9_COHERENT": {"script_coherent_sd": 8.0},
                 "STACK_V8_TEAMVAR": {"team_use_sd": 0.0415, "team_tov_sd": 0.0612, "team_trip_sd": 0.0686}}

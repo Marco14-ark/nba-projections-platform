@@ -233,7 +233,24 @@ def main():
                 res[mk] = {"n": n, "mae_diff": float(np.mean([x for v in pg_mae.values() for x in v])), "mae_ci95": boot_ci(pg_mae),
                            "crps_diff": float(np.mean([x for v in pg_crps.values() for x in v])) if pg_crps else None, "crps_ci95": boot_ci(pg_crps),
                            "status": "OK" if n >= MIN_N else "INSUFFICIENT DATA"}
+        # minutes (all projected players incl. DNP), paired on the same game and player
+        cm = {(r[0], r[1]): (r[2], r[3]) for r in c.execute("SELECT game_id, player_id, pred_mean, actual FROM settlements WHERE category='PROSPECTIVE' AND market='MIN'")}
+        sc = sqlite3.connect(f"file:{os.path.join(D, 'live', f)}?mode=ro", uri=True)
+        pg_min = defaultdict(list)
+        for gid, pid, pm, act in sc.execute("SELECT game_id, player_id, pred_mean, actual FROM settlements WHERE market='MIN'"):
+            if (gid, pid) in cm and gid in tipof:
+                cpm, cact = cm[(gid, pid)]
+                pg_min[gid].append(abs(pm - act) - abs(cpm - cact))
+        nmin = sum(len(v) for v in pg_min.values())
+        if nmin:
+            res["MIN"] = {"n": nmin, "mae_diff": float(np.mean([x for v in pg_min.values() for x in v])), "mae_ci95": boot_ci(pg_min),
+                          "crps_diff": None, "crps_ci95": [None, None], "status": "OK" if nmin >= MIN_N else "INSUFFICIENT DATA"}
         rep["shadows"][f[7:-3]] = {"note": "shadow minus Champion; negative = shadow better; never auto-promoted", "markets": res}
+    # Over/Under against REAL pre-tip quotes: every captured quote settled (pregame_eval_summary), Over and Under apart
+    ps = os.path.join(D, "odds", "pregame_eval_summary.json")
+    PS = json.load(open(ps)) if os.path.exists(ps) else {"n_total": 0, "by_side": {}}
+    rep["quotes_settled"] = {"source": PS.get("group"), "n_total": PS.get("n_total", 0), "voids": PS.get("voids", 0), "pushes": PS.get("pushes", 0),
+                             "status": "OK" if PS.get("n_total", 0) >= MIN_N else "INSUFFICIENT DATA", "by_side": PS.get("by_side", {})}
     # Over/Under calibration against REAL pre-tip lines only (prospective ledger)
     ls = os.path.join(D, "odds", "ledger_summary.json")
     L = json.load(open(ls)) if os.path.exists(ls) else {"n_total": 0, "markets": {}}

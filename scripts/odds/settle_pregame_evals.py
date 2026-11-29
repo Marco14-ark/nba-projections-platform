@@ -1,0 +1,151 @@
+"""Settle the immutable pregame quote evaluations (data/odds/pregame_evals.db) against OFFICIAL box scores only.
+
+Per (game, provider, book, market, team/player, side): decision = FIRST capture recorded before tip (with the model
+probability of the snapshot in force), closing = LAST capture before tip. Outcome at the decision line:
+  player props: VOID if the player did not play (book rule: no action), else win / loss / push from the official stat
+  ML / SPREAD / TOTAL / TEAM_TOTAL: from the official final score
+A row is settled only when the official box exists; otherwise it stays pending. Nothing earlier is modified.
+Summary (aggregates only) -> data/odds/pregame_eval_summary.json: Over and Under separately (and home/away for
+game markets): n, pushes, voids, Brier, log loss vs the decision no-vig, calibration bins, flat-stake ROI at the
+decision price, CLV vs the closing no-vig, all with game-clustered bootstrap 95% intervals."""
+import gzip, json, os, sqlite3, sys
+from collections import defaultdict
+from datetime import datetime, timezone
+import numpy as np
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, ROOT)
+from nba_platform.odds.pricing import american_to_decimal, no_vig_pair
+
+D = os.environ.get("NBA_DATA_DIR", "/home/claude/data")
+STAT = {"PTS": ("points",), "REB": ("reboundsTotal",), "AST": ("assists",), "3PM": ("threePointersMade",),
+        "PRA": ("points", "reboundsTotal", "assists"), "PR": ("points", "reboundsTotal"), "PA": ("points", "assists"),
+        "RA": ("reboundsTotal", "assists"), "FGA": ("fieldGoalsAttempted",), "FGM": ("fieldGoalsMade",), "3PA": ("threePointersAttempted",)}
+SCHEMA = """CREATE TABLE IF NOT EXISTS settled (game_id TEXT, provider TEXT, book TEXT, market TEXT, team_side TEXT, player_id TEXT, side TEXT,
+  decision_captured_at TEXT, line REAL, price INTEGER, price_other INTEGER, p_model REAL, p_push REAL, reliability TEXT,
+  closing_captured_at TEXT, closing_line REAL, closing_price INTEGER, closing_price_other INTEGER,
+  actual REAL, outcome TEXT, source TEXT, settled_at TEXT, PRIMARY KEY (game_id, provider, book, market, team_side, player_id, side));
+CREATE TRIGGER IF NOT EXISTS trg_ps_upd BEFORE UPDATE ON settled BEGIN SELECT RAISE(ABORT,'settled is append-only'); END;
+CREATE TRIGGER IF NOT EXISTS trg_ps_del BEFORE DELETE ON settled BEGIN SELECT RAISE(ABORT,'settled is append-only'); END;"""
+
+
+def outcome(side, actual, line):
+    if actual == line:
+        return "push"
+    over = actual > line
+    return "win" if (over if side == "over" else not over) else "loss"
+
+
+def boot(per_game, f=np.mean, n=2000):
+    gs = [g for g in per_game if per_game[g]]
+    if len(gs) < 5:
+        return [None, None]
+    rng = np.random.default_rng(3)
+    vals = []
+    for _ in range(n):
+        pick = rng.integers(0, len(gs), len(gs))
+        vals.append(f(np.concatenate([per_game[gs[i]] for i in pick])))
+    return [float(np.percentile(vals, 2.5)), float(np.percentile(vals, 97.5))]
+
+
+def settle(D=D):
+    ep = os.path.join(D, "odds", "pregame_evals.db")
+    if not os.path.exists(ep):
+        return 0, 0
+    E = sqlite3.connect(f"file:{ep}?mode=ro", uri=True); E.row_factory = sqlite3.Row
+    S = sqlite3.connect(os.path.join(D, "odds", "pregame_settled.db")); S.executescript(SCHEMA)
+    boxes = {}
+    arch = os.path.join(D, "s2627", "nba_2026_27_pbp_box.jsonl.gz")
+    if os.path.exists(arch):
+        for line in gzip.open(arch, "rt"):
+            if line.strip():
+                b = json.loads(line)["box"]
+                if int(b.get("gameStatus", 0)) == 3:
+                    boxes[b["gameId"]] = b
+    groups = defaultdict(list)
+    for r in E.execute("SELECT * FROM evals WHERE captured_at < tip_utc ORDER BY captured_at"):
+        groups[(r["game_id"], r["provider"], r["book"], r["market"], r["team_side"], r["player_id"], r["side"])].append(dict(r))
+    added = pending = 0
+    now = datetime.now(timezone.utc).isoformat()
+    for key, rs in groups.items():
+        gid, prov, book, mk, ts, pid, side = key
+        if S.execute("SELECT 1 FROM settled WHERE game_id=? AND provider=? AND book=? AND market=? AND team_side=? AND player_id=? AND side=?", key).fetchone():
+            continue
+        b = boxes.get(gid)
+        if b is None:
+            pending += 1
+            continue
+        d, c = rs[0], rs[-1]
+        hs, as_ = int(b["homeTeam"]["score"]), int(b["awayTeam"]["score"])
+        if rs[0]["kind"] == "PLAYER":
+            p = next((p for t in ("homeTeam", "awayTeam") for p in b[t]["players"] if f"P{p['personId']}" == pid), None)
+            if p is None or str(p.get("played", "0")) != "1":
+                actual, oc = None, "void"
+            else:
+                st = p.get("statistics") or {}
+                actual = float(sum(st.get(k, 0) or 0 for k in STAT[mk]))
+                oc = outcome(side, actual, d["line"])
+        else:
+            margin = hs - as_
+            if mk == "ML":
+                actual = margin; oc = "win" if (margin > 0) == (side == "home") else "loss"
+            elif mk == "SPREAD":
+                actual = margin; v = (margin if side == "home" else -margin) + d["line"]
+                oc = "push" if v == 0 else ("win" if v > 0 else "loss")
+            else:
+                actual = float(hs + as_ if mk == "TOTAL" else (hs if ts == "home" else as_)); oc = outcome(side, actual, d["line"])
+        S.execute("INSERT INTO settled VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                  (gid, prov, book, mk, ts, pid, side, d["captured_at"], d["line"], d["price"], d["price_other"], d["p_model"], d["p_push"],
+                   d["reliability"], c["captured_at"], c["line"], c["price"], c["price_other"], actual, oc, "NBA official box score", now))
+        added += 1
+    S.commit()
+    return added, pending
+
+
+def summarize(D=D):
+    sp = os.path.join(D, "odds", "pregame_settled.db")
+    out = {"generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "group": "PROSPECTIVE (quotes captured before tip)",
+           "rule": "decision = first capture before tip; closing = last capture before tip; voids and pushes excluded from Brier/log loss/ROI",
+           "n_total": 0, "by_side": {}}
+    if not os.path.exists(sp):
+        return out
+    S = sqlite3.connect(sp); S.row_factory = sqlite3.Row
+    rows = [dict(r) for r in S.execute("SELECT * FROM settled")]
+    out["n_total"] = len(rows)
+    out["voids"] = sum(1 for r in rows if r["outcome"] == "void")
+    out["pushes"] = sum(1 for r in rows if r["outcome"] == "push")
+    grp = defaultdict(list)
+    for r in rows:
+        grp[f"{'PROPS' if r['player_id'] else 'GAME'}:{r['side']}"].append(r)
+    for k, rs in grp.items():
+        live = [r for r in rs if r["outcome"] in ("win", "loss") and r["price_other"] is not None]
+        m = {"n": len(rs), "n_scored": len(live), "voids": sum(1 for r in rs if r["outcome"] == "void"), "pushes": sum(1 for r in rs if r["outcome"] == "push")}
+        if live:
+            y = np.array([1.0 if r["outcome"] == "win" else 0.0 for r in live])
+            p = np.clip([r["p_model"] / max(1e-9, 1 - (r["p_push"] or 0)) for r in live], 1e-4, 1 - 1e-4)
+            q = np.clip([no_vig_pair(r["price"], r["price_other"])[0] for r in live], 1e-4, 1 - 1e-4)
+            ll = lambda a, yy: -(yy * np.log(a) + (1 - yy) * np.log(1 - a))
+            prof = np.array([american_to_decimal(r["price"]) - 1 if r["outcome"] == "win" else -1.0 for r in live])
+            per = defaultdict(list)
+            for r, a, b, pr in zip(live, ll(p, y) - ll(q, y), (p - y) ** 2, prof):
+                per[r["game_id"]].append((a, b, pr))
+            pg = lambda i: {g: np.array([t[i] for t in v]) for g, v in per.items()}
+            clv = [no_vig_pair(r["closing_price"], r["closing_price_other"])[0] - no_vig_pair(r["price"], r["price_other"])[0]
+                   for r in live if r["closing_price"] is not None and r["closing_price_other"] is not None and r["closing_line"] == r["line"]]
+            m.update({"brier": float(np.mean((p - y) ** 2)), "brier_ci95": boot(pg(1)),
+                      "logloss_model": float(np.mean(ll(p, y))), "logloss_book_novig": float(np.mean(ll(q, y))), "logloss_diff_ci95": boot(pg(0)),
+                      "hit_rate": float(y.mean()), "mean_p_model": float(p.mean()),
+                      "calibration": [{"bin": f"{a:.1f}-{a + .1:.1f}", "n": int(((p >= a) & (p < a + .1)).sum()),
+                                       "p_mean": float(p[(p >= a) & (p < a + .1)].mean()) if ((p >= a) & (p < a + .1)).any() else None,
+                                       "hit_rate": float(y[(p >= a) & (p < a + .1)].mean()) if ((p >= a) & (p < a + .1)).any() else None} for a in np.arange(0, 1, .1)],
+                      "roi_flat": float(prof.mean()), "roi_ci95": boot(pg(2)),
+                      "clv_mean": float(np.mean(clv)) if clv else None, "clv_n": len(clv)})
+        out["by_side"][k] = m
+    return out
+
+
+if __name__ == "__main__":
+    a, p = settle()
+    s = summarize()
+    s.update({"added_this_run": a, "pending_groups": p})
+    json.dump(s, open(os.path.join(D, "odds", "pregame_eval_summary.json"), "w"), indent=1, default=float)
+    print(json.dumps({"added": a, "pending": p, "n_total": s["n_total"], "sides": {k: v["n"] for k, v in s["by_side"].items()}}))

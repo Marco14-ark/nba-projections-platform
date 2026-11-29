@@ -274,6 +274,14 @@ details.more[open] > summary { color: var(--text); background: var(--panel-2); }
 details.more .menu { position: absolute; right: 0; top: 40px; z-index: 40; background: var(--panel-2); border: 1px solid var(--line); border-radius: 12px; padding: 6px; display: grid; min-width: 200px; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
 details.more .menu a { padding: 8px 10px; border-radius: 8px; font-size: 15px; }
 .gtabs { position: sticky; top: 58px; z-index: 5; background: var(--bg); }
+.pc3 { position: relative; }
+.relx { position: absolute; top: 8px; right: 8px; font-size: 11px; color: var(--warn); }
+.relx.blk { color: var(--bad); border: 1px solid rgba(255,93,115,.5); border-radius: 6px; padding: 1px 6px; background: rgba(255,93,115,.08); }
+.pc3.is-blk { opacity: .55; }
+.pc3 .top3 .mk3 { margin-right: 4px; }
+details.relbox { position: absolute; top: 10px; right: 12px; z-index: 2; max-width: 70%; text-align: right; }
+details.relbox summary { list-style: none; cursor: pointer; color: var(--warn); font-size: 12px; }
+details.relbox[open] { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 8px; }
 </style>
 </head>
 <body>
@@ -306,11 +314,11 @@ const tz = "America/Mexico_City";
 const tfmt = iso => new Date(iso).toLocaleString("es-MX", { timeZone: tz, weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const hfmt = iso => new Date(iso).toLocaleTimeString("es-MX", { timeZone: tz, hour: "2-digit", minute: "2-digit" });
 const ago = iso => { const m = (Date.now() - new Date(iso)) / 60000; if (m < 60) return Math.round(m) + " min"; if (m < 48 * 60) return (m / 60).toFixed(1) + " h"; return Math.round(m / 1440) + " d"; };
-const WINDOW = { INITIAL: "Inicial", "6H": "6 h antes", "90M": "90 min antes", "30M": "30 min antes", "15M": "15 min antes" };
+const WINDOW = { INITIAL: "Inicial", "6H": "6 h antes", "90M": "90 min antes", "30M": "30 min antes", "15M": "15 min antes", EVENT: "Por cambio de lesiones" };
 const STATUS_ES = { OUT: "Fuera", QUESTIONABLE: "Duda", DOUBTFUL: "Improbable", PROBABLE: "Probable", AVAILABLE: "Disponible", NOT_WITH_TEAM: "No está con el equipo", SUSPENDED: "Suspendido", GTD: "Decisión de último momento" };
 const MKT = { PTS: "Puntos", REB: "Rebotes", AST: "Asistencias", "3PM": "Triples", PRA: "P+R+A", PR: "P+R", PA: "P+A", RA: "R+A" };
 
-const WRANK = { INITIAL: 0, "6H": 1, "90M": 2, "30M": 3, "15M": 4 };
+const WRANK = { INITIAL: 0, "6H": 1, "90M": 2, "30M": 3, "15M": 4, EVENT: 4 };
 function expectedWindow(tipIso) { const m = (new Date(tipIso) - Date.now()) / 60000; return m <= 30 ? "30M" : m <= 90 ? "90M" : m <= 360 ? "6H" : "INITIAL"; }
 function gameState(g) {
   if (g.status === "FINAL") return "FINAL";
@@ -594,6 +602,7 @@ function playerDrawer(p, g, labels, preset) {
       <div><div class="k">Min P10–P90</div><div class="v">${f0(p.minutes.p10)}–${f0(p.minutes.p90)}</div></div>
       <div><div class="k">P(no juega)</div><div class="v">${pct(p.p_dnp)}</div></div></div>
     ${photoCredit(p.player_id)}
+    ${(() => { const r = p.reliability?.[preset?.market || "PTS"]; return r && r.state !== "VALID" ? `<div class="alert1"><b>${r.state === "BLOCKED" ? "No vigente" : "Precaución"}</b> · ${esc(relWhy(r))}</div>` : ""; })()}
     <div class="hero2" style="margin:10px 0" id="why">${whyLine(p, g, preset?.market)}</div>
     <h3>10,000 simulaciones · línea vertical = línea de la casa</h3>
     ${calcPanel(p)}
@@ -1424,12 +1433,23 @@ function bindPropsTab(d) {
   document.querySelectorAll("[data-pps]").forEach(b => b.onclick = () => { S.pps = b.dataset.pps; document.querySelectorAll("[data-pps]").forEach(z => z.classList.toggle("on", z === b)); run(); });
   run();
 }
+const REL_TXT = { A_FORECAST_OUTDATED: "pronóstico anterior a la ventana actual", A_INJURY_NOT_INCORPORATED: "lesión oficial aún no incorporada",
+  A_STATS_INCOMPLETE: "faltan partidos recientes", A_DEGRADED_INPUTS: "sin titulares confirmados", B_ROSTER_CONFLICT: "conflicto de plantilla",
+  B_PLAYER_STATUS_CHANGED: "cambió su estatus", B_DOUBTFUL_PARTICIPATION: "participación incierta", B_LOW_MINUTES: "pocos minutos",
+  B_CONDITIONAL: "depende de jugadores en duda", C_NO_PREGAME_SNAPSHOT: "sin snapshot previo", C_NO_DISTRIBUTION: "sin simulación completa",
+  C_INCONSISTENT_MARKETS: "mercados inconsistentes", C_PARTIAL_DATA: "datos parciales", D_QUOTE_REJECTED: "cuota rechazada",
+  D_STALE_QUOTE: "cuota vieja", D_MIXED_CAPTURE: "cuotas de momentos distintos", D_ABNORMAL_MOVE: "movimiento de línea anormal" };
+function relWhy(r) { return (r?.codes || []).map(c => REL_TXT[c] || c).join(" · "); }
+function relMark(r) {
+  if (!r || r.state === "VALID") return "";
+  return r.state === "BLOCKED" ? `<span class="relx blk" title="${esc(relWhy(r))}">No vigente</span>` : `<span class="relx" title="${esc(relWhy(r))}" aria-label="Precaución">●</span>`;
+}
 function propCard(x, p) {
-  const m = p.markets[x.market] || {}, inv = S.curVal?.player_invalid?.[x.player_id];
+  const m = p.markets[x.market] || {}, inv = S.curVal?.player_invalid?.[x.player_id], rel = p.reliability?.[x.market];
   const o = x.over, u = x.under, line = x.model_only ? null : x.line;
   const po = x.model_only ? null : o?.p_model, pu = x.model_only ? null : u?.p_model;
-  return `<button class="pc3" data-pp="${esc(x.player_id)}|${x.market}|${line ?? ""}">
-    <div class="top3">${photo(p.player_id, p.player)}<div><div class="nm">${esc(p.player)}</div><div class="small muted">${esc(p.team)}${inv ? ` · <span style="color:var(--bad)">${esc(STATUS_ES[inv] || (inv === "ROSTER_UNCERTAIN" ? "plantilla incierta" : inv))}</span>` : ""}</div></div><span class="mk3">${esc(x.market)}</span></div>
+  return `<button class="pc3 ${rel?.state === "BLOCKED" ? "is-blk" : ""}" data-pp="${esc(x.player_id)}|${x.market}|${line ?? ""}">
+    <div class="top3">${photo(p.player_id, p.player)}<div><div class="nm">${esc(p.player)}</div><div class="small muted">${esc(p.team)}${inv ? ` · <span style="color:var(--bad)">${esc(STATUS_ES[inv] || (inv === "ROSTER_UNCERTAIN" ? "plantilla incierta" : inv))}</span>` : ""}</div></div><span class="mk3">${esc(x.market)}</span>${relMark(rel)}</div>
     <div class="nums"><div><div class="k">Proyección</div><div class="v">${f1(m.mean)}</div></div><div><div class="k">Línea</div><div class="v">${line ?? "—"}</div></div>
       <div><div class="k">Over</div><div class="v o">${po == null ? "—" : (100 * po).toFixed(0) + "%"}</div></div><div><div class="k">Under</div><div class="v u">${pu == null ? "—" : (100 * pu).toFixed(0) + "%"}</div></div></div>
     <div class="bar3">${x.model_only ? `<div class="foot3"><span class="tag">NO MARKET DATA</span></div>`
@@ -1451,7 +1471,8 @@ function gmSimple(d) {
   const tt = side => { const t = side === "home" ? H : A, mm = side === "home" ? m.team_total_home : m.team_total_away, pr_ = pair("TEAM_TOTAL", "over", "under", side);
     const pr = pr_ && gd ? lineProbs(side === "home" ? gd.HOME_PTS : gd.AWAY_PTS, pr_.a.line) : null;
     return `<div><div class="k">${esc(t.tri)}</div><div class="big2">${f1(mm.mean)}</div>${pr ? `<div class="small">Línea <b>${pr_.a.line}</b></div>${pb(pr.over, pr.under, "var(--over)", "var(--under)")}<div class="probrow"><span style="color:var(--over)">O ${pct(pr.over)}</span><span style="color:var(--under)">U ${pct(pr.under)}</span></div>${oddsLine(pr_.a, pr_.b)}` : `<span class="tag">NO MARKET DATA</span>`}</div>`; };
-  return `<div class="hero2"><div class="sb"><div class="side">${badge(A.tri, "lg")}<div class="big">${f0(m.proj_away)}</div></div><div class="lbl">Marcador<br>esperado</div><div class="side">${badge(H.tri, "lg")}<div class="big">${f0(m.proj_home)}</div></div></div></div>
+  const rg = d.forecast.reliability;
+  return `<div class="hero2" style="position:relative">${rg && rg.state !== "VALID" ? `<details class="relbox"><summary>${rg.state === "BLOCKED" ? "No vigente" : "●"}</summary><div class="small">${esc(relWhy(rg))}</div></details>` : ""}<div class="sb"><div class="side">${badge(A.tri, "lg")}<div class="big">${f0(m.proj_away)}</div></div><div class="lbl">Marcador<br>esperado</div><div class="side">${badge(H.tri, "lg")}<div class="big">${f0(m.proj_home)}</div></div></div></div>
     <div class="mgrid">
       <div class="card"><h3>Moneyline</h3>${pb(m.p_away_win, m.p_home_win, teamColor(A.tri), teamColor(H.tri))}
         <div class="two2"><div><div class="k">${esc(A.tri)}</div><div class="big2">${pct(m.p_away_win)}</div></div><div style="text-align:right"><div class="k">${esc(H.tri)}</div><div class="big2">${pct(m.p_home_win)}</div></div></div>${ml ? oddsLine(ml.a, ml.b) : ""}</div>

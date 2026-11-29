@@ -85,6 +85,11 @@ jobs:
         if: always()
         continue-on-error: true
         run: python scripts/odds/prospective_ledger.py
+      - name: Settle pregame quote evaluations (official boxes only; append-only)
+        id: settle_evals
+        if: always()
+        continue-on-error: true
+        run: python scripts/odds/settle_pregame_evals.py
       - name: Player props audit (frozen pregame snapshots vs official boxes; read-only)
         id: props_audit
         if: always()
@@ -113,7 +118,7 @@ jobs:
       - name: Public status
         if: always()
         env:
-          STEPS_JSON: '{"probe":"${{ steps.probe.outcome }}","fetch":"${{ steps.fetch.outcome }}","inbox":"${{ steps.inbox.outcome }}","cycle":"${{ steps.cycle.outcome }}","export":"${{ steps.export.outcome }}","odds":"${{ steps.odds.outcome }}","market_gate":"${{ steps.market_gate.outcome }}","alt_results":"${{ steps.alt_results.outcome }}","odds_audit":"${{ steps.odds_audit.outcome }}","ledger":"${{ steps.ledger.outcome }}","photos":"${{ steps.photos.outcome }}","props_audit":"${{ steps.props_audit.outcome }}"}'
+          STEPS_JSON: '{"probe":"${{ steps.probe.outcome }}","fetch":"${{ steps.fetch.outcome }}","inbox":"${{ steps.inbox.outcome }}","cycle":"${{ steps.cycle.outcome }}","export":"${{ steps.export.outcome }}","odds":"${{ steps.odds.outcome }}","market_gate":"${{ steps.market_gate.outcome }}","alt_results":"${{ steps.alt_results.outcome }}","odds_audit":"${{ steps.odds_audit.outcome }}","ledger":"${{ steps.ledger.outcome }}","photos":"${{ steps.photos.outcome }}","props_audit":"${{ steps.props_audit.outcome }}","settle_evals":"${{ steps.settle_evals.outcome }}"}'
         run: mkdir -p state/web/data && python scripts/ci/status.py state/web/data/status.json "$RUNNER_TEMP/probe.json" "$RUNNER_TEMP/cycle.log"
       - name: Persist state (append-only check, gzip chunks, single commit, force-pushed)
         id: persist

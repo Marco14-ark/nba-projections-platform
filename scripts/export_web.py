@@ -20,6 +20,7 @@ from nba_platform.injuries import impact as inj_impact
 from nba_platform.odds.store import OddsStore
 from nba_platform.odds import rank as odds_rank
 from nba_platform.roster.validate import RosterBook, check_game as roster_check
+from nba_platform.reliability import engine as REL
 
 D = os.environ.get("NBA_DATA_DIR", "/home/claude/data")
 OUT = sys.argv[1]
@@ -151,13 +152,15 @@ def validity(forecast, players, injuries, tip, now, started):
     status: OUTDATED > CONDITIONAL > STALE_STATS > CURRENT. Player-level invalidations listed separately."""
     reasons, player_invalid = [], {}
     win = forecast["window"]
-    rv = (forecast.get("revalidated") or {}).get("window")
-    done = max(WRANK.get(win, 0), WRANK.get(rv, 0) if rv else 0)
+    rv_at = (forecast.get("revalidated") or {}).get("at")
+    # the model last evaluated this game at: the snapshot, or a later re-check that found no material change
+    evaluated_at = max(_dt(forecast["created_at"]), _dt(rv_at)) if rv_at else _dt(forecast["created_at"])
     if not started:
         exp = expected_window(tip, now)
-        if WRANK[exp] > done:
+        opens = tip - timedelta(minutes={"6H": 360, "90M": 90, "30M": 30}.get(exp, 10 ** 6))
+        if exp != "INITIAL" and evaluated_at < opens:
             reasons.append(f"OUTDATED_WINDOW:{win}->{exp}")
-    age_h = (now - _dt(forecast["created_at"])).total_seconds() / 3600
+    age_h = (now - evaluated_at).total_seconds() / 3600
     if age_h > 24:
         reasons.append(f"OUTDATED_AGE:{age_h:.0f}h")
     # injury news after the snapshot about a player it expected to play meaningful minutes
@@ -167,6 +170,9 @@ def validity(forecast, players, injuries, tip, now, started):
     for side in ("home", "away"):
         for i in injuries[side]:
             pl = proj.get(i["player_id"])
+            # incorporated only when the model ran AFTER the news (new snapshot or a no-change re-check)
+            if rv_at and i.get("observed_at") and _dt(i["observed_at"]) <= _dt(rv_at):
+                continue
             if i.get("changed_after_snapshot", i["after_snapshot"]) and i["status"] in MATERIAL and pl \
                     and (pl["minutes"].get("mean") or 0) >= 12 and (pl["p_dnp"] or 0) < 0.5:
                 reasons.append(f"INJURY_AFTER_SNAPSHOT:{pl['player']}:{i['status']}")
@@ -186,6 +192,60 @@ def validity(forecast, players, injuries, tip, now, started):
               "CONDITIONAL" if "CONDITIONAL" in reasons else "STALE_STATS" if "STALE_STATS" in reasons else "CURRENT")
     return {"status": status, "reasons": reasons, "evaluable": status == "CURRENT", "player_invalid": player_invalid,
             "checked_at": now.isoformat(timespec="seconds")}
+
+
+REJECT = {"INCONSISTENT_OFFER": "oferta incoherente", "ONE_SIDED_PRICE": "falta el otro lado de la misma casa",
+          "PLAYER_NOT_IN_GAME": "jugador fuera del partido", "UNMATCHED": "jugador/partido sin identificar"}
+MOVE_LIMIT = {"PTS": 3, "REB": 2, "AST": 2, "3PM": 1.5, "PRA": 4, "PR": 4, "PA": 4, "RA": 3, "FGA": 3, "FGM": 2, "3PA": 2,
+              "TOTAL": 6, "SPREAD": 3, "TEAM_TOTAL": 4}
+ODDS_VAL = {"checked": 0, "displayed": 0, "rejected": defaultdict(int), "caution": defaultdict(int)}
+REL_COUNT = {"props": defaultdict(int), "game_markets": defaultdict(int)}
+# immutable pregame record of every displayed real quote with the model's probability and reliability state
+# (licensed prices: lives under data/odds, encrypted in the public state branch)
+PE = sqlite3.connect(os.path.join(D, "odds", "pregame_evals.db")) if os.path.isdir(os.path.join(D, "odds")) else None
+if PE is not None:
+    PE.executescript("""CREATE TABLE IF NOT EXISTS evals (game_id TEXT, tip_utc TEXT, provider TEXT, book TEXT, kind TEXT, market TEXT,
+        team_side TEXT, player_id TEXT, side TEXT, line REAL, price INTEGER, price_other INTEGER, captured_at TEXT,
+        snapshot_id TEXT, snapshot_created_at TEXT, p_model REAL, p_push REAL, p_model_other REAL, reliability TEXT, codes TEXT,
+        recorded_at TEXT, PRIMARY KEY (game_id, provider, book, market, team_side, player_id, side, line, captured_at, snapshot_id));
+      CREATE TRIGGER IF NOT EXISTS trg_pe_upd BEFORE UPDATE ON evals BEGIN SELECT RAISE(ABORT,'evals are append-only'); END;
+      CREATE TRIGGER IF NOT EXISTS trg_pe_del BEFORE DELETE ON evals BEGIN SELECT RAISE(ABORT,'evals are append-only'); END;""")
+
+
+def validate_quotes(rows, store, gid):
+    """Annotate each priced side: display flag + quote codes. A line from one book is never paired with another's price."""
+    pairs = defaultdict(dict)
+    for o in rows:
+        pairs[(o["provider"], o["book"], o["market"], o.get("team_side") or "", o.get("player_id") or "", abs(o["line"] or 0))][o["side"]] = o
+    for o in rows:
+        ODDS_VAL["checked"] += 1
+        bl = set(o.get("blockers") or [])
+        rej = [b for b in bl if b in REJECT]
+        codes = []
+        if rej:
+            o["display"] = False
+            for b in rej:
+                ODDS_VAL["rejected"][b] += 1
+            continue
+        o["display"] = True
+        ODDS_VAL["displayed"] += 1
+        if "STALE_ODDS" in bl:
+            codes.append("D_STALE_QUOTE")
+        k = (o["provider"], o["book"], o["market"], o.get("team_side") or "", o.get("player_id") or "", abs(o["line"] or 0))
+        other = next((v for sd, v in pairs[k].items() if sd != o["side"]), None)
+        if other and o.get("captured_at") and other.get("captured_at") and abs((_dt(o["captured_at"]) - _dt(other["captured_at"])).total_seconds()) > 1800:
+            codes.append("D_MIXED_CAPTURE")
+        lim = MOVE_LIMIT.get(o["market"])
+        if lim and store is not None and o["line"] is not None:
+            prev = store.q("""SELECT line, captured_at FROM odds_quotes WHERE provider=? AND book=? AND game_id=? AND market=? AND side=?
+                              AND COALESCE(player_id,'')=? AND team_side=? AND captured_at < ? AND available=1 ORDER BY captured_at DESC LIMIT 1""",
+                           (o["provider"], o["book"], gid, o["market"], o["side"], o.get("player_id") or "", o.get("team_side") or "", o["captured_at"]))
+            if prev and prev[0]["line"] is not None and abs(prev[0]["line"] - o["line"]) > lim \
+                    and (_dt(o["captured_at"]) - _dt(prev[0]["captured_at"])).total_seconds() < 3 * 3600:
+                codes.append("D_ABNORMAL_MOVE")
+        for c_ in codes:
+            ODDS_VAL["caution"][c_] += 1
+        o["quote_codes"] = codes
 
 
 UNPUBLISHED_PROVIDERS = {"bovada"}   # terms forbid publication without written consent: stored history is never published
@@ -443,11 +503,59 @@ for g in games:
                 if o.get("ev") is not None:
                     opportunities.append({"game_id": g["game_id"], "game": f"{away['tri']} @ {home['tri']}",
                                           "tip_utc": g["tip_utc"], "projection": ((pp_.get("markets") or {}).get(o["market"]) or {}).get("mean"), **o})
-    forecast["odds"] = {"status": "OK" if odds_rows else "NO_MARKET_DATA", "rows": odds_rows,
-                        "books": sorted({o["book"] for o in odds_rows}), "providers": line_info,
-                        "last_capture": max((o["captured_at"] for o in odds_rows if o.get("captured_at")), default=None)}
+    validate_quotes(odds_rows, odds_store, g["game_id"])
+    shown = [o for o in odds_rows if o.get("display", True)]
+    forecast["odds"] = {"status": "OK" if shown else "NO_MARKET_DATA", "rows": shown,
+                        "rejected": [{"book": o["book"], "market": o["market"], "player": o.get("player"), "side": o["side"],
+                                      "reasons": [REJECT[b] for b in (o.get("blockers") or []) if b in REJECT]} for o in odds_rows if not o.get("display", True)][:50],
+                        "books": sorted({o["book"] for o in shown}), "providers": line_info,
+                        "last_capture": max((o["captured_at"] for o in shown if o.get("captured_at")), default=None)}
     forecast["freshness"] = freshness(g, snap, (forecast.get("injury_report") or {}).get("captured_at"), forecast["odds"]["last_capture"])
     forecast["validity"] = validity(forecast, players, injuries, tip_dt, NOW, started)
+    gcodes = REL.game_codes(forecast["validity"], forecast.get("freshness"), snap["flag"], True)
+    # the line a card shows: per player and market, the most balanced two-sided pair of one book
+    sel = {}
+    for o in forecast["odds"]["rows"]:
+        if o["kind"] != "PLAYER":
+            continue
+        sel.setdefault((o["player_id"], o["market"], o["book"], o["line"]), {})[o["side"]] = o
+    best = {}
+    for (pid_, mk_, bk_, ln_), sd in sel.items():
+        if "over" in sd and "under" in sd:
+            bal = abs((sd["over"].get("implied") or .5) - (sd["under"].get("implied") or .5))
+            if (pid_, mk_) not in best or bal < best[(pid_, mk_)][0]:
+                best[(pid_, mk_)] = (bal, sorted(set((sd["over"].get("quote_codes") or []) + (sd["under"].get("quote_codes") or []))))
+    for pl in players.values():
+        pl["reliability"] = {}
+        for mk_ in pl["markets"]:
+            q_ = best.get((pl["player_id"], mk_))
+            codes = REL.prop_codes(gcodes, pl, mk_, forecast["validity"]["player_invalid"].get(pl["player_id"]), {"codes": q_[1]} if q_ else None)
+            st_ = REL.state_of(codes)
+            pl["reliability"][mk_] = {"state": st_, "codes": codes}
+            if not started and pl["scenario"] == plabels[0]:
+                REL_COUNT["props"][st_] += 1
+    if PE is not None and not started:
+        opp_ = {"over": "under", "under": "over", "home": "away", "away": "home"}
+        rows_ = forecast["odds"]["rows"]
+        for o in rows_:
+            if o.get("p_model") is None or o.get("captured_at") is None or o["captured_at"] >= g["tip_utc"]:
+                continue
+            oth = next((x for x in rows_ if x["provider"] == o["provider"] and x["book"] == o["book"] and x["market"] == o["market"]
+                        and (x.get("team_side") or "") == (o.get("team_side") or "") and (x.get("player_id") or "") == (o.get("player_id") or "")
+                        and x["side"] == opp_.get(o["side"]) and (x["line"] == o["line"] or (o["market"] == "SPREAD" and x["line"] == -(o["line"] or 0)))), None)
+            rel_ = (players.get((plabels[0], o.get("player_id"))) or {}).get("reliability", {}).get(o["market"]) if o["kind"] == "PLAYER" else None
+            st_ = rel_["state"] if rel_ else REL.state_of(gcodes + (o.get("quote_codes") or []))
+            PE.execute("INSERT OR IGNORE INTO evals VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                       (g["game_id"], g["tip_utc"], o["provider"], o["book"], o["kind"], o["market"], o.get("team_side") or "",
+                        o.get("player_id") or "", o["side"], o["line"], o["price"], oth["price"] if oth else None, o["captured_at"],
+                        sid, snap["created_at"], o["p_model"], o.get("p_push") or 0.0, oth.get("p_model") if oth else None,
+                        st_, json.dumps(rel_["codes"] if rel_ else gcodes), NOW.isoformat()))
+        PE.commit()
+    gq = sorted({c_ for o in forecast["odds"]["rows"] if o["kind"] == "GAME" for c_ in (o.get("quote_codes") or [])})
+    gall = sorted(set(gcodes + gq))
+    forecast["reliability"] = {"state": REL.state_of(gall), "codes": gall, "explain": REL.explain(gall)}
+    if not started:
+        REL_COUNT["game_markets"][forecast["reliability"]["state"]] += 1
     detail = {**base, "forecast": forecast,
               "props": {"labels": [{"label": lb, "conditions": cond_text(pscen.get(lb, {}).get("conditions", {})),
                                     "weight": pscen.get(lb, {}).get("weight")} for lb in plabels],
@@ -464,6 +572,7 @@ for g in games:
     lite["freshness"] = forecast["freshness"]
     lite["validity"] = forecast["validity"]
     lite["roster_check"] = forecast["roster_check"]
+    lite["reliability"] = forecast["reliability"]
     lite["important_absences"] = {s_: [{k: o[k] for k in ("player_id", "player", "status", "category", "long_absence")}
                                        for o in v if o["show_main"]] for s_, v in important.items()}
     lite["markets"] = game_markets[0]["markets"] if len(game_markets) == 1 else None
@@ -653,6 +762,16 @@ meta = {"generated_at": NOW.isoformat(timespec="seconds"), "champion": champ["na
                                    "to": TEAM.get(v["to_team"], {}).get("tri"), "evidence": v["evidence"], "since": v["since"]}
                                   for k, v in sorted(MOVES.items(), key=lambda kv: kv[1]["since"], reverse=True)[:40]],
                     "games_roster_uncertain": sum(1 for g_ in slate if ((g_.get("forecast") or {}).get("validity") or {}).get("status") == "ROSTER_UNCERTAIN")},
+        # finished games still waiting for an official box score (retried every cycle; never marked complete without it)
+        "results_backlog": [{"game_id": r_[0], "tip_utc": r_[1], "home": TEAM.get(r_[2], {}).get("tri"), "away": TEAM.get(r_[3], {}).get("tri"),
+                             "attempts": sum(1 for q_ in DQ if q_["cycle_at"] > r_[1])}
+                            for r_ in c.execute("""SELECT game_id, tip_utc, home_team_id, away_team_id FROM games WHERE status != 3 AND tip_utc < ?
+                                                   ORDER BY tip_utc""", ((NOW - timedelta(hours=3)).isoformat(),))],
+        "reliability": {"rule": "VALID = operational integrity only (not betting value); evidence reported separately in Model Performance",
+                        "props": dict(REL_COUNT["props"]), "game_markets": dict(REL_COUNT["game_markets"])},
+        "odds_validation": {"checked": ODDS_VAL["checked"], "displayed": ODDS_VAL["displayed"],
+                            "rejected": {REJECT[k]: v for k, v in ODDS_VAL["rejected"].items()},
+                            "caution": {REL.TXT[k]: v for k, v in ODDS_VAL["caution"].items()}},
         "odds_audit": (json.load(open(os.path.join(D, "odds", "odds_audit.json")))
                        if os.path.exists(os.path.join(D, "odds", "odds_audit.json")) else None)}
 json.dump(meta, open(os.path.join(OUT, "meta.json"), "w"), indent=1)
