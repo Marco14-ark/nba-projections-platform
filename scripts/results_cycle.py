@@ -21,7 +21,7 @@ from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
-from nba_platform.core.names import name_key_from_full
+from nba_platform.core.names import name_key, name_key_from_full
 from nba_platform.core.timeutil import iso_duration_minutes
 from nba_platform.db.store import Store
 from nba_platform.odds.match import match_event, match_player, team_index
@@ -34,6 +34,7 @@ NOW = datetime.fromisoformat(os.environ["ALT_NOW"]) if os.environ.get("ALT_NOW")
 ET = ZoneInfo("America/New_York")
 HL_DAILY, DK_MONTHLY = 90, 450
 RETRY_H, LOOKBACK_D, MIN_AFTER_TIP_H = 2, 21, 3
+GATED_MIN = 20              # GATED verification needs at least this many official games compared
 VERIFY_TARGET = 30          # official games compared before the verdict is final (status is recomputed on every run)
 MIN_VERIFIED, MIN_EXACT_SHARE = 10, 0.95
 # parsed data, attempts and verification belong to one parser version: a parser fix re-verifies from scratch
@@ -89,6 +90,13 @@ def map_rows(p, roster, directory, team_ids):
         if pid is None and k:
             cand = directory.get(k) or []
             pid = cand[0] if len(cand) == 1 else None
+        if pid is None and pl["name"]:
+            # the same person written in another order: compound given name ('Yanic Konan | Niederhauser') or
+            # family name first ('Yang | Hansen' listed as 'Hansen Yang'); exact keys only, unique match required
+            parts = pl["name"].split()
+            alts = {name_key(" ".join(parts[:-1]), parts[-1]), name_key(parts[-1], " ".join(parts[:-1]))} - {k} if len(parts) > 1 else set()
+            hits = {roster[a] for a in alts if a in roster} or {x for a in alts for x in (directory.get(a) or [])}
+            pid = hits.pop() if len(hits) == 1 else None
         if pid is None:
             if played:
                 problems.append(f"unmatched player with minutes: {pl['name']}")
@@ -134,10 +142,37 @@ def minutes_consistent(rows):
     return True, None
 
 
+def gate_ok(p, rows, ind):
+    """Per-game acceptance gate: team minutes consistent with the periods played, provider score consistent with its own
+    box, and the players' points adding up EXACTLY to an independent final score. -> (ok, reason)."""
+    ok_m, why = minutes_consistent(rows)
+    if p.get("score_check") is False or not ok_m:
+        return False, f"score/minutes inconsistent {why or ''}".strip()
+    sums = (int(sum(r["pts"] for r in rows if r["side"] == "home")), int(sum(r["pts"] for r in rows if r["side"] == "away")))
+    if sums != (ind["home"], ind["away"]) or (p["home_pts"], p["away_pts"]) != sums:
+        return False, "player points do not add up to the independent final score"
+    return True, None
+
+
 def status_of(rdb, prov):
+    """VERIFIED when either
+      EXACT: >= MIN_VERIFIED official games compared and >= 95 % identical, or
+      GATED: >= GATED_MIN games compared, EVERY game with a disagreement was rejected by the per-game gate, and the gate
+             passed >= 90 % of the identical games (it is not just rejecting everything). Then only games that pass the
+             same gate are accepted, so the measured error rate among accepted verification games is 0."""
     n, ok = rdb.execute("SELECT COUNT(*), COALESCE(SUM(exact),0) FROM alt_validation WHERE provider=? AND exact >= 0", (prov,)).fetchone()
-    st = "VERIFIED" if n >= MIN_VERIFIED and ok >= MIN_EXACT_SHARE * n else ("FAILED" if n >= MIN_VERIFIED else "PENDING")
-    return {"games_compared": n, "games_exact": ok, "status": st,
+    bad_passed = rdb.execute("SELECT COUNT(*) FROM alt_validation WHERE provider=? AND exact = 0 AND gate_pass = 1", (prov,)).fetchone()[0]
+    bad_unknown = rdb.execute("SELECT COUNT(*) FROM alt_validation WHERE provider=? AND exact = 0 AND gate_pass IS NULL", (prov,)).fetchone()[0]
+    good_pass = rdb.execute("SELECT COUNT(*) FROM alt_validation WHERE provider=? AND exact = 1 AND gate_pass = 1", (prov,)).fetchone()[0]
+    if n >= MIN_VERIFIED and ok >= MIN_EXACT_SHARE * n:
+        st, mode = "VERIFIED", "EXACT"
+    elif n >= GATED_MIN and bad_passed == 0 and bad_unknown == 0 and ok and good_pass >= 0.9 * ok:
+        st, mode = "VERIFIED", "GATED"
+    else:
+        st, mode = ("FAILED" if n >= MIN_VERIFIED else "PENDING"), None
+    return {"games_compared": n, "games_exact": ok, "status": st, "mode": mode,
+            "gate": {"wrong_games_rejected": (n - ok) - bad_passed - bad_unknown, "wrong_games_passed": bad_passed,
+                     "exact_games_passed": good_pass},
             "games_unidentified": rdb.execute("SELECT COUNT(*) FROM alt_validation WHERE provider=? AND exact < 0", (prov,)).fetchone()[0]}
 
 
@@ -196,6 +231,8 @@ def main():
             break
     gmap = {g["game_id"]: g for g in games}
     rdb = sqlite3.connect(os.path.join(D, "odds", "alt_results.db")); rdb.executescript(SCHEMA)
+    if "gate_pass" not in {r[1] for r in rdb.execute("PRAGMA table_info(alt_validation)")}:
+        rdb.execute("ALTER TABLE alt_validation ADD COLUMN gate_pass INTEGER")
     off = official_rows(os.path.join(D, "s2627", "nba_2026_27_pbp_box.jsonl.gz"))
     accepted = {r[0] for r in rdb.execute("SELECT game_id FROM alt_boxes")}
     pending = [g for g in games if g["game_id"] not in off and g["game_id"] not in accepted]
@@ -283,14 +320,18 @@ def main():
                        "fetched": fetched, "errors": errors[:5]})
         # verification against official boxes
         for gid, p in latest(prov).items():
-            prev_v = rdb.execute("SELECT exact FROM alt_validation WHERE provider=? AND game_id=?", (ptag, gid)).fetchone()
-            if gid in off and (prev_v is None or prev_v[0] < 0):     # unidentified players: retry once identities improve
+            prev_v = rdb.execute("SELECT exact, gate_pass FROM alt_validation WHERE provider=? AND game_id=?", (ptag, gid)).fetchone()
+            # retry: unidentified players (identities may improve) or rows validated before the gate was recorded
+            if gid in off and (prev_v is None or prev_v[0] < 0 or prev_v[1] is None):
                 g = gmap.get(gid)
                 if not g:
                     continue
                 rows, probs = map_rows(p, roster_of(gid), directory, {"home": g["home_team_id"], "away": g["away_team_id"]})
                 exact = -1 if rows is None else int(not (probs := compare(off[gid][0], rows, off[gid][1], (p["home_pts"], p["away_pts"]))))
-                rdb.execute("INSERT OR REPLACE INTO alt_validation VALUES (?,?,?,?,?)", (ptag, gid, exact, json.dumps(probs[:20]), NOW.isoformat()))
+                # would the per-game acceptance gate (used for pending games) have let this box through?
+                gate = int(rows is not None and gate_ok(p, rows, {"home": off[gid][1][0], "away": off[gid][1][1]})[0])
+                rdb.execute("INSERT OR REPLACE INTO alt_validation (provider, game_id, exact, problems, checked_at, gate_pass) VALUES (?,?,?,?,?,?)",
+                            (ptag, gid, exact, json.dumps(probs[:20]), NOW.isoformat(), gate))
         rdb.commit()
         ps["validation"] = {**status_of(rdb, ptag), "parser": ptag}
         # what disagreed, without the numbers (field names and identities only)
@@ -316,18 +357,14 @@ def main():
             rows, probs = map_rows(p, roster_of(gid), directory, {"home": g["home_team_id"], "away": g["away_team_id"]})
             if rows is None:
                 skipped[f"{prov}:{gid}"] = probs[:5]; continue
-            ok_m, why = minutes_consistent(rows)
             if not p.get("final"):
                 skipped[f"{prov}:{gid}"] = ["not final"]; continue
-            if p.get("score_check") is False or not ok_m:
-                skipped[f"{prov}:{gid}"] = ["score/minutes inconsistent", why]; continue
-            # independent per-game check: the players' points must add up to the final score of another source
             ind = IND_SCORES.get(gid)
             if ind is None:
                 skipped[f"{prov}:{gid}"] = ["waiting for an independent final score"]; continue
-            sums = (int(sum(r["pts"] for r in rows if r["side"] == "home")), int(sum(r["pts"] for r in rows if r["side"] == "away")))
-            if sums != (ind["home"], ind["away"]) or (p["home_pts"], p["away_pts"]) != sums:
-                skipped[f"{prov}:{gid}"] = ["player points do not add up to the independent final score"]; continue
+            ok_g, why = gate_ok(p, rows, ind)
+            if not ok_g:
+                skipped[f"{prov}:{gid}"] = [why]; continue
             cands[prov] = (p, rows)
         if len(cands) == 2:                              # both have it: they must agree exactly
             (p1, r1), (p2, r2) = cands["highlightly"], cands["dunkapi"]

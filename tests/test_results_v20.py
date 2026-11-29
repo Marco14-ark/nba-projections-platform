@@ -115,7 +115,7 @@ def _setup(tmp_path, n_verify=10):
     return games
 
 
-def _load(tmp_path, monkeypatch, bad_game=None):
+def _load(tmp_path, monkeypatch, bad_game=None, bad_stat=1):
     monkeypatch.setenv("NBA_DATA_DIR", str(tmp_path)); monkeypatch.setenv("ALT_NOW", NOW.isoformat())
     monkeypatch.setenv("ODDS_STATE_KEY", "synthetic"); monkeypatch.setenv("HIGHLIGHTLY_API_KEY", "synthetic"); monkeypatch.setenv("DUNKAPI_KEY", "")
     spec = importlib.util.spec_from_file_location("rc", os.path.join(ROOT, "scripts", "results_cycle.py"))
@@ -126,12 +126,12 @@ def _load(tmp_path, monkeypatch, bad_game=None):
         calls.append(url)
         assert headers == {"x-rapidapi-key": "synthetic"}
         if url.endswith("/matches"):
-            ks = range(0, 11)
-            return _Resp({"data": [_hl_match(100 + k, k) for k in ks], "pagination": {"totalCount": 11}})
+            ks = range(0, 25)
+            return _Resp({"data": [_hl_match(100 + k, k) for k in ks], "pagination": {"totalCount": 25}})
         k = int(url.rsplit("/", 1)[1]) - 100
         b = _hl_box(k)
-        if k == bad_game:
-            b[0]["team"]["boxScores"][0]["statistics"][1]["value"] += 1
+        if k == bad_game or (isinstance(bad_game, (set, tuple)) and k in bad_game):
+            b[0]["team"]["boxScores"][0]["statistics"][bad_stat]["value"] += 1
         return _Resp(b)
     import requests
     monkeypatch.setattr(requests, "get", get)
@@ -218,3 +218,37 @@ def test_highlightly_live_shape_boxscores_beside_team():
     a, b = Highlightly.parse(_hl_match(5, 0), doc), Highlightly.parse(_hl_match(5, 0), live)
     assert a["players"] == b["players"] and (b["home_pts"], b["away_pts"]) == (50, 38)
     assert all(p["minutes"] == 120 for p in b["players"])
+
+
+
+def test_gated_verification_only_when_the_gate_caught_every_wrong_game(tmp_path, monkeypatch):
+    _setup(tmp_path, n_verify=21)
+    _ind_score(tmp_path, "0022600000", 50, 38)
+    rc, _ = _load(tmp_path, monkeypatch, bad_game={3, 7}, bad_stat=1)  # wrong POINTS in 2 of 21: 90 % exact (< 95 %)
+    rc.main(); rc.main()                                                  # at most 12 verification games per run
+    st = json.load(open(tmp_path / "odds" / "alt_results_status.json"))
+    v = st["providers"]["highlightly"]["validation"]
+    assert v["games_compared"] == 21 and v["games_exact"] == 19 and v["status"] == "VERIFIED" and v["mode"] == "GATED"
+    assert v["gate"]["wrong_games_rejected"] == 2 and st["accepted"] == ["0022600000"]
+
+
+def test_error_the_gate_cannot_see_keeps_the_source_unverified(tmp_path, monkeypatch):
+    _setup(tmp_path, n_verify=21)
+    _ind_score(tmp_path, "0022600000", 50, 38)
+    rc, _ = _load(tmp_path, monkeypatch, bad_game={3, 7}, bad_stat=2)  # wrong REBOUNDS: invisible to the score gate
+    rc.main(); rc.main()
+    st = json.load(open(tmp_path / "odds" / "alt_results_status.json"))
+    v = st["providers"]["highlightly"]["validation"]
+    assert v["status"] == "FAILED" and v["gate"]["wrong_games_passed"] == 2 and st["accepted"] == []
+
+
+def test_name_order_variants_are_matched():
+    spec = importlib.util.spec_from_file_location("rc4", os.path.join(ROOT, "scripts", "results_cycle.py"))
+    rc = importlib.util.module_from_spec(spec); spec.loader.exec_module(rc)
+    p = {"players": [{"ext_id": "1", "name": "Yang Hansen", "side": "home", "minutes": 20, "pts": 8, "reb": 5, "ast": 1, "fg3m": 0,
+                      "fga": 6, "fgm": 4, "fg3a": 0},
+                     {"ext_id": "2", "name": "Yanic Konan Niederhauser", "side": "away", "minutes": 15, "pts": 6, "reb": 4, "ast": 0,
+                      "fg3m": 0, "fga": 4, "fgm": 3, "fg3a": 0}]}
+    directory = {"yang|hansen": ["P1642905"], "niederhauser|yanickonan": ["P1642949"]}
+    rows, probs = rc.map_rows(p, {}, directory, {"home": 1, "away": 2})
+    assert probs == [] and [r["player_id"] for r in rows] == ["P1642905", "P1642949"]
