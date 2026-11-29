@@ -28,3 +28,8 @@ def rolling_allowance(limit: int, used_window: int, used_today: int, window_days
     return {"limit": limit, "effective_limit": eff, "window_days": window_days, "used_window": used_window,
             "used_today": used_today, "daily_share": daily, "remaining_today": max(0.0, daily - used_today),
             "remaining_month": max(0, eff - used_window)}
+
+
+def results_reserve(game_days_left: int, cost_per_day: int = 2) -> int:
+    """Credits kept aside for the nightly final-scores call (one per remaining game day of the month)."""
+    return max(0, int(game_days_left)) * cost_per_day

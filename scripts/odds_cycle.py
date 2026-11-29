@@ -9,7 +9,7 @@ import json, os, sqlite3, sys, traceback
 from datetime import datetime, timedelta, timezone
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
-from nba_platform.odds.budget import allowance, can_spend, rolling_allowance
+from nba_platform.odds.budget import allowance, can_spend, results_reserve, rolling_allowance
 from nba_platform.odds.match import match_event, match_player, player_key_from_provider, team_index
 from nba_platform.odds.providers import PROVIDERS
 from nba_platform.odds.store import OddsStore
@@ -38,6 +38,19 @@ def platform():
     return games, rosters
 
 
+def game_days_remaining(now):
+    """ET game dates left in this calendar month (from the stored schedule), today included."""
+    try:
+        c = sqlite3.connect(f"file:{os.path.join(D, 'live', 'prospective.db')}?mode=ro", uri=True)
+        d0 = (now - timedelta(hours=5)).date().isoformat()
+        n = c.execute("SELECT COUNT(DISTINCT game_date_et) FROM games WHERE game_date_et >= ? AND substr(game_date_et,1,7)=?",
+                      (d0, d0[:7])).fetchone()[0]
+        c.close()
+        return int(n)
+    except sqlite3.Error:
+        return 0
+
+
 def policy(prov, store, pending, now):
     """-> (should_fetch: bool, reason, est_cost, budget)"""
     month, day = now.strftime("%Y-%m"), now.strftime("%Y-%m-%d")
@@ -63,7 +76,10 @@ def policy(prov, store, pending, now):
         b = rolling_allowance(prov.monthly_limit, store.usage_since(prov.name, (now - timedelta(days=prov.window_days)).isoformat()),
                               store.usage(prov.name, month, day), prov.window_days)
     else:
-        b = allowance(prov.monthly_limit, store.usage(prov.name, month), store.usage(prov.name, month, day), now)
+        # pregame odds may use the monthly limit minus what the nightly results call still needs this month
+        reserve = getattr(prov, "results_reserve", 0)
+        b = allowance(prov.monthly_limit - reserve, store.usage(prov.name, month), store.usage(prov.name, month, day), now)
+        b["results_reserve"] = reserve
     if not pending:
         return False, "NO_PENDING_GAMES", 0, b
     est = len(pending) if prov.unit == "objects" else len(prov.GAME_MARKETS)
@@ -121,8 +137,11 @@ def main():
     pending = [g for g in games if g["status"] == 1 and
                NOW + timedelta(minutes=10) <= datetime.fromisoformat(g["tip_utc"].replace("Z", "+00:00")) <= NOW + timedelta(hours=HORIZON_H)]
     store = OddsStore(os.path.join(D, "odds", "odds.db"))
+    game_days_left = game_days_remaining(NOW)
     for name, cls in PROVIDERS.items():
         prov = cls()
+        if name == "the_odds_api":
+            prov.results_reserve = results_reserve(game_days_left)
         st = {"configured": prov.configured, "unit": prov.unit, "monthly_limit": prov.monthly_limit}
         if not prov.configured:
             st["state"] = "DISABLED_TERMS" if name == "bovada" else "NO_KEY"

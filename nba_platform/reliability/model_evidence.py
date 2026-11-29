@@ -57,7 +57,9 @@ def decisions(rows: list[dict], no_vig) -> dict:
         y_side = 1.0 if r["outcome"] == "win" else 0.0
         # express everything on the Over/home side so calibration bins are comparable
         p, q, y = (p_side, q_side, y_side) if ref_side else (1 - p_side, 1 - q_side, 1 - y_side)
-        first[k] = {"game_id": r["game_id"], "p": float(np.clip(p, 1e-4, 1 - 1e-4)), "q": float(np.clip(q, 1e-4, 1 - 1e-4)), "y": y}
+        pr_over, pr_under = (r["price"], r["price_other"]) if ref_side else (r["price_other"], r["price"])
+        first[k] = {"game_id": r["game_id"], "p": float(np.clip(p, 1e-4, 1 - 1e-4)), "q": float(np.clip(q, 1e-4, 1 - 1e-4)), "y": y,
+                    "price_over": pr_over, "price_under": pr_under}
     out = defaultdict(list)
     for (g, s, m), d in first.items():
         out[m].append(d)
@@ -82,6 +84,23 @@ def evaluate(dec: list[dict]) -> dict:
                                  "p_mean": float(p[(p >= a) & (p < a + .1)].mean()) if ((p >= a) & (p < a + .1)).any() else None,
                                  "hit_rate": float(y[(p >= a) & (p < a + .1)].mean()) if ((p >= a) & (p < a + .1)).any() else None}
                                 for a in np.arange(0, 1, .1)]})
+    # hypothetical ROI: 1 unit on the side the model prefers over the book's no-vig price, at the DECISION price
+    # (the first pre-tip capture; never a later price). Reported with a game-clustered interval; it never validates.
+    def _profit(d):
+        over = d["p"] > d["q"]
+        price = d["price_over"] if over else d["price_under"]
+        won = d["y"] == 1.0 if over else d["y"] == 0.0
+        dec = 1 + (price / 100 if price > 0 else 100 / -price)
+        return dec - 1 if won else -1.0
+    priced = [d for d in dec if d.get("price_over") is not None and d.get("price_under") is not None and d["p"] != d["q"]]
+    if priced:
+        res["roi_hypothetical"] = {"n_bets": len(priced), "roi": float(np.mean([_profit(d) for d in priced])),
+                                   "rule": "1u on the side where model probability > no-vig probability, decision price"}
+        if len(games) >= 5:
+            pg = defaultdict(list)
+            for d in priced:
+                pg[d["game_id"]].append(d)
+            res["roi_hypothetical"]["ci95"] = _boot(pg, lambda rows: float(np.mean([_profit(d) for d in rows])))
     if n < MIN_N or len(games) < MIN_GAMES:
         return {**res, "status": "INSUFFICIENT_DATA"}
     f_ece = lambda rows: _ece([r["p"] for r in rows], [r["y"] for r in rows])

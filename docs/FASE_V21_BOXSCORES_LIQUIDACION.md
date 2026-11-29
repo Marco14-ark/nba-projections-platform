@@ -1,0 +1,65 @@
+# V21: box scores individuales, liquidación y créditos
+
+## 1. Fuentes de box score por jugador revisadas (2026-11-29)
+
+| Fuente | Estadísticas por jugador, temporada actual | Costo / registro | Términos para mostrarlas en tu sitio | Veredicto |
+|---|---|---|---|---|
+| cdn.nba.com / stats.nba.com (oficial) | Sí | Gratis | — | Bloquea a GitHub (HTTP 403 / timeout). No se evade. |
+| Highlightly NBA | Sí (box score) | Gratis, 100 solicitudes/día, requiere cuenta | Permitido (6.1) | Viable. La clave que se probó dio 401 y se eliminó. Se puede reintentar con una clave correcta. |
+| DunkAPI | Sí (titular y DNP explícitos) | 500 créditos gratis/mes, requiere cuenta | Permitido (7.3) | Viable, pero usa créditos y el usuario no los quiere. |
+| MySportsFeeds | Probable (complementos STATS / DETAILS) | Gratis para uso personal solo si ellos lo aprueban por contacto | No especificado; requiere permiso | Requiere escribirles. |
+| API-NBA (api-sports) | No verificable | Gratis, 100 solicitudes/día | No verificable | Su página está detrás de un reto de Cloudflare; no se sorteó. |
+| sportsdataverse hoopR (GitHub) | Sí (player_box_2027) | Gratis, sin registro | Los datos vienen de la API no documentada de ESPN; su LICENSE no nombra licencia ni permiso de ESPN | No autorizada: no se integra. |
+| balldontlie | Solo en planes de pago ($9.99/mes) | De pago | Permitido | Descartada ($0). |
+| API Ninjas | No (solo marcadores) | Gratis | El plan gratis prohíbe compartir los datos | Descartada. |
+| The Odds API /scores | No (solo marcadores por equipo) | 2 créditos por noche | En uso desde V20 | Liquida Game Markets, no props. |
+
+Conclusión: hoy no existe una fuente gratuita, autorizada y sin acción del usuario que entregue estadísticas individuales desde la nube. El código para Highlightly y DunkAPI (V20) ya está listo; solo necesita una clave válida en GitHub Secrets. Sin estadísticas individuales verificadas, las Player Props quedan pendientes y no se inventa nada.
+
+## 2. Liquidación (scripts/odds/settle_pregame_evals.py)
+
+- **Decisión**: la primera cuota capturada antes del inicio. **Cierre**: la última antes del inicio. Nunca se usan precios posteriores.
+- **Reglas**:
+  - ML: gana o pierde (en la NBA no hay empate).
+  - SPREAD: el margen más la línea; si da 0 es push.
+  - TOTAL y TEAM_TOTAL: Over/Under con push si el resultado es igual a la línea.
+  - Props: VOID si el jugador no jugó; push si el resultado es igual a la línea.
+- Cada fila guarda el snapshot (`snapshot_id`, `snapshot_created_at`), la cuota y su contraparte, la línea, la hora de captura, la cuota de cierre, los códigos de calidad de la cuota en la decisión, el resultado y la fuente. La tabla es append-only.
+- El resumen separa tres conteos para no confundir grupos de cuotas con apuestas:
+  - Lados de cuota liquidados.
+  - Mercados por casa.
+  - Props o mercados únicos.
+- La evidencia del modelo cuenta una sola decisión por partido, jugador y mercado.
+
+## 3. Evaluación por mercado (nba_platform/reliability/model_evidence.py)
+
+- **Métricas por mercado**: n, Brier (modelo y no-vig), log loss (modelo y no-vig), ECE y tabla de calibración.
+  - El ROI hipotético apuesta 1 unidad al lado donde la probabilidad del modelo supera la no-vig, a la cuota de la decisión. Incluye IC95 agrupado por partido.
+  - El MAE por mercado viene de la auditoría prospectiva de distribuciones (props_audit).
+  - El ROI nunca valida un mercado.
+- **MODEL VALIDATED** exige:
+  - 300 decisiones o más, en 30 partidos o más.
+  - ECE de 0.03 o menos, con el extremo superior de su IC95 en 0.05 o menos.
+  - Un log loss que no sea peor que el no-vig: el extremo superior del IC95 de la diferencia debe ser 0.005 o menos.
+
+## 4. Créditos de The Odds API (scripts/odds/credits_report.py → meta.credits)
+
+- **Costo real por llamada**: se toma del encabezado `x-requests-last`, separado por tipo: game_lines, props y scores. La lista de eventos es gratis.
+- **Saldo**: se publican el consumo y el saldo que reporta el propio proveedor (`x-requests-used` / `-remaining`).
+- **Reserva para resultados**: 2 créditos por cada día con partidos que queda en el mes. Las cuotas pregame solo usan el límite mensual menos esa reserva.
+
+## 5. Diagnóstico por causa raíz (data/diagnostics.json y meta.reliability.root_causes)
+
+Por partido y en total se cuentan estas causas:
+- Datos desactualizados.
+- Lesiones sin incorporar.
+- Titulares no anunciados.
+- Estadísticas recientes faltantes.
+- Cuotas antiguas.
+- Problemas de plantilla.
+- Huecos del snapshot.
+- Participación dudosa oficial.
+- Escenarios sin probabilidad.
+- Incertidumbre de minutos.
+
+La causa "titulares anunciados pero no procesados" no puede ocurrir: ninguna fuente autorizada en la nube publica titulares.

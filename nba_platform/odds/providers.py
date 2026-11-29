@@ -208,14 +208,14 @@ class TheOddsAPI(Provider):
             res.error = f"NETWORK:{type(e).__name__}"
             return res, []
         res.http_status = r.status_code
-        res.headers = {k: v for k, v in r.headers.items() if k.lower().startswith("x-requests")}
+        res.headers = {k.lower(): v for k, v in r.headers.items() if k.lower().startswith("x-requests")}
+        last = r.headers.get("x-requests-last")
+        res.cost_units = int(last) if last and str(last).isdigit() else (self.SCORES_COST if r.status_code == 200 else 0)
+        res.headers["calls"] = [{"type": "scores", "http": r.status_code, "cost": res.cost_units,
+                                 "cost_reported": bool(last and str(last).isdigit())}]
         if r.status_code != 200:
             res.error = f"HTTP_{r.status_code}"
             return res, []
-        try:
-            res.cost_units = int(r.headers.get("x-requests-last") or self.SCORES_COST)
-        except (TypeError, ValueError):
-            res.cost_units = self.SCORES_COST
         import hashlib
         res.raw_sha256 = hashlib.sha256(r.content).hexdigest()
         evs = r.json() or []
@@ -244,12 +244,18 @@ class TheOddsAPI(Provider):
                 res.error = f"NETWORK:{type(e).__name__}"
                 break
             res.http_status = r.status_code
+            calls_log = (res.headers or {}).get("calls", [])
             res.headers = {k: r.headers.get(k) for k in ("x-requests-remaining", "x-requests-used", "x-requests-last")}
+            last = r.headers.get("x-requests-last")
+            cost = int(last) if last and str(last).isdigit() else (est if r.status_code == 200 else 0)
+            # per-call ledger: the real cost the provider reported, by query type (never assumed constant)
+            res.headers["calls"] = calls_log + [{"type": "props" if "/events/" in url else "game_lines", "http": r.status_code,
+                                                 "cost": cost, "cost_reported": bool(last and str(last).isdigit())}]
             if r.status_code != 200:
                 res.error = f"HTTP_{r.status_code}"
+                res.cost_units += cost
                 break
-            last = r.headers.get("x-requests-last")
-            res.cost_units += int(last) if last and str(last).isdigit() else est
+            res.cost_units += cost
             h.update(r.content)
             body = r.json()
             for ev in body if isinstance(body, list) else [body]:

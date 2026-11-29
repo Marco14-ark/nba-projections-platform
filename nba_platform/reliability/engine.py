@@ -196,3 +196,19 @@ def explain(codes: list[str]) -> list[str]:
 
 def _dt(s: str) -> datetime:
     return datetime.fromisoformat(s.replace("Z", "+00:00"))
+
+
+# V21 root-cause categories (diagnosis only; states never depend on this mapping)
+ROOT_CAUSE = {
+    "A_FORECAST_OUTDATED": "datos_desactualizados", "A_SCHEDULE_STALE": "datos_desactualizados", "A_ROSTER_STALE": "datos_desactualizados",
+    "A_INJURY_NOT_INCORPORATED": "lesiones_sin_incorporar", "B_PLAYER_STATUS_CHANGED": "lesiones_sin_incorporar",
+    "U_LINEUP_EXPECTED": "titulares_no_anunciados",
+    "A_STATS_INCOMPLETE": "estadisticas_recientes_faltantes",
+    "D_STALE_QUOTE": "cuotas_antiguas", "D_MIXED_CAPTURE": "cuotas_antiguas", "D_ABNORMAL_MOVE": "cuotas_antiguas",
+    "B_ROSTER_CONFLICT": "problemas_de_plantilla",
+    "C_PARTIAL_DATA": "errores_o_huecos_del_snapshot", "C_INCONSISTENT_MARKETS": "errores_o_huecos_del_snapshot",
+    "C_NO_DISTRIBUTION": "errores_o_huecos_del_snapshot", "C_NO_PREGAME_SNAPSHOT": "errores_o_huecos_del_snapshot",
+    "C_INJURY_REPORT_MISSING": "errores_o_huecos_del_snapshot", "C_SCENARIO_APPROX": "errores_o_huecos_del_snapshot",
+    "B_DOUBTFUL_PARTICIPATION": "participacion_dudosa_oficial", "B_CONDITIONAL": "escenarios_sin_probabilidad",
+    "U_LOW_MINUTES": "incertidumbre_minutos", "U_ROTATION_RISK": "incertidumbre_minutos", "U_INJURY_REPORT_NOT_DUE": "reporte_aun_no_vence",
+}

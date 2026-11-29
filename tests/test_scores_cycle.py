@@ -113,3 +113,52 @@ def test_pregame_game_markets_settle_from_score_but_props_wait(tmp_path, monkeyp
     S = sqlite3.connect(tmp_path / "odds" / "pregame_settled.db")
     got = {r[0]: (r[1], r[2]) for r in S.execute("SELECT market, outcome, source FROM settled")}
     assert got["TOTAL"][0] == "win" and got["SPREAD"][0] == "win" and "Odds API" in got["TOTAL"][1]
+
+
+def test_settlement_rows_keep_snapshot_and_quote_and_counts_are_not_bets(tmp_path, monkeypatch):
+    g1, g2 = _setup(tmp_path)
+    _run(tmp_path, monkeypatch, [_ev("e2", "Los Angeles Lakers", "Golden State Warriors", g2["tip"], 110, 106)])
+    E = sqlite3.connect(tmp_path / "odds" / "pregame_evals.db")
+    E.execute("""CREATE TABLE evals (game_id TEXT, tip_utc TEXT, provider TEXT, book TEXT, kind TEXT, market TEXT, team_side TEXT, player_id TEXT,
+                 side TEXT, line REAL, price INTEGER, price_other INTEGER, captured_at TEXT, snapshot_id TEXT, snapshot_created_at TEXT, p_model REAL,
+                 p_push REAL, p_model_other REAL, reliability TEXT, codes TEXT, recorded_at TEXT)""")
+    tip = g2["tip"].isoformat()
+    rows = [("GAME", "SPREAD", "", "home", -4.0, "dk"), ("GAME", "SPREAD", "", "away", 4.0, "dk"), ("GAME", "ML", "", "away", None, "fd"),
+            ("GAME", "TEAM_TOTAL", "away", "under", 106.0, "dk"), ("GAME", "TOTAL", "", "over", 216.0, "fd")]
+    for kind, mk, ts, side, line, book in rows:
+        for k, cap in enumerate(((g2["tip"] - timedelta(hours=3)).isoformat(), (g2["tip"] - timedelta(minutes=20)).isoformat())):
+            E.execute("INSERT INTO evals VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                      ("G_NEW", tip, "the_odds_api", book, kind, mk, ts, "", side, line, -110 - 5 * k, -110, cap, f"SNAP{k}", "t", .5, 0, .5,
+                       "VALID", '["D_STALE_QUOTE"]', "t"))
+    E.commit()
+    spec = importlib.util.spec_from_file_location("spe3", os.path.join(ROOT, "scripts", "odds", "settle_pregame_evals.py"))
+    m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+    assert m.settle(str(tmp_path)) == (5, 0)
+    S = sqlite3.connect(tmp_path / "odds" / "pregame_settled.db"); S.row_factory = sqlite3.Row
+    got = {(r["market"], r["side"]): dict(r) for r in S.execute("SELECT * FROM settled")}
+    assert got[("SPREAD", "home")]["outcome"] == "push" and got[("SPREAD", "away")]["outcome"] == "push"     # 110-106 = 4
+    assert got[("ML", "away")]["outcome"] == "loss" and got[("TOTAL", "over")]["outcome"] == "push"
+    assert got[("TEAM_TOTAL", "under")]["outcome"] == "push"
+    r = got[("SPREAD", "home")]
+    assert r["snapshot_id"] == "SNAP0" and r["price"] == -110 and r["closing_price"] == -115 and "D_STALE_QUOTE" in r["decision_codes"]
+    s = m.summarize(str(tmp_path))
+    assert s["counts"]["quote_sides_settled"] == 5 and s["counts"]["unique_props_or_game_markets"] == 4 and s["counts"]["by_outcome"]["push"] == 4
+
+
+def test_credit_ledger_uses_reported_costs_by_type(tmp_path, monkeypatch):
+    os.makedirs(tmp_path / "odds"); os.makedirs(tmp_path / "live")
+    from nba_platform.odds.store import OddsStore
+    from nba_platform.odds.providers import FetchResult
+    st = OddsStore(str(tmp_path / "odds" / "odds.db"))
+    f = FetchResult("the_odds_api", "v4/odds", "2026-11-29T10:00:00+00:00", 200, True, None, 11)
+    f.headers = {"x-requests-remaining": "389", "x-requests-used": "111", "x-requests-last": "8",
+                 "calls": [{"type": "game_lines", "cost": 3, "cost_reported": True}, {"type": "props", "cost": 8, "cost_reported": True}]}
+    st.record(f, [], [])
+    g = FetchResult("the_odds_api", "v4/scores", "2026-11-29T11:00:00+00:00", 200, True, None, 2)
+    g.headers = {"x-requests-remaining": "387", "x-requests-used": "113", "calls": [{"type": "scores", "cost": 2, "cost_reported": True}]}
+    st.record(g, [], [])
+    spec = importlib.util.spec_from_file_location("cr", os.path.join(ROOT, "scripts", "odds", "credits_report.py"))
+    m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+    r = m.report(str(tmp_path), datetime(2026, 11, 29, 12, tzinfo=timezone.utc))
+    assert r["consumed"]["by_type"] == {"game_lines": 3, "props": 8, "scores": 2} and r["consumed"]["total"] == 13
+    assert r["provider_reported"]["remaining"] == 387 and r["reservations"]["results_reserve"] == 0

@@ -24,7 +24,8 @@ STAT = {"PTS": ("points",), "REB": ("reboundsTotal",), "AST": ("assists",), "3PM
 SCHEMA = """CREATE TABLE IF NOT EXISTS settled (game_id TEXT, provider TEXT, book TEXT, market TEXT, team_side TEXT, player_id TEXT, side TEXT,
   decision_captured_at TEXT, line REAL, price INTEGER, price_other INTEGER, p_model REAL, p_push REAL, reliability TEXT,
   closing_captured_at TEXT, closing_line REAL, closing_price INTEGER, closing_price_other INTEGER,
-  actual REAL, outcome TEXT, source TEXT, settled_at TEXT, PRIMARY KEY (game_id, provider, book, market, team_side, player_id, side));
+  actual REAL, outcome TEXT, source TEXT, settled_at TEXT, snapshot_id TEXT, snapshot_created_at TEXT, decision_codes TEXT,
+  PRIMARY KEY (game_id, provider, book, market, team_side, player_id, side));
 CREATE TRIGGER IF NOT EXISTS trg_ps_upd BEFORE UPDATE ON settled BEGIN SELECT RAISE(ABORT,'settled is append-only'); END;
 CREATE TRIGGER IF NOT EXISTS trg_ps_del BEFORE DELETE ON settled BEGIN SELECT RAISE(ABORT,'settled is append-only'); END;"""
 
@@ -54,6 +55,10 @@ def settle(D=D):
         return 0, 0
     E = sqlite3.connect(f"file:{ep}?mode=ro", uri=True); E.row_factory = sqlite3.Row
     S = sqlite3.connect(os.path.join(D, "odds", "pregame_settled.db")); S.executescript(SCHEMA)
+    have_cols = {r[1] for r in S.execute("PRAGMA table_info(settled)")}
+    for col in ("snapshot_id", "snapshot_created_at", "decision_codes"):          # V21: link every settlement to its snapshot
+        if col not in have_cols:
+            S.execute(f"ALTER TABLE settled ADD COLUMN {col} TEXT")
     from nba_platform.results.finals import final_boxes, final_scores, source_text
     boxes = final_boxes(D)
     scores = final_scores(D, boxes)
@@ -91,9 +96,13 @@ def settle(D=D):
                 oc = "push" if v == 0 else ("win" if v > 0 else "loss")
             else:
                 actual = float(hs + as_ if mk == "TOTAL" else (hs if ts == "home" else as_)); oc = outcome(side, actual, d["line"])
-        S.execute("INSERT INTO settled VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        S.execute("""INSERT INTO settled (game_id, provider, book, market, team_side, player_id, side, decision_captured_at, line, price,
+                     price_other, p_model, p_push, reliability, closing_captured_at, closing_line, closing_price, closing_price_other, actual,
+                     outcome, source, settled_at, snapshot_id, snapshot_created_at, decision_codes)
+                     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                   (gid, prov, book, mk, ts, pid, side, d["captured_at"], d["line"], d["price"], d["price_other"], d["p_model"], d["p_push"],
-                   d["reliability"], c["captured_at"], c["line"], c["price"], c["price_other"], actual, oc, source_text(b) if b is not None else sc["source"], now))
+                   d["reliability"], c["captured_at"], c["line"], c["price"], c["price_other"], actual, oc,
+                   source_text(b) if b is not None else sc["source"], now, d.get("snapshot_id"), d.get("snapshot_created_at"), d.get("codes")))
         added += 1
     S.commit()
     return added, pending
@@ -109,6 +118,12 @@ def summarize(D=D):
     S = sqlite3.connect(sp); S.row_factory = sqlite3.Row
     rows = [dict(r) for r in S.execute("SELECT * FROM settled")]
     out["n_total"] = len(rows)
+    out["counts"] = {"quote_sides_settled": len(rows),
+                     "markets_settled": len({(r["game_id"], r["book"], r["market"], r["team_side"], r["player_id"]) for r in rows}),
+                     "unique_props_or_game_markets": len({(r["game_id"], r["market"], r["team_side"], r["player_id"]) for r in rows}),
+                     "games": len({r["game_id"] for r in rows}),
+                     "by_outcome": {k: sum(1 for r in rows if r["outcome"] == k) for k in ("win", "loss", "push", "void")},
+                     "note": "a quote side is one side of one book's line; it is not a bet. Model evidence counts one decision per game/player/market."}
     out["voids"] = sum(1 for r in rows if r["outcome"] == "void")
     out["pushes"] = sum(1 for r in rows if r["outcome"] == "push")
     grp = defaultdict(list)

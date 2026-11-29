@@ -203,6 +203,7 @@ MOVE_LIMIT = {"PTS": 3, "REB": 2, "AST": 2, "3PM": 1.5, "PRA": 4, "PR": 4, "PA":
               "TOTAL": 6, "SPREAD": 3, "TEAM_TOTAL": 4}
 ODDS_VAL = {"checked": 0, "displayed": 0, "rejected": defaultdict(int), "caution": defaultdict(int)}
 REL_COUNT = defaultdict(lambda: defaultdict(int))
+DIAG = {}                 # per-game diagnosis of prop states by root cause (published as data/diagnostics.json)
 # MODEL axis: per-market prospective evidence from settled pregame quotes (aggregates only)
 _pes = os.path.join(D, "odds", "pregame_eval_summary.json")
 MODEL_EVIDENCE = {m: {k: v for k, v in e.items() if k != "calibration"} for m, e in
@@ -260,6 +261,8 @@ CLOSE_VERIFY_MIN = 30      # a pre-tip line is a verified CLOSING line only if a
 MAIN_MIN_MINUTES = 12      # players below this projected minutes (or P(DNP) >= 0.5) go to the secondary props list
 HAS_GDIST = bool(c.execute("SELECT 1 FROM sqlite_master WHERE name='game_distributions'").fetchone())
 
+_cp = os.path.join(D, "odds", "credits.json")
+_CREDITS = json.load(open(_cp)) if os.path.exists(_cp) else None
 from nba_platform.results.finals import final_scores as _final_scores
 SCORES = _final_scores(D)
 for g in games:
@@ -568,6 +571,13 @@ for g in games:
                                       "market_book": q_[2] if q_ else None, "market_line": q_[3] if q_ else None,
                                       "uncertainty": unc_}
             if not started and pl["scenario"] == plabels[0]:
+                gd_ = DIAG.setdefault(g["game_id"], {"game": f"{away['tri']} @ {home['tri']}", "tip_utc": g["tip_utc"],
+                                                     "props": defaultdict(int), "market": defaultdict(int), "root_causes": defaultdict(int)})
+                gd_["props"][st_] += 1
+                gd_["market"][ms_] += 1
+                for x in set(REL.ROOT_CAUSE.get(x) for x in codes + unc_ if REL.ROOT_CAUSE.get(x)):
+                    gd_["root_causes"][x] += 1
+                    REL_COUNT["root_causes"][x] += 1
                 REL_COUNT["props"][st_] += 1
                 REL_COUNT["props_market"][ms_] += 1
                 REL_COUNT["props_both"][f"{st_}+{ms_}"] += 1
@@ -591,7 +601,7 @@ for g in games:
                        (g["game_id"], g["tip_utc"], o["provider"], o["book"], o["kind"], o["market"], o.get("team_side") or "",
                         o.get("player_id") or "", o["side"], o["line"], o["price"], oth["price"] if oth else None, o["captured_at"],
                         sid, snap["created_at"], o["p_model"], o.get("p_push") or 0.0, oth.get("p_model") if oth else None,
-                        st_, json.dumps(rel_["codes"] if rel_ else gcodes), NOW.isoformat()))
+                        st_, json.dumps((rel_["codes"] + rel_.get("market_codes", [])) if rel_ else gcodes + (o.get("quote_codes") or [])), NOW.isoformat()))
         PE.commit()
     gq = sorted({c_ for o in forecast["odds"]["rows"] if o["kind"] == "GAME" for c_ in (o.get("quote_codes") or [])})
     gdata = sorted(set(gcodes + fcl.get("game_markets", [])))
@@ -736,6 +746,11 @@ if _FINALS:
                            "official": b.get("_source") == "NBA_OFFICIAL"})
 hist_index.sort(key=lambda x: x["tip_utc"] or "", reverse=True)
 json.dump({"generated_at": NOW.isoformat(timespec="seconds"), "games": hist_index}, open(os.path.join(OUT, "results", "index.json"), "w"), separators=(",", ":"))
+json.dump({"generated_at": NOW.isoformat(timespec="seconds"),
+           "note": "pregame props of the primary scenario; DATA state, MARKET state and root causes counted per prop",
+           "games": sorted(({"game_id": k, **{kk: (dict(vv) if isinstance(vv, defaultdict) else vv) for kk, vv in v.items()}}
+                            for k, v in DIAG.items()), key=lambda x: x["tip_utc"])},
+          open(os.path.join(OUT, "diagnostics.json"), "w"), indent=1)
 for f in sorted(os.listdir(os.path.join(D, "live"))):
     if f.startswith("shadow_") and f.endswith(".db"):
         results["shadow"][f[7:-3]] = settled(db(os.path.join(D, "live", f)), "SHADOW")
@@ -822,7 +837,11 @@ meta = {"generated_at": NOW.isoformat(timespec="seconds"), "champion": champ["na
                         "props_data_and_market": dict(REL_COUNT["props_both"]),
                         "prop_codes": {k: {"n": v, "text": REL.TXT.get(k, k)} for k, v in sorted(REL_COUNT["prop_codes"].items(), key=lambda x: -x[1])},
                         "prop_uncertainty": {k: {"n": v, "text": REL.TXT.get(k, k)} for k, v in sorted(REL_COUNT["prop_uncertainty"].items(), key=lambda x: -x[1])},
-                        "model_evidence": MODEL_EVIDENCE},
+                        "model_evidence": MODEL_EVIDENCE,
+                        "root_causes": dict(REL_COUNT["root_causes"]),
+                        "root_cause_note": "props counted once per cause they have; 'titulares anunciados pero no procesados' cannot occur: "
+                                           "no authorized cloud source publishes starters (cdn.nba.com refuses GitHub runners)"},
+        "credits": _CREDITS,
         "odds_validation": {"checked": ODDS_VAL["checked"], "displayed": ODDS_VAL["displayed"],
                             "rejected": {REJECT[k]: v for k, v in ODDS_VAL["rejected"].items()},
                             "caution": {REL.TXT[k]: v for k, v in ODDS_VAL["caution"].items()}},
