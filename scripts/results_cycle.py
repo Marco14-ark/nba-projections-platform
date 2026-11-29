@@ -35,6 +35,8 @@ ET = ZoneInfo("America/New_York")
 HL_DAILY, DK_MONTHLY = 90, 450
 RETRY_H, LOOKBACK_D, MIN_AFTER_TIP_H = 2, 10, 3
 MIN_VERIFIED, MIN_EXACT_SHARE = 10, 0.95
+# parsed data, attempts and verification belong to one parser version: a parser fix re-verifies from scratch
+TAG = {"highlightly": f"highlightly@v{Highlightly.PARSER_VERSION}", "dunkapi": f"dunkapi@v{DunkAPI.PARSER_VERSION}"}
 COMPARE = ("pts", "reb", "ast", "fg3m", "fgm", "fga", "fg3a")
 SCHEMA = """CREATE TABLE IF NOT EXISTS alt_results (provider TEXT, event_id TEXT, game_id TEXT, fetched_at TEXT, payload TEXT,
               PRIMARY KEY (provider, event_id, fetched_at));
@@ -194,12 +196,13 @@ def main():
 
     def latest(prov):
         out = {}
-        for gid, payload in rdb.execute("SELECT game_id, payload FROM alt_results WHERE provider=? AND game_id IS NOT NULL ORDER BY fetched_at", (prov,)):
+        for gid, payload in rdb.execute("SELECT game_id, payload FROM alt_results WHERE provider=? AND game_id IS NOT NULL ORDER BY fetched_at", (TAG[prov],)):
             out[gid] = json.loads(payload)
         return out
 
     month = NOW.strftime("%Y-%m")
     for prov, cls in (("highlightly", Highlightly), ("dunkapi", DunkAPI)):
+        ptag = TAG[prov]
         ps = {"key": bool(keys[prov])}
         st["providers"][prov] = ps
         if not keys[prov]:
@@ -210,15 +213,15 @@ def main():
         budget = (HL_DAILY - used_day) if prov == "highlightly" else (DK_MONTHLY - used_month) // 5
         ps.update({"used_today_calls": used_day, "used_month_credits": used_month})
         have = latest(prov)
-        vstat = status_of(rdb, prov)
+        vstat = status_of(rdb, ptag)
         # what to fetch: pending games (retry spacing), plus official games for verification while not VERIFIED
         def due(gid):
-            last = rdb.execute("SELECT MAX(at) FROM alt_attempts WHERE provider=? AND game_id=?", (prov, gid)).fetchone()[0]
+            last = rdb.execute("SELECT MAX(at) FROM alt_attempts WHERE provider=? AND game_id=?", (ptag, gid)).fetchone()[0]
             return not last or (NOW - datetime.fromisoformat(last)).total_seconds() >= RETRY_H * 3600
         accepted = {r[0] for r in rdb.execute("SELECT game_id FROM alt_boxes")}
         want = [g for g in pending if g["game_id"] not in accepted and due(g["game_id"])]
         if vstat["status"] != "VERIFIED":
-            done_v = {r[0] for r in rdb.execute("SELECT game_id FROM alt_validation WHERE provider=?", (prov,))}
+            done_v = {r[0] for r in rdb.execute("SELECT game_id FROM alt_validation WHERE provider=?", (ptag,))}
             ver = sorted([g for g in games if g["game_id"] in off and g["game_id"] not in done_v and g["game_id"] not in have and due(g["game_id"])],
                          key=lambda g: g["tip_utc"], reverse=True)[:max(0, MIN_VERIFIED + 2 - vstat["games_compared"])]
             want = ver + want if vstat["status"] == "PENDING" else want
@@ -247,35 +250,35 @@ def main():
                     if gid is None or api.calls >= budget:
                         continue
                     if not cls.is_final(m):
-                        rdb.execute("INSERT OR IGNORE INTO alt_attempts VALUES (?,?,?,?)", (prov, gid, NOW.isoformat(), "NOT_FINAL"))
+                        rdb.execute("INSERT OR IGNORE INTO alt_attempts VALUES (?,?,?,?)", (ptag, gid, NOW.isoformat(), "NOT_FINAL"))
                         continue
                     raw, err = api.box(eid)
                     p = cls.parse(m, raw) if not err else None
-                    rdb.execute("INSERT OR IGNORE INTO alt_attempts VALUES (?,?,?,?)", (prov, gid, NOW.isoformat(), err or ("OK" if p else "UNPARSEABLE")))
+                    rdb.execute("INSERT OR IGNORE INTO alt_attempts VALUES (?,?,?,?)", (ptag, gid, NOW.isoformat(), err or ("OK" if p else "UNPARSEABLE")))
                     if p:
-                        rdb.execute("INSERT OR IGNORE INTO alt_results VALUES (?,?,?,?,?)", (prov, p["event_id"], gid, NOW.isoformat(), json.dumps(p)))
+                        rdb.execute("INSERT OR IGNORE INTO alt_results VALUES (?,?,?,?,?)", (ptag, p["event_id"], gid, NOW.isoformat(), json.dumps(p)))
                         fetched += 1
                 for g in gs:          # games the provider did not list on that date
-                    if not rdb.execute("SELECT 1 FROM alt_attempts WHERE provider=? AND game_id=? AND at=?", (prov, g["game_id"], NOW.isoformat())).fetchone():
-                        rdb.execute("INSERT OR IGNORE INTO alt_attempts VALUES (?,?,?,?)", (prov, g["game_id"], NOW.isoformat(), "NOT_LISTED"))
+                    if not rdb.execute("SELECT 1 FROM alt_attempts WHERE provider=? AND game_id=? AND at=?", (ptag, g["game_id"], NOW.isoformat())).fetchone():
+                        rdb.execute("INSERT OR IGNORE INTO alt_attempts VALUES (?,?,?,?)", (ptag, g["game_id"], NOW.isoformat(), "NOT_LISTED"))
             rdb.execute("INSERT OR REPLACE INTO alt_usage VALUES (?,?,?,?)", (prov, NOW.isoformat(), api.calls, api.credits))
             rdb.commit()
             ps.update({"state": "ERROR" if errors and not fetched else "OK", "calls": api.calls, "credits": api.credits,
                        "fetched": fetched, "errors": errors[:5]})
         # verification against official boxes
         for gid, p in latest(prov).items():
-            if gid in off and not rdb.execute("SELECT 1 FROM alt_validation WHERE provider=? AND game_id=?", (prov, gid)).fetchone():
+            if gid in off and not rdb.execute("SELECT 1 FROM alt_validation WHERE provider=? AND game_id=?", (ptag, gid)).fetchone():
                 g = gmap.get(gid)
                 if not g:
                     continue
                 rows, probs = map_rows(p, roster_of(gid), directory, {"home": g["home_team_id"], "away": g["away_team_id"]})
                 exact = -1 if rows is None else int(not (probs := compare(off[gid][0], rows, off[gid][1], (p["home_pts"], p["away_pts"]))))
-                rdb.execute("INSERT OR REPLACE INTO alt_validation VALUES (?,?,?,?,?)", (prov, gid, exact, json.dumps(probs[:20]), NOW.isoformat()))
+                rdb.execute("INSERT OR REPLACE INTO alt_validation VALUES (?,?,?,?,?)", (ptag, gid, exact, json.dumps(probs[:20]), NOW.isoformat()))
         rdb.commit()
-        ps["validation"] = status_of(rdb, prov)
+        ps["validation"] = {**status_of(rdb, ptag), "parser": ptag}
 
     # acceptance of pending games
-    verified = [p for p in ("highlightly", "dunkapi") if status_of(rdb, p)["status"] == "VERIFIED"]
+    verified = [p for p in ("highlightly", "dunkapi") if status_of(rdb, TAG[p])["status"] == "VERIFIED"]
     lat = {p: latest(p) for p in ("highlightly", "dunkapi")}
     acc, skipped = [], {}
     for g in pending:
@@ -307,7 +310,7 @@ def main():
                 skipped[gid] = ["provider not VERIFIED yet against official boxes"]
             continue
         p, rows = cands[use]
-        checks = {"verified_provider": use, "validation": status_of(rdb, use), "cross_checked_with": [x for x in cands if x != use],
+        checks = {"verified_provider": use, "validation": status_of(rdb, TAG[use]), "parser": TAG[use], "cross_checked_with": [x for x in cands if x != use],
                   "minutes_consistent": True, "score_check": p.get("score_check")}
         box = to_nba_box(gid, g, rows, p["home_pts"], p["away_pts"], names, use)
         rdb.execute("INSERT OR IGNORE INTO alt_boxes VALUES (?,?,?,?,?)", (gid, use, json.dumps(box), json.dumps(checks), NOW.isoformat()))
@@ -347,7 +350,7 @@ def main():
             settled.append({"game_id": gid, "db": name, "status": r.get("status")})
             with open(os.path.join(D, "live", "settlement_audit.jsonl"), "a") as f:
                 f.write(json.dumps({"at": NOW.isoformat(), "game_id": gid, "db": name, "source": prov.upper(),
-                                    "validation": status_of(rdb, prov), "result": r.get("status")}) + "\n")
+                                    "validation": status_of(rdb, TAG.get(prov, prov)), "result": r.get("status")}) + "\n")
     rdb.commit()
     st["settled"] = settled
     st["pending_games"] = [g["game_id"] for g in pending if not rdb.execute("SELECT 1 FROM alt_boxes WHERE game_id=?", (g["game_id"],)).fetchone()]

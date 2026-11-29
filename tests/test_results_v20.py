@@ -189,3 +189,11 @@ def test_no_keys_fetch_nothing(tmp_path, monkeypatch):
     rc = importlib.util.module_from_spec(spec); spec.loader.exec_module(rc)
     rc.main()
     assert json.load(open(tmp_path / "odds" / "alt_results_status.json"))["state"] == "NO_STATE_KEY"
+
+
+def test_highlightly_live_shape_boxscores_beside_team():
+    doc = _hl_box(0)
+    live = [{"team": {k: v for k, v in t["team"].items() if k != "boxScores"}, "boxScores": t["team"]["boxScores"]} for t in doc]
+    a, b = Highlightly.parse(_hl_match(5, 0), doc), Highlightly.parse(_hl_match(5, 0), live)
+    assert a["players"] == b["players"] and (b["home_pts"], b["away_pts"]) == (50, 38)
+    assert all(p["minutes"] == 120 for p in b["players"])

@@ -63,6 +63,7 @@ def _get(session, url, headers, params=None, json_body=None, timeout=30):
 # ------------------------------------------------------------------ Highlightly
 class Highlightly:
     name = "highlightly"
+    PARSER_VERSION = 2          # v2: boxScores read beside `team` (live shape); v1 parses are never reused
 
     def __init__(self, key: str, session=None):
         import requests
@@ -113,7 +114,8 @@ class Highlightly:
         for i, t in enumerate(box):
             team = (t or {}).get("team") or {}
             side = side_of.get(team.get("id")) or ("home" if i == 0 else "away")   # documented: home team first
-            for bs in team.get("boxScores") or []:
+            # live responses (2026-11-29): boxScores is a sibling of team; the docs example nests it inside team
+            for bs in (t or {}).get("boxScores") or team.get("boxScores") or []:
                 pl = bs.get("player") or {}
                 st = {x.get("name"): x.get("value") for x in bs.get("statistics") or [] if isinstance(x, dict)}
                 row = {"ext_id": str(pl.get("id")), "name": pl.get("name") or "", "side": side, "starter": None, "dnp": None}
@@ -145,6 +147,7 @@ class Highlightly:
 # ------------------------------------------------------------------ DunkAPI
 class DunkAPI:
     name = "dunkapi"
+    PARSER_VERSION = 1
     COST = {"list_games": 2, "get_game": 5}
 
     def __init__(self, key: str, session=None):
