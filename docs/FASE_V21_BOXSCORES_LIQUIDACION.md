@@ -63,3 +63,14 @@ Por partido y en total se cuentan estas causas:
 - Incertidumbre de minutos.
 
 La causa "titulares anunciados pero no procesados" no puede ocurrir: ninguna fuente autorizada en la nube publica titulares.
+
+## 6. Highlightly activado y verificado (2026-11-29)
+
+- **Formato real de la respuesta**: `boxScores` viene al lado de `team`, no dentro como en el ejemplo de la documentación. Los minutos llegan como enteros. El lector v2 se ajustó a eso, y todo lo leído con la versión anterior se descartó y se volvió a verificar.
+- **Identificación de jugadores**: se reconocen nombres en otro orden, como nombre compuesto o apellido primero (Yang Hansen, Yanic Konan Niederhäuser). Solo se acepta si hay coincidencia exacta y única. También se usan las plantillas oficiales por personId.
+- **Redondeo de minutos**: un jugador con menos de 1 minuto oficial y todas sus estadísticas en 0 se considera igual al 0 de Highlightly. Si Highlightly muestra 0 minutos y todo en 0, sin marca explícita de DNP, el jugador queda como "?": sus props siguen pendientes y nunca se anulan ni se liquidan.
+- **Verificación contra box scores oficiales**: 30 partidos comparados y 29 idénticos (96.7 %), así que la fuente queda VERIFIED en modo EXACT.
+  - El partido que no coincide es el 0022600065: los puntos y tiros de dos jugadores son distintos.
+  - El control por partido (minutos más puntos contra el marcador independiente) **no** detectó ese error. Es decir, la tasa de error medida es de alrededor de 1 partido en 30, y el control por partido no la reduce. Por eso el modo GATED solo se activaría si ese control detecta todos los errores.
+- **Resultados recuperados**: se aceptaron los 5 partidos pendientes (0022600297 al 0022600301). Su suma de puntos coincide con el marcador de The Odds API. Se liquidaron en el Champion, en los shadows y en STACK_V10_MINUTES, y aparecen en el historial con su fuente.
+- **Consumo**: Highlightly está limitado a 90 solicitudes al día y un día normal usa unas 12. The Odds API ha consumido 42 créditos este mes y quedan 458.
