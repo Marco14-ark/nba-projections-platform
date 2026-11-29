@@ -85,7 +85,13 @@ ROSTER_AT, ROSTER_N = None, 0
 for f_ in sorted(glob.glob(os.path.join(D, "live", "bundle_*.json")), reverse=True):
     b_ = json.load(open(f_))
     if b_.get("rosters"):
-        ROSTER_AT = b_.get("rosters_captured_at") or b_["captured_at"]
+        _t = b_.get("rosters_captured_at")
+        if _t and b_.get("source") == "CLOUD_DEGRADED" and _t == b_.get("captured_at"):
+            _t = None                                   # V16 bug signature: a degraded copy stamped with its own time
+        ROSTER_AT = _t or (b_["captured_at"] if b_.get("source") != "CLOUD_DEGRADED" else None)
+        if ROSTER_AT is None and os.path.exists(os.path.join(D, "live", "data_quality_log.jsonl")):
+            ROSTER_AT = max((x["at"] for x in map(json.loads, filter(str.strip, open(os.path.join(D, "live", "data_quality_log.jsonl"))))
+                             if x.get("state") in ("FULL", "BROWSER_CAPTURE")), default=None)
         for rr in b_["rosters"]:
             BOOK.add(f"P{rr['PLAYER_ID']}", rr["TeamID"], ROSTER_AT, "ROSTER")
         ROSTER_N = len(b_["rosters"])
