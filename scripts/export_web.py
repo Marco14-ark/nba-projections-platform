@@ -572,7 +572,11 @@ if os.path.exists(_arch):
                             "p_home_win": r((gm["HOME_WIN"] or {}).get("pred_mean"), 3)},
                "settlement": {"source": "NBA official box score (cdn.nba.com archive)", "settled_at": next(iter(sets.values()))["settled_at"] if sets else None}}
         json.dump(rec, open(os.path.join(OUT, "results", f"{gid}.json"), "w"), separators=(",", ":"))
-        hist_index.append({k: rec[k] for k in ("game_id", "tip_utc", "winner", "margin_home", "total")} |
+        _all = [(p_, s_) for s_ in ("home", "away") for p_ in teams_[s_]["players"] if p_["played"]]
+        _top = max(_all, key=lambda t: t[0]["pts"]) if _all else None
+        rec_top = {"top_pid": _top[0]["player_id"], "top_player": _top[0]["player"], "top_pts": _top[0]["pts"],
+                   "top_proj": (_top[0]["forecast"].get("PTS") or {}).get("mean")} if _top else {}
+        hist_index.append({k: rec[k] for k in ("game_id", "tip_utc", "winner", "margin_home", "total")} | rec_top |
                           {"home": rec["home"]["team"], "away": rec["away"]["team"], "home_score": hs, "away_score": as_})
 hist_index.sort(key=lambda x: x["tip_utc"] or "", reverse=True)
 json.dump({"generated_at": NOW.isoformat(timespec="seconds"), "games": hist_index}, open(os.path.join(OUT, "results", "index.json"), "w"), separators=(",", ":"))
@@ -652,6 +656,10 @@ meta = {"generated_at": NOW.isoformat(timespec="seconds"), "champion": champ["na
         "odds_audit": (json.load(open(os.path.join(D, "odds", "odds_audit.json")))
                        if os.path.exists(os.path.join(D, "odds", "odds_audit.json")) else None)}
 json.dump(meta, open(os.path.join(OUT, "meta.json"), "w"), indent=1)
+# prospective props audit (aggregates only)
+if os.path.exists(os.path.join(D, "live", "props_audit.json")):
+    import shutil as _sh0
+    _sh0.copyfile(os.path.join(D, "live", "props_audit.json"), os.path.join(OUT, "performance.json"))
 # freely licensed player photos (URLs + author + license only; images stay on Wikimedia Commons)
 if os.path.exists(os.path.join(D, "media", "photos.json")):
     os.makedirs(os.path.join(OUT, "media"), exist_ok=True)

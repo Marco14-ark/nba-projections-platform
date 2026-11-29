@@ -276,6 +276,7 @@ header.top { backdrop-filter: blur(10px); background: rgba(7,10,16,.82); }
       <a href="#opps" data-v="opps">Market Opportunities</a>
       <a href="#players" data-v="players">Player Pages</a>
       <a href="#results" data-v="results">Results</a>
+      <a href="#performance" data-v="performance">Model Performance</a>
     </nav>
     <div class="status" id="status"></div>
   </div>
@@ -578,9 +579,9 @@ function playerDrawer(p, g, labels, preset) {
       <div><div class="k">P(no juega)</div><div class="v">${pct(p.p_dnp)}</div></div></div>
     ${photoCredit(p.player_id)}
     <div class="hero2" style="margin:10px 0" id="why">${whyLine(p, g, preset?.market)}</div>
-    ${factorsBlock(p, g)}
-    <h3>Distribución simulada y calculadora</h3>
+    <h3>10,000 simulaciones · línea vertical = línea de la casa</h3>
     ${calcPanel(p)}
+    ${factorsBlock(p, g)}
     <details><summary class="small" style="cursor:pointer">Resumen de todos los mercados</summary>
     <div class="legend"><span><span class="sw" style="background:rgba(255,122,47,.25)"></span>P10–P90</span><span><span class="sw" style="background:rgba(255,122,47,.6)"></span>P25–P75</span><span><span class="sw" style="background:#ff7a2f;width:4px"></span>Mediana</span><span>- - - Línea justa del modelo</span></div>
     ${rows}</details>
@@ -1340,6 +1341,12 @@ function viewOverview() {
   document.querySelectorAll("article[data-game]").forEach(c => { c.onclick = e => { const q = e.target.closest("[data-gotab]"); S.gtab = q ? q.dataset.gotab : "pp"; location.hash = "game-" + c.dataset.game; e.preventDefault(); }; c.onkeydown = e => { if (e.key === "Enter") c.click(); }; });
 }
 
+// small, evidence-based quality chip: prospective MAE and sample size of this market (never "reliable")
+function qchip(mk) {
+  const m = S.perf?.markets?.[mk];
+  if (!m || !m.n) return `<div class="credit">Historial: INSUFFICIENT DATA</div>`;
+  return `<div class="credit" title="Error absoluto medio de ${esc(mk)} en ${m.n} props prospectivas">Historial ${esc(mk)}: error medio ±${m.mae.toFixed(1)} · n ${m.n}${m.status !== "OK" ? " · INSUFFICIENT DATA" : ""}</div>`;
+}
 function propCard(x, p) {
   const m = p.markets[x.market] || {}, inv = S.curVal?.player_invalid?.[x.player_id];
   const o = x.over, u = x.under, b = x.best, line = x.model_only ? null : x.line;
@@ -1348,9 +1355,9 @@ function propCard(x, p) {
   const top = `<div class="top3">${photo(p.player_id, p.player)}<div><div class="nm">${esc(p.player)}</div><div class="small muted">${badge(p.team, "sm")} ${f1(p.minutes.mean)} min${inv ? ` · <span style="color:var(--bad)">${esc(STATUS_ES[inv] || (inv === "ROSTER_UNCERTAIN" ? "plantilla incierta" : inv))}</span>` : ""}</div></div><span class="mk3">${esc(x.market)}</span></div>`;
   const nums = `<div class="nums"><div><div class="k">Projected</div><div class="v">${f1(m.mean)}</div></div><div><div class="k">Line</div><div class="v">${line ?? "—"}</div></div>
     <div><div class="k">Over</div><div class="v o">${po == null ? "—" : (100 * po).toFixed(0) + "%"}</div></div><div><div class="k">Under</div><div class="v u">${pu == null ? "—" : (100 * pu).toFixed(0) + "%"}</div></div></div>`;
-  const bar = x.model_only ? `<div class="bar3"><div class="foot3"><span>Rango ${f0(m.p10)}–${f0(m.p90)}</span><span class="tag">NO MARKET DATA</span></div></div>`
+  const bar = x.model_only ? `<div class="bar3"><div class="foot3"><span>Rango ${f0(m.p10)}–${f0(m.p90)}</span><span class="tag">NO MARKET DATA</span></div>${qchip(x.market)}</div>`
     : `<div class="bar3"><div class="oubar" aria-label="Over ${pct(po)} Under ${pct(pu)}"><span class="o" style="width:${(100 * (po || 0)).toFixed(1)}%"></span><span class="u" style="width:${(100 * (pu || 0)).toFixed(1)}%"></span></div>
-      <div class="foot3"><span>${esc(BOOK_ES(x.book))} · O ${odds(o?.price)} / U ${odds(u?.price)}</span>${decisionTag(b)}</div></div>`;
+      <div class="foot3"><span>Δ <b class="num ${(m.mean - line) > 0 ? "pos" : "neg"}">${sgn(m.mean - line)}</b> · ${esc(BOOK_ES(x.book))} O ${odds(o?.price)} / U ${odds(u?.price)}</span>${decisionTag(b)}</div>${qchip(x.market)}</div>`;
   return `<button class="pc3" data-pp="${esc(x.player_id)}|${x.market}|${line ?? ""}">${top}${nums}${bar}</button>`;
 }
 function gmSimple(d) {
@@ -1401,7 +1408,8 @@ function bindResultsGallery() {
     $("#rgal").innerHTML = list.map(g => { const pr = P[g.game_id], pm = pr?.pred_margin, err = pm == null ? null : (g.home_score - g.away_score) - pm, hit = pr ? (pr.p_home_win >= .5) === (g.home_score > g.away_score) : null;
       return `<div class="rcard" data-res="${esc(g.game_id)}" tabindex="0"><div class="row1 small muted" style="display:flex;justify-content:space-between"><span>${esc(tfmt(g.tip_utc))}</span>${hit == null ? "" : `<span class="chipx ${hit ? "good" : "bad"}">${hit ? "Ganador acertado" : "Ganador fallado"}</span>`}</div>
         <div class="sc">${badge(g.away, "")}<div class="fin ${g.away_score > g.home_score ? "w" : "l"}">${g.away_score}</div><span class="muted">–</span><div class="fin ${g.home_score > g.away_score ? "w" : "l"}" style="text-align:right">${g.home_score}</div>${badge(g.home, "")}</div>
-        ${pr ? `<div class="stats3"><div class="stat"><div class="k">Projected</div><div class="v">${f0(pr.pred_total / 2 - pm / 2)}–${f0(pr.pred_total / 2 + pm / 2)}</div></div><div class="stat"><div class="k">Error margen</div><div class="v">${sgn(err)}</div></div><div class="stat"><div class="k">Error total</div><div class="v">${sgn(g.total - pr.pred_total)}</div></div></div>` : ""}</div>`; }).join("") || `<div class="empty">Sin partidos para este filtro.</div>`;
+        ${pr ? `<div class="stats3"><div class="stat"><div class="k">Projected</div><div class="v">${f0(pr.pred_total / 2 - pm / 2)}–${f0(pr.pred_total / 2 + pm / 2)}</div></div><div class="stat"><div class="k">Error margen</div><div class="v">${sgn(err)}</div></div><div class="stat"><div class="k">Error total</div><div class="v">${sgn(g.total - pr.pred_total)}</div></div></div>` : ""}
+        ${g.top_pid ? `<div style="display:grid;grid-template-columns:36px 1fr auto;gap:10px;align-items:center">${photo(g.top_pid, g.top_player, "sm")}<div><b>${esc(g.top_player)}</b><div class="small muted">Máximo anotador</div></div><div class="num"><b>${g.top_pts}</b> pts${g.top_proj != null ? ` <span class="muted">/ proy ${f1(g.top_proj)}</span>` : ""}</div></div>` : ""}</div>`; }).join("") || `<div class="empty">Sin partidos para este filtro.</div>`;
   };
   $("#rf-team").onchange = run; $("#rf-date").onchange = run; run();
 }
@@ -1424,7 +1432,64 @@ async function resultDrawer(gid) {
   openDrawer(); $("#dclose").onclick = closeDrawer;
 }
 
-const VIEWS = { overview: viewOverview, props: viewProps, markets: viewMarkets, opps: viewOpps, players: viewPlayers, results: viewResults };
+// ===================================================================== Model Performance (prospective audit, no invented scores)
+const MK_ES = { PTS: "Puntos", REB: "Rebotes", AST: "Asistencias", "3PM": "Triples", PRA: "P+R+A", PR: "P+R", PA: "P+A", RA: "R+A", FGA: "Tiros intentados", FGM: "Tiros anotados", "3PA": "Triples intentados" };
+function ciChip(diff, ci, betterNeg = true, unit = "") {
+  if (diff == null || !ci || ci[0] == null) return `<span class="chipx">INSUFFICIENT DATA</span>`;
+  const sig = ci[1] < 0 || ci[0] > 0, better = betterNeg ? ci[1] < 0 : ci[0] > 0;
+  return `<span class="chipx ${sig ? (better ? "good" : "bad") : ""}" title="IC 95% [${ci[0].toFixed(3)}, ${ci[1].toFixed(3)}]">${sig ? (better ? "Mejor" : "Peor") : "Sin diferencia"} ${diff > 0 ? "+" : ""}${diff.toFixed(2)}${unit}</span>`;
+}
+function covBar(cov, nominal = .8) {
+  return `<div class="cmpbar" title="Cobertura real ${pct(cov)} vs nominal ${pct(nominal)}"><span class="a" style="left:0;width:${(100 * cov).toFixed(1)}%"></span><span class="p" style="left:${100 * nominal}%"></span></div>`;
+}
+function sparkLine(vals, w = 300, h = 60) {
+  if (vals.length < 2) return "";
+  const mx = Math.max(...vals), mn = Math.min(...vals), sx = i => 4 + i * (w - 8) / (vals.length - 1), sy = v => h - 6 - (v - mn) / ((mx - mn) || 1) * (h - 12);
+  return `<svg viewBox="0 0 ${w} ${h}" style="width:100%;max-width:520px" aria-label="Evolución"><polyline fill="none" stroke="var(--accent)" stroke-width="2.5" points="${vals.map((v, i) => sx(i) + "," + sy(v)).join(" ")}"/>${vals.map((v, i) => `<circle cx="${sx(i)}" cy="${sy(v)}" r="2.5" fill="var(--accent)"/>`).join("")}</svg>`;
+}
+async function viewPerformance() {
+  $("#app").innerHTML = `<div class="skel"></div>`;
+  let A; try { A = await getJSON("data/performance.json"); } catch (e) { $("#app").innerHTML = `<div class="empty">INSUFFICIENT DATA — la auditoría aún no se ha publicado.</div>`; return; }
+  const M = A.markets, ou = A.over_under, mins = A.minutes || {};
+  const card = k => { const m = M[k] || {}; if (!m.n) return `<div class="card"><h3>${k}</h3><span class="chipx">INSUFFICIENT DATA</span></div>`;
+    return `<div class="card"><div class="bar" style="justify-content:space-between"><h3>${k} <span class="small muted" style="font-family:var(--font-body)">${esc(MK_ES[k])}</span></h3><span class="chipx ${m.status === "OK" ? "" : ""}">${m.status === "OK" ? "n=" + m.n : "INSUFFICIENT DATA"}</span></div>
+      <div class="stats3"><div class="stat"><div class="k">MAE</div><div class="v">${m.mae.toFixed(2)}</div></div><div class="stat"><div class="k">Bias</div><div class="v">${m.bias > 0 ? "+" : ""}${m.bias.toFixed(2)}</div></div><div class="stat"><div class="k">CRPS</div><div class="v">${m.crps != null ? m.crps.toFixed(2) : "—"}</div></div></div>
+      <div class="small muted" style="margin-top:6px">Rango P10–P90 contiene el real: <b>${pct(m.cov_p10_p90)}</b> (ideal 80%)</div>${covBar(m.cov_p10_p90)}
+      <div class="bar" style="margin-top:8px;justify-content:space-between"><span class="small muted">vs baseline (últimos 10)</span>${ciChip(m.vs_baseline?.mae_diff, m.vs_baseline?.ci95)}</div></div>`; };
+  const shadows = Object.entries(A.shadows || {}).map(([name, v]) => `<tr><td>${esc(name)}</td>${["PTS", "REB", "AST", "PRA"].map(k => { const x = v.markets?.[k]; return `<td>${x ? (x.status === "OK" ? ciChip(x.mae_diff, x.mae_ci95) : `<span class="chipx">INSUFFICIENT DATA</span>`) : "—"}</td>`; }).join("")}<td class="n small muted">${v.markets?.PTS?.n ?? 0}</td></tr>`).join("");
+  const ev = A.evolution_pts_mae || [];
+  const big = (A.largest_pts_misses || []).slice(0, 8);
+  const dg = A.diagnosis || {};
+  $("#app").innerHTML = `
+    <div class="section-title"><h2>Model Performance</h2><span class="small muted">Solo pronósticos congelados antes del inicio vs box score oficial</span></div>
+    <div class="stats3" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:12px">
+      <div class="stat"><div class="k">Partidos evaluados</div><div class="v">${A.games_evaluated}</div></div>
+      <div class="stat"><div class="k">Props evaluadas</div><div class="v">${A.props_evaluated.toLocaleString("es-MX")}</div></div>
+      <div class="stat"><div class="k">Pendientes de box oficial</div><div class="v">${A.games_pending_official_box}</div></div>
+      <div class="stat"><div class="k">Periodo</div><div class="v" style="font-size:15px">${esc((A.dates || []).join(" → "))}</div></div>
+      <div class="stat"><div class="k">Over/Under vs líneas reales</div><div class="v" style="font-size:15px">${ou.status === "OK" ? "n=" + ou.n_total : "INSUFFICIENT DATA"}</div></div></div>
+    <div class="mgrid2">${["PTS", "REB", "AST", "3PM", "PRA", "PR", "PA", "RA", "FGA", "FGM", "3PA"].map(card).join("")}
+      <div class="card"><h3>Minutos</h3><div class="stats3"><div class="stat"><div class="k">MAE</div><div class="v">${mins.mae?.toFixed(2) ?? "—"}</div></div><div class="stat"><div class="k">Bias</div><div class="v">${mins.bias != null ? (mins.bias > 0 ? "+" : "") + mins.bias.toFixed(2) : "—"}</div></div><div class="stat"><div class="k">n</div><div class="v">${mins.n ?? 0}</div></div></div>
+        <div class="small muted" style="margin-top:6px">P10–P90: <b>${pct(mins.cov_p10_p90)}</b> · ${mins.dnp_projected_15plus ?? 0} jugadores proyectados ≥15 min no jugaron</div>${mins.cov_p10_p90 != null ? covBar(mins.cov_p10_p90) : ""}</div></div>
+    <div class="two" style="margin-top:14px">
+      <div class="card"><h3>Calibración Over/Under (líneas reales)</h3>${ou.status === "OK" ? Object.entries(ou.markets).map(([k, v]) => `<div class="small">${k}: Brier ${v.brier_model?.toFixed(3)} · log loss ${v.logloss_model?.toFixed(3)} vs casa ${v.logloss_decision_novig?.toFixed(3)} · n ${v.n}</div>`).join("")
+        : `<div class="big2">INSUFFICIENT DATA</div><div class="small muted">${ou.n_total} props liquidadas con una línea real disponible antes del inicio. Se llena sola con cada partido que tenga cuotas de The Odds API.</div>`}</div>
+      <div class="card"><h3>Error de puntos por fecha</h3>${sparkLine(ev.map(x => x.mae))}<div class="probrow"><span class="small muted">${esc(ev[0]?.date || "")}</span><span class="small muted">${esc(ev[ev.length - 1]?.date || "")}</span></div></div></div>
+    <div class="card" style="margin-top:14px"><h3>Champion vs shadows</h3><div class="small muted">Diferencia de MAE (shadow − Champion) en las mismas props; IC 95% por partido. Ningún shadow se promueve automáticamente.</div>
+      <div class="table-wrap ptab"><table><thead><tr><th>Shadow</th><th>PTS</th><th>REB</th><th>AST</th><th>PRA</th><th class="n">n</th></tr></thead><tbody>${shadows}</tbody></table></div></div>
+    <div class="two" style="margin-top:14px">
+      <div class="card"><h3>¿De dónde viene el error?</h3>${Object.entries(dg).map(([k, v]) => `<div style="margin:6px 0"><div class="bar" style="justify-content:space-between"><b>${k}</b><span class="small muted">MAE ${v.mae.toFixed(2)} → ${v.mae_if_minutes_known.toFixed(2)} con minutos reales</span></div>
+        <div class="oubar"><span class="o" style="width:${(100 * v.share_of_error_from_minutes).toFixed(1)}%"></span><span class="u" style="width:${(100 * (1 - v.share_of_error_from_minutes)).toFixed(1)}%"></span></div>
+        <div class="probrow small"><span style="color:var(--over)">Minutos ${pct(v.share_of_error_from_minutes)}</span><span style="color:var(--under)">Eficiencia/volumen ${pct(1 - v.share_of_error_from_minutes)}</span></div></div>`).join("")}
+        ${dg.PTS ? `<div class="small muted">Titular mal proyectado en ${pct(dg.PTS.starter_mismatch.rate)} de las props.</div>` : ""}</div>
+      <div class="card"><h3>Mayores fallos (PTS)</h3>${big.map(b => `<div style="display:grid;grid-template-columns:36px 1fr auto;gap:10px;align-items:center;padding:5px 0;border-top:1px solid var(--line)">${photo(b.player_id || "", b.player, "sm")}<div><b>${esc(b.player)}</b><div class="small muted">${b.tags.map(esc).join(" · ")} · ${f0(b.min_proj)}→${f0(b.min_actual)} min</div></div><div class="num"><b>${b.actual}</b> <span class="muted">/ ${f1(b.projected)}</span></div></div>`).join("")}</div></div>
+    <details class="adv"><summary>Advanced Analysis · rangos, roles y PIT</summary>${["PTS", "REB", "AST", "PRA"].map(k => { const m = M[k]; if (!m?.n) return "";
+      return `<div class="card" style="margin-top:10px"><h3>${k}</h3><div class="small muted">Error por rango de proyección</div>${m.by_projection.map(r => `<div class="small">${r.range[0]}–${r.range[1]}: MAE ${r.mae.toFixed(2)} · bias ${r.bias.toFixed(2)} (n ${r.n})</div>`).join("")}
+        <div class="small muted" style="margin-top:6px">Por rol</div>${Object.entries(m.by_role).map(([r, v]) => `<div class="small">${esc(r)}: MAE ${v.mae.toFixed(2)} · bias ${v.bias.toFixed(2)} (n ${v.n})</div>`).join("")}
+        ${m.pit_hist ? `<div class="small muted" style="margin-top:6px">PIT (plano = calibrado)</div>${sparkBars(m.pit_hist, "PIT")}` : ""}</div>`; }).join("")}</details>`;
+}
+
+const VIEWS = { performance: viewPerformance, overview: viewOverview, props: viewProps, markets: viewMarkets, opps: viewOpps, players: viewPlayers, results: viewResults };
 function route() {
   const h = location.hash.replace("#", "") || "overview";
   closeDrawer();
@@ -1444,6 +1509,7 @@ function route() {
   try { S.live = await getJSON("data/live.json"); } catch (e) { S.live = null; }
   try { S.sys = await getJSON("data/status.json"); } catch (e) { S.sys = null; }
   try { S.photos = (await getJSON("data/media/photos.json")).players; } catch (e) { S.photos = {}; }
+  try { S.perf = await getJSON("data/performance.json"); } catch (e) { S.perf = null; }
   S.date = defaultDate();
   renderStatus();
   window.addEventListener("hashchange", route);
