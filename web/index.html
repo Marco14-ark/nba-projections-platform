@@ -347,8 +347,8 @@ function qualityTag(fr) {
   const miss = Object.entries(fr.missing_games || {}).map(([t, n]) => `${t}: ${n}`).join(", ");
   return `<span class="tag ${cls}" title="${esc(miss ? "Partidos jugados que el pronóstico no conocía — " + miss : "")}">${esc(lab)}</span>`;
 }
-const VAL = { CURRENT: ["final", "Actualizado y evaluable"], CONDITIONAL: ["cond", "Condicionado por lesiones"], STALE_STATS: ["out", "Estadísticas incompletas"], OUTDATED: ["out", "Desactualizado"] };
-const VAL_WHY = { OUTDATED_WINDOW: "ya corresponde una ventana más cercana al inicio", OUTDATED_AGE: "pronóstico con más de 24 h", INJURY_AFTER_SNAPSHOT: "cambio de lesiones posterior", CONDITIONAL: "depende de jugadores en duda", STALE_STATS: "faltan partidos recientes en las estadísticas" };
+const VAL = { ROSTER_UNCERTAIN: ["out", "Plantilla incierta"], CURRENT: ["final", "Actualizado y evaluable"], CONDITIONAL: ["cond", "Condicionado por lesiones"], STALE_STATS: ["out", "Estadísticas incompletas"], OUTDATED: ["out", "Desactualizado"] };
+const VAL_WHY = { ROSTER_UNCERTAIN: "un jugador relevante aparece en otro equipo o sin registro oficial", OUTDATED_WINDOW: "ya corresponde una ventana más cercana al inicio", OUTDATED_AGE: "pronóstico con más de 24 h", INJURY_AFTER_SNAPSHOT: "cambio de lesiones posterior", CONDITIONAL: "depende de jugadores en duda", STALE_STATS: "faltan partidos recientes en las estadísticas" };
 function valTag(v, hasOdds) {
   if (!v) return "";
   const [cls, lab] = VAL[v.status] || ["", v.status];
@@ -450,6 +450,11 @@ function dataBanner() {
   if (ds.state === "BROWSER_CAPTURE") return `<div class="note datebanner">Datos de una captura de respaldo (${esc((ds.detail || [])[0] || "")}).</div>`;
   return `<div class="note warn datebanner" style="border-left-color:var(--bad)"><b>DATA UNAVAILABLE</b> — no hay datos suficientes para pronósticos nuevos. Se conservan los últimos pronósticos válidos con su fecha.</div>`;
 }
+function updatesStrip() {
+  const m = S.meta || {}, ro = m.rosters || {};
+  return `<div class="small muted" style="margin:4px 0 10px">Plantillas oficiales: <b>${ro.official_roster_captured_at ? esc(tfmt(ro.official_roster_captured_at)) : "—"}</b> (${ro.teams_with_official_roster ?? 0} equipos, ${ro.official_roster_players ?? 0} jugadores${ro.movements_detected ? `, ${ro.movements_detected} cambios de equipo detectados` : ""})
+    · Estadísticas oficiales hasta <b>${esc(m.history_through || "—")}</b> · Lesiones <b>${m.latest_injury_report?.report_ts ? esc(tfmt(m.latest_injury_report.report_ts)) : "—"}</b>${ro.games_roster_uncertain ? ` · <span style="color:var(--bad)">${ro.games_roster_uncertain} partido(s) con plantilla incierta</span>` : ""}</div>`;
+}
 function gamesGrid(gs) { return `<div class="grid">${gs.map(gameCard).join("")}</div>`; }
 function viewOverview() {
   const t = localToday();
@@ -469,7 +474,7 @@ function viewOverview() {
   }
   $("#app").innerHTML = `
     <div class="section-title"><h2>Partidos</h2><span class="muted small">Horarios de Ciudad de México. Proyecciones del modelo congeladas antes del inicio; cada tarjeta dice cuándo se actualizó.</span></div>
-    ${dataBanner()}${dateChips()}${body}`;
+    ${dataBanner()}${updatesStrip()}${dateChips()}${body}`;
   bindDates(viewOverview);
   document.querySelectorAll("[data-game]").forEach(c => { c.onclick = () => location.hash = "game-" + c.dataset.game; c.onkeydown = e => { if (e.key === "Enter") c.click(); }; });
 }
@@ -573,6 +578,7 @@ function playerDrawer(p, g, labels, preset) {
 function openDrawer() { $("#drawer").classList.add("open"); $("#drawerBg").classList.add("open"); $("#dclose")?.focus(); }
 function closeDrawer() { $("#drawer").classList.remove("open"); $("#drawerBg").classList.remove("open"); }
 $("#drawerBg").onclick = closeDrawer;
+document.addEventListener("click", e => { const t = e.target.closest("[data-res]"); if (t) resultDrawer(t.dataset.res); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeDrawer(); });
 
 function pcard(p) {
@@ -718,7 +724,7 @@ const MKTALL = k => MKTG[k] || MKT[k] || MKT2[k] || k;
 const BLOCK_ES = { NOT_VALIDATED_VS_MARKET: "mercado sin validar contra líneas reales", STALE_ODDS: "cuota vieja", NOT_PREGAME: "partido ya empezó",
   LATE_STATUS_CHANGE: "cambio de estatus posterior al snapshot", ONE_SIDED_PRICE: "solo un lado con precio", CONDITIONAL_FORECAST: "pronóstico condicional",
   NO_CONSERVATIVE_EDGE: "sin ventaja conservadora", UNMATCHED: "jugador/partido sin identificar", NO_MODEL_DISTRIBUTION: "sin distribución del modelo",
-  INCONSISTENT_OFFER: "cuotas incoherentes en la misma oferta", STALE_FORECAST: "pronóstico con más de 24 h: no comparable con la línea actual", "FORECAST_NOT_CURRENT:OUTDATED_WINDOW": "ya corresponde una ventana más reciente", "FORECAST_NOT_CURRENT:OUTDATED_AGE": "pronóstico viejo", "FORECAST_NOT_CURRENT:INJURY_AFTER_SNAPSHOT": "cambio de lesiones posterior", "FORECAST_NOT_CURRENT:CONDITIONAL": "pronóstico condicionado por lesiones", "FORECAST_NOT_CURRENT:STALE_STATS": "estadísticas incompletas", "FORECAST_NOT_CURRENT:PLAYER_STATUS_CHANGED": "cambió el estatus del jugador", PLAYER_NOT_IN_GAME: "el jugador no pertenece a este partido" };
+  INCONSISTENT_OFFER: "cuotas incoherentes en la misma oferta", STALE_FORECAST: "pronóstico con más de 24 h: no comparable con la línea actual", "FORECAST_NOT_CURRENT:OUTDATED_WINDOW": "ya corresponde una ventana más reciente", "FORECAST_NOT_CURRENT:OUTDATED_AGE": "pronóstico viejo", "FORECAST_NOT_CURRENT:INJURY_AFTER_SNAPSHOT": "cambio de lesiones posterior", "FORECAST_NOT_CURRENT:CONDITIONAL": "pronóstico condicionado por lesiones", "FORECAST_NOT_CURRENT:STALE_STATS": "estadísticas incompletas", "FORECAST_NOT_CURRENT:ROSTER_UNCERTAIN": "plantilla incierta", "FORECAST_NOT_CURRENT:PLAYER_STATUS_CHANGED": "cambió el estatus del jugador", PLAYER_NOT_IN_GAME: "el jugador no pertenece a este partido" };
 const LINE_ES = { CURRENT: "actual", PREGAME_LAST: "última pregame", CLOSING_VERIFIED: "cierre verificado" };
 const CONF_ES = { ALTA: "alta", MEDIA: "media", BAJA: "baja" };
 const evp = x => x == null ? "—" : sgn(100 * x) + "%";
@@ -1230,9 +1236,24 @@ function gmVal(G) {
     <div class="table-wrap" style="border:0"><table><thead><tr><th>Modelo</th><th class="n">ML Brier</th><th class="n">ML LogLoss</th><th class="n">ML ECE</th><th class="n">Margen MAE</th><th class="n">Cob. 80% margen</th><th class="n">Total MAE</th><th class="n">Total CRPS</th><th class="n">Cob. 80% total</th><th class="n">Team total MAE L/V</th><th class="n">Sesgo favorito</th><th class="n">Sesgo total</th></tr></thead><tbody>${rows}</tbody></table></div>
     <div class="small muted">Decisión: el Champion no cambia. Ningún challenger mejora de forma consistente en ambas temporadas; un ajuste de "afilado" del moneyline probado walk-forward no mejoró (ΔBrier −0.0017, IC 95% [−0.0050, +0.0018]).</div></div>`;
 }
+async function resultDrawer(gid) {
+  let g; try { g = await getJSON(`data/results/${gid}.json`); } catch (e) { return; }
+  const f = g.forecast || {};
+  const box = side => { const t = g[side];
+    return `<h3 style="margin-top:12px">${esc(t.team)} · ${t.score} <span class="small muted">(${t.periods.join(" · ")})</span></h3><div class="table-wrap ptab"><table><thead><tr><th>Jugador</th><th class="n">MIN</th><th class="n">PTS</th><th class="n">REB</th><th class="n">AST</th><th class="n">3PM</th><th class="n">FG</th><th class="n">3PA</th><th class="n">PRA</th><th class="n">PR</th><th class="n">PA</th><th class="n">RA</th></tr></thead><tbody>
+    ${t.players.map(p => { const fc = k => p.forecast?.[k] ? `<span class="sub">proy ${f1(p.forecast[k].mean)}</span>` : "";
+      return p.played ? `<tr><td>${esc(p.player)}${p.starter ? ' <span class="tag">titular</span>' : ""}</td><td class="n">${f1(p.min)}${fc("MIN")}</td><td class="n">${p.pts}${fc("PTS")}</td><td class="n">${p.reb}${fc("REB")}</td><td class="n">${p.ast}${fc("AST")}</td><td class="n">${p.fg3m}${fc("3PM")}</td><td class="n">${p.fgm}/${p.fga}</td><td class="n">${p.fg3a}</td><td class="n">${p.pra}${fc("PRA")}</td><td class="n">${p.pr}</td><td class="n">${p.pa}</td><td class="n">${p.ra}</td></tr>`
+        : `<tr><td>${esc(p.player)}</td><td colspan="11" class="small muted">No jugó${p.dnp_reason ? " · " + esc(p.dnp_reason) : ""}${p.forecast?.MIN ? ` · el modelo esperaba ${f1(p.forecast.MIN.mean)} min` : ""}</td></tr>`; }).join("")}</tbody></table></div>`; };
+  $("#drawer").innerHTML = `<button class="close" id="dclose">Cerrar</button><h2 style="font-size:24px">${esc(g.away.team)} ${g.away.score} – ${g.home.score} ${esc(g.home.team)}</h2>
+    <div class="small muted">${esc(tfmt(g.tip_utc))} · ganó ${esc(g.winner)} · total ${g.total}</div>
+    <div class="kv" style="margin:10px 0"><div><div class="k">Margen local proyectado</div><div class="v">${sgn(f.margin_home)} → real ${sgn(g.margin_home)}</div></div><div><div class="k">Total proyectado</div><div class="v">${f1(f.total)} → real ${g.total}</div></div><div><div class="k">P(gana local)</div><div class="v">${pct(f.p_home_win)}</div></div></div>
+    <div class="small muted">Pronóstico original congelado: ${esc(f.window || "—")} · ${f.created_at ? esc(tfmt(f.created_at)) : "—"} (snapshot ${esc(f.snapshot_id || "—")}). Liquidado ${g.settlement?.settled_at ? esc(tfmt(g.settlement.settled_at)) : "—"} con ${esc(g.settlement?.source || "—")}.</div>
+    ${box("away")}${box("home")}`;
+  openDrawer(); $("#dclose").onclick = closeDrawer;
+}
 function viewResults() {
   const R = S.results, P = R.prospective, H = R.historical;
-  const gr = (P.game_results || []).map(g => `<tr><td>${esc(g.away)} @ ${esc(g.home)}<div class="small muted">${esc(g.date_et)}</div></td><td class="n">${g.final_away}–${g.final_home}</td>
+  const gr = (P.game_results || []).map(g => `<tr class="click" data-res="${esc(g.game_id)}" title="Ver estadísticas reales y pronóstico original"><td>${esc(g.away)} @ ${esc(g.home)}<div class="small muted">${esc(g.date_et)} · ver box score</div></td><td class="n">${g.final_away}–${g.final_home}</td>
     <td class="n">${sgn(g.pred_margin)} <span class="muted">(${f0(g.margin_p10)} a ${f0(g.margin_p90)})</span></td><td class="n">${sgn(g.final_home - g.final_away)}</td>
     <td class="n">${f1(g.pred_total)} <span class="muted">(${f0(g.total_p10)}–${f0(g.total_p90)})</span></td><td class="n">${g.final_home + g.final_away}</td>
     <td class="n">${pct(g.p_home_win)}</td><td>${(g.p_home_win >= .5) === g.home_won ? "<span style='color:var(--good)'>Acierto</span>" : "<span style='color:var(--bad)'>Fallo</span>"}</td></tr>`).join("");

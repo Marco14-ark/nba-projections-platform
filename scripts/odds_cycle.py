@@ -82,7 +82,9 @@ def policy(prov, store, pending, now):
     return False, f"WAIT(gap={gap:.0f}m,since={since:.0f}m)", est, b
 
 
-TOA_PROP_MARKETS = [m for m in os.environ.get("TOA_PROP_MARKETS", "player_points").split(",") if m]
+# priority order; each extra market costs 1 credit per game, so the cycle buys as many as today's share allows
+TOA_PROP_MARKETS = [m for m in os.environ.get("TOA_PROP_MARKETS", "player_points,player_points_rebounds_assists,player_rebounds,"
+                    "player_assists,player_threes,player_points_rebounds,player_points_assists,player_rebounds_assists").split(",") if m]
 PROP_WINDOW_MIN = 150     # props for a game are bought once, inside its last 150 min before tip (closest to the real line)
 
 
@@ -133,19 +135,23 @@ def main():
             continue
         try:
             go, why, est, b = policy(prov, store, pending, NOW)
-            prop_ids = []
+            prop_ids, prop_mk = [], []
             if name == "the_odds_api" and pending:
                 prop_ids, perr = toa_props(prov, store, pending, games, tidx, NOW)
                 spare = b["remaining_today"] - (est if go else 0)
-                prop_ids = prop_ids[:max(0, int(spare // max(1, len(TOA_PROP_MARKETS))))]
+                # games still to price today (this batch + the rest of today's slate) share the spare credits
+                todays = max(len(prop_ids), sum(1 for g in pending if g["game_date_et"] == min(x["game_date_et"] for x in pending)))
+                k = max(1, min(len(TOA_PROP_MARKETS), int(spare // max(1, todays)))) if spare >= 1 else 0
+                prop_mk = TOA_PROP_MARKETS[:k]
+                prop_ids = prop_ids[:max(0, int(spare // max(1, k)))] if k else []
                 if prop_ids:
-                    why += f"; props for {len(prop_ids)} game(s): {','.join(TOA_PROP_MARKETS)}"
+                    why += f"; props for {len(prop_ids)} game(s): {','.join(prop_mk)}"
                 elif perr:
                     why += f"; props: {perr}"
             st.update({"decision": why, "budget": {k: round(v, 1) if isinstance(v, float) else v for k, v in b.items() if v is not None}})
             if go or prop_ids:
                 tips = [datetime.fromisoformat(g["tip_utc"].replace("Z", "+00:00")) for g in pending]
-                kw = {"prop_event_ids": prop_ids, "prop_markets": TOA_PROP_MARKETS, "game_lines": go} if name == "the_odds_api" else {}
+                kw = {"prop_event_ids": prop_ids, "prop_markets": prop_mk, "game_lines": go} if name == "the_odds_api" else {}
                 res = prov.fetch((min(tips) - timedelta(minutes=5)).isoformat(), (max(tips) + timedelta(minutes=5)).isoformat(), **kw)
                 events, ev_game = [], {}
                 for eid, h, a, start in res.events:

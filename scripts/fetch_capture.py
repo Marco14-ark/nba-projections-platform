@@ -111,7 +111,16 @@ for tid in ([] if degraded else sorted({x for g in games for x in (g["h"], g["a"
             rosters.append({k: o[k] for k in ("TeamID", "PLAYER_ID", "PLAYER", "POSITION")})
 if degraded and not pdf:
     degraded.append("no official injury report reachable")
+# official rosters: keep the newest capture that had them (stats.nba.com often refuses the runner), with ITS date
+rosters_at = now.isoformat() if rosters else None
+if not rosters and D:
+    for f_ in sorted(glob.glob(os.path.join(D, "live", "bundle_*.json")), reverse=True):
+        b_ = json.load(open(f_))
+        if b_.get("rosters"):
+            rosters, rosters_at = b_["rosters"], b_.get("rosters_captured_at") or b_["captured_at"]
+            break
 out = {"captured_at": now.isoformat(), "source": "CLOUD_DEGRADED" if degraded else "CLOUD", "degraded": degraded,
+       "rosters_captured_at": rosters_at,
        "schedule_captured_at": sched_at if degraded else now.isoformat(), "rosters": rosters, "injury_pdf_url": url, "injury_pdf_b64": pdf, "schedule": games,
        "pregame_box": pre, "finals": finals, "missing_finals": missing, "live": live}
 json.dump(out, open(out_path, "w"))

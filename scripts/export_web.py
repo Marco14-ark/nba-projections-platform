@@ -19,12 +19,14 @@ from nba_platform.odds import evaluate as odds_eval
 from nba_platform.injuries import impact as inj_impact
 from nba_platform.odds.store import OddsStore
 from nba_platform.odds import rank as odds_rank
+from nba_platform.roster.validate import RosterBook, check_game as roster_check
 
 D = os.environ.get("NBA_DATA_DIR", "/home/claude/data")
 OUT = sys.argv[1]
 DAYS = int(sys.argv[sys.argv.index("--days") + 1]) if "--days" in sys.argv else 3
 NOW = datetime.now(timezone.utc)
 TEAM = {t[0]: {"id": t[0], "tri": t[1], "city": t[2], "name": t[3]} for t in TEAMS}
+TEAM_ID_BY_TRI = {t[1]: t[0] for t in TEAMS}
 CAL = json.load(open(os.path.join(ROOT, "models/calibration_beta_mkt.json")))
 REG = json.load(open(os.path.join(ROOT, "models/registry.json")))
 PR = json.load(open(os.path.join(ROOT, "models/play_rates_hist.json")))
@@ -77,6 +79,24 @@ logs = pd.read_pickle(os.path.join(D, "real_logs_v3.pkl"))
 season = logs[logs.game_date_et >= "2026-10-01"]
 last_team = season.sort_values("game_date_et").groupby("player_id").team_id.last().to_dict()
 integrity = {"team_mismatch": [], "post_tip_snapshot": 0, "coherence_max_gap": 0.0}
+# ------------------------------------------------------------------ official roster evidence (by NBA personId)
+BOOK = RosterBook()
+ROSTER_AT, ROSTER_N = None, 0
+for f_ in sorted(glob.glob(os.path.join(D, "live", "bundle_*.json")), reverse=True):
+    b_ = json.load(open(f_))
+    if b_.get("rosters"):
+        ROSTER_AT = b_.get("rosters_captured_at") or b_["captured_at"]
+        for rr in b_["rosters"]:
+            BOOK.add(f"P{rr['PLAYER_ID']}", rr["TeamID"], ROSTER_AT, "ROSTER")
+        ROSTER_N = len(b_["rosters"])
+        break
+for r_ in c.execute("""SELECT player_id, team_id, COALESCE(report_ts, observed_at) t FROM injury_status
+                       WHERE origin='OFFICIAL' AND team_id IS NOT NULL"""):
+    BOOK.add(r_["player_id"], r_["team_id"], r_["t"], "INJURY")
+_tip = {g_["game_id"]: g_["tip_utc"] for g_ in c.execute("SELECT game_id, tip_utc FROM games")}
+for r_ in season[season.played == 1].sort_values("game_date_et").groupby("player_id").tail(1).itertuples():
+    BOOK.add(r_.player_id, r_.team_id, _tip.get(r_.game_id) or f"{r_.game_date_et}T23:00:00+00:00", "BOX")
+MOVES = {pid: mv for pid in list(BOOK.evidence) if (mv := BOOK.movement(pid))}
 # ------------------------------------------------------------------ sportsbook odds (real captures only)
 ODDS_DB = os.path.join(D, "odds", "odds.db")
 ODDS_STATUS = json.load(open(os.path.join(D, "odds", "odds_status.json"))) if os.path.exists(os.path.join(D, "odds", "odds_status.json")) else None
@@ -145,12 +165,18 @@ def validity(forecast, players, injuries, tip, now, started):
                     and (pl["minutes"].get("mean") or 0) >= 12 and (pl["p_dnp"] or 0) < 0.5:
                 reasons.append(f"INJURY_AFTER_SNAPSHOT:{pl['player']}:{i['status']}")
                 player_invalid[i["player_id"]] = i["status"]
+    rs = forecast.get("roster_check") or {}
+    if rs.get("status") == "ROSTER_UNCERTAIN":
+        reasons.append("ROSTER_UNCERTAIN:" + ",".join(sorted({x.get("player") or x["player_id"] for x in rs["conflicts"] + rs["unverified"]}))[:200])
+        for x in rs["conflicts"] + rs["unverified"]:
+            player_invalid[x["player_id"]] = "ROSTER_UNCERTAIN"
     pubs = forecast.get("publication") or {}
     if "CONDITIONAL" in (pubs.get("GAME"), pubs.get("PROPS")):
         reasons.append("CONDITIONAL")
     if (forecast.get("freshness") or {}).get("quality") == "STALE_STATS":
         reasons.append("STALE_STATS")
-    status = ("OUTDATED" if any(r.startswith(("OUTDATED", "INJURY_AFTER")) for r in reasons) else
+    status = ("ROSTER_UNCERTAIN" if any(r.startswith("ROSTER_UNCERTAIN") for r in reasons) else
+              "OUTDATED" if any(r.startswith(("OUTDATED", "INJURY_AFTER")) for r in reasons) else
               "CONDITIONAL" if "CONDITIONAL" in reasons else "STALE_STATS" if "STALE_STATS" in reasons else "CURRENT")
     return {"status": status, "reasons": reasons, "evaluable": status == "CURRENT", "player_invalid": player_invalid,
             "checked_at": now.isoformat(timespec="seconds")}
@@ -356,6 +382,9 @@ for g in games:
     # rotation relevance for the Player Props tab (main list vs secondary list)
     for pl in players.values():
         pl["rotation"] = "MAIN" if (pl["minutes"].get("mean") or 0) >= MAIN_MIN_MINUTES and (pl["p_dnp"] or 0) < 0.5 else "SECONDARY"
+    proj_ = [{"player_id": pl["player_id"], "player": pl["player"], "team_id": TEAM_ID_BY_TRI[pl["team"]],
+              "minutes": pl["minutes"].get("mean")} for pl in players.values() if pl["scenario"] == plabels[0]]
+    forecast["roster_check"] = roster_check(BOOK, proj_, g["home_team_id"], g["away_team_id"])
     odds_rows = []
     tip_dt = _dt(g["tip_utc"])
     started = NOW >= tip_dt or status != "SCHEDULED"
@@ -428,6 +457,7 @@ for g in games:
     lite["revalidated"] = forecast.get("revalidated")
     lite["freshness"] = forecast["freshness"]
     lite["validity"] = forecast["validity"]
+    lite["roster_check"] = forecast["roster_check"]
     lite["important_absences"] = {s_: [{k: o[k] for k in ("player_id", "player", "status", "category", "long_absence")}
                                        for o in v if o["show_main"]] for s_, v in important.items()}
     lite["markets"] = game_markets[0]["markets"] if len(game_markets) == 1 else None
@@ -489,6 +519,57 @@ def settled(cn, cat):
             "settle_methods": S.groupby("settle_method").size().to_dict()}
 
 results = {"prospective": settled(c, "PROSPECTIVE"), "shadow": {}}
+# ------------------------------------------------------------------ per-game results history (official boxes only)
+os.makedirs(os.path.join(OUT, "results"), exist_ok=True)
+_arch = os.path.join(D, "s2627", "nba_2026_27_pbp_box.jsonl.gz")
+_settled = {r[0] for r in c.execute("SELECT DISTINCT game_id FROM settlements WHERE category='PROSPECTIVE'")}
+hist_index = []
+if os.path.exists(_arch):
+    import gzip as _gz
+    from nba_platform.core.timeutil import iso_duration_minutes as _mins
+    for line in _gz.open(_arch, "rt"):
+        if not line.strip():
+            continue
+        b = json.loads(line)["box"]
+        gid = b["gameId"]
+        if gid not in _settled or int(b.get("gameStatus", 0)) != 3:
+            continue
+        sets = {(x["player_id"], x["market"]): x for x in map(dict, c.execute(
+            "SELECT player_id, market, pred_mean, p10, p90, actual, settled_at, snapshot_id FROM settlements WHERE game_id=? AND category='PROSPECTIVE'", (gid,)))}
+        snap_id = next(iter(sets.values()))["snapshot_id"] if sets else None
+        snap_row = c.execute("SELECT created_at, refresh_window FROM forecast_snapshots WHERE snapshot_id=?", (snap_id,)).fetchone() if snap_id else None
+        teams_ = {}
+        for side in ("homeTeam", "awayTeam"):
+            t = b[side]
+            pls = []
+            for pp in t["players"]:
+                st = pp.get("statistics") or {}
+                pid = f"P{pp['personId']}"
+                played = str(pp.get("played", "0")) == "1"
+                g_ = lambda k: st.get(k, 0) or 0
+                row = {"player_id": pid, "player": f"{pp.get('firstName', '')} {pp.get('familyName', '')}".strip(), "starter": str(pp.get("starter", "0")) == "1",
+                       "played": played, "dnp_reason": None if played else (pp.get("notPlayingReason") or pp.get("status")),
+                       "min": r(_mins(st.get("minutes")), 1), "pts": g_("points"), "reb": g_("reboundsTotal"), "ast": g_("assists"),
+                       "fg3m": g_("threePointersMade"), "fgm": g_("fieldGoalsMade"), "fga": g_("fieldGoalsAttempted"), "fg3a": g_("threePointersAttempted")}
+                row.update({"pra": row["pts"] + row["reb"] + row["ast"], "pr": row["pts"] + row["reb"], "pa": row["pts"] + row["ast"], "ra": row["reb"] + row["ast"]})
+                row["forecast"] = {mk: {"mean": r(sets[(pid, mk)]["pred_mean"]), "p10": r(sets[(pid, mk)]["p10"], 1), "p90": r(sets[(pid, mk)]["p90"], 1)}
+                                   for mk in ("MIN", "PTS", "REB", "AST", "3PM", "PRA") if (pid, mk) in sets}
+                pls.append(row)
+            teams_["home" if side == "homeTeam" else "away"] = {"team": TEAM.get(t["teamId"], {}).get("tri"), "score": int(t["score"]),
+                                                               "periods": [int(x.get("score", 0)) for x in t.get("periods") or []], "players": pls}
+        hs, as_ = teams_["home"]["score"], teams_["away"]["score"]
+        gm = {k: sets.get(("", k)) for k in ("MARGIN", "TOTAL", "HOME_WIN")}
+        rec = {"game_id": gid, "tip_utc": b.get("gameTimeUTC"), "home": teams_["home"], "away": teams_["away"],
+               "winner": teams_["home"]["team"] if hs > as_ else teams_["away"]["team"], "margin_home": hs - as_, "total": hs + as_,
+               "forecast": {"snapshot_id": snap_id, "created_at": snap_row[0] if snap_row else None, "window": snap_row[1] if snap_row else None,
+                            "margin_home": r((gm["MARGIN"] or {}).get("pred_mean")), "total": r((gm["TOTAL"] or {}).get("pred_mean")),
+                            "p_home_win": r((gm["HOME_WIN"] or {}).get("pred_mean"), 3)},
+               "settlement": {"source": "NBA official box score (cdn.nba.com archive)", "settled_at": next(iter(sets.values()))["settled_at"] if sets else None}}
+        json.dump(rec, open(os.path.join(OUT, "results", f"{gid}.json"), "w"), separators=(",", ":"))
+        hist_index.append({k: rec[k] for k in ("game_id", "tip_utc", "winner", "margin_home", "total")} |
+                          {"home": rec["home"]["team"], "away": rec["away"]["team"], "home_score": hs, "away_score": as_})
+hist_index.sort(key=lambda x: x["tip_utc"] or "", reverse=True)
+json.dump({"generated_at": NOW.isoformat(timespec="seconds"), "games": hist_index}, open(os.path.join(OUT, "results", "index.json"), "w"), separators=(",", ":"))
 for f in sorted(os.listdir(os.path.join(D, "live"))):
     if f.startswith("shadow_") and f.endswith(".db"):
         results["shadow"][f[7:-3]] = settled(db(os.path.join(D, "live", f)), "SHADOW")
@@ -554,6 +635,14 @@ meta = {"generated_at": NOW.isoformat(timespec="seconds"), "champion": champ["na
         "data_source": (json.load(open(os.path.join(D, "live", "data_source.json")))
                         if os.path.exists(os.path.join(D, "live", "data_source.json")) else None),
         "history_through": c.execute("SELECT MAX(game_date_et) FROM games WHERE status=3").fetchone()[0],
+        "rosters": {"official_roster_captured_at": ROSTER_AT, "official_roster_players": ROSTER_N,
+                    "teams_with_official_roster": len({e.team_id for v in BOOK.evidence.values() for e in v if e.source == "ROSTER"}),
+                    "players_with_official_evidence": len(BOOK.evidence),
+                    "movements_detected": len(MOVES),
+                    "movements": [{"player_id": k, "player": pname(k), "from": TEAM.get(v["from_team"], {}).get("tri"),
+                                   "to": TEAM.get(v["to_team"], {}).get("tri"), "evidence": v["evidence"], "since": v["since"]}
+                                  for k, v in sorted(MOVES.items(), key=lambda kv: kv[1]["since"], reverse=True)[:40]],
+                    "games_roster_uncertain": sum(1 for g_ in slate if ((g_.get("forecast") or {}).get("validity") or {}).get("status") == "ROSTER_UNCERTAIN")},
         "odds_audit": (json.load(open(os.path.join(D, "odds", "odds_audit.json")))
                        if os.path.exists(os.path.join(D, "odds", "odds_audit.json")) else None)}
 json.dump(meta, open(os.path.join(OUT, "meta.json"), "w"), indent=1)
