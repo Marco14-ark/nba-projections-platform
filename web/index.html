@@ -783,7 +783,8 @@ const CONF_ES = { ALTA: "alta", MEDIA: "media", BAJA: "baja" };
 const evp = x => x == null ? "—" : sgn(100 * x) + "%";
 const ci = o => o.p_ci_low == null ? "" : `<span class="sub">IC ${(100 * o.p_ci_low).toFixed(0)}–${(100 * o.p_ci_high).toFixed(0)}%</span>`;
 const BOOK_ES = b => ({ draftkings: "DraftKings", fanduel: "FanDuel", betmgm: "BetMGM", caesars: "Caesars", williamhill: "Caesars (William Hill)", espnbet: "ESPN BET",
-  bovada: "Bovada", unibet: "Unibet", pointsbet: "PointsBet", bet365: "bet365", fanatics: "Fanatics", betrivers: "BetRivers" }[b] || b);
+  bovada: "Bovada", unibet: "Unibet", pointsbet: "PointsBet", bet365: "bet365", fanatics: "Fanatics", betrivers: "BetRivers",
+  betonlineag: "BetOnline", lowvig: "LowVig", mybookieag: "MyBookie", betus: "BetUS", ballybet: "Bally Bet", hardrockbet: "Hard Rock Bet", espnbet: "ESPN BET", fliff: "Fliff" }[b] || b);
 // side probabilities from the stored game distributions — same rules as nba_platform/odds/value.py
 function gameSide(gd, market, side, line) {
   if (market === "ML") { const p = lineProbs(gd.MARGIN, 0); return { win: (side === "home" ? p.over : p.under) + p.push / 2, push: 0 }; }
