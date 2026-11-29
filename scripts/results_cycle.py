@@ -40,6 +40,7 @@ MIN_VERIFIED, MIN_EXACT_SHARE = 10, 0.95
 # parsed data, attempts and verification belong to one parser version: a parser fix re-verifies from scratch
 TAG = {"highlightly": f"highlightly@v{Highlightly.PARSER_VERSION}", "dunkapi": f"dunkapi@v{DunkAPI.PARSER_VERSION}"}
 COMPARE = ("pts", "reb", "ast", "fg3m", "fgm", "fga", "fg3a")
+COMPARE_RULE = "v2"         # v2: < 1 official minute with every stat 0 equals a whole-minute provider's 0
 SCHEMA = """CREATE TABLE IF NOT EXISTS alt_results (provider TEXT, event_id TEXT, game_id TEXT, fetched_at TEXT, payload TEXT,
               PRIMARY KEY (provider, event_id, fetched_at));
             CREATE TABLE IF NOT EXISTS alt_attempts (provider TEXT, game_id TEXT, at TEXT, outcome TEXT, PRIMARY KEY (provider, game_id, at));
@@ -103,7 +104,10 @@ def map_rows(p, roster, directory, team_ids):
             continue
         if played and any(pl[x] is None for x in ("pts", "reb", "ast", "fg3m")):
             problems.append(f"missing stats for {pl['name']}")
-        rows.append({"player_id": pid, "team_id": team_ids[pl["side"]], "side": pl["side"], "played": int(played),
+        # 0 whole minutes and every stat 0 without an explicit DNP flag: may have played seconds -> AMBIGUOUS (props stay pending)
+        ambiguous = (not played and pl.get("dnp") is None and (pl["minutes"] is not None and pl["minutes"] == 0)
+                     and all((pl[x] or 0) == 0 for x in ("pts", "reb", "ast", "fg3m", "fga", "fgm", "fg3a")))
+        rows.append({"player_id": pid, "team_id": team_ids[pl["side"]], "side": pl["side"], "played": int(played), "ambiguous": ambiguous,
                      "available": int(played), "starter": pl.get("starter"), "minutes": pl["minutes"] or 0.0,
                      **{x: pl[x] or 0 for x in ("pts", "reb", "ast", "fg3m", "fgm", "fga", "fg3a")}})
     if len({r["player_id"] for r in rows}) != len(rows):
@@ -121,6 +125,9 @@ def compare(off_rows, alt_rows, off_score, alt_score):
             continue
         r = a.get(o["player_id"])
         if r is None or not r["played"]:
+            # whole-minute providers show < 1 official minute as 0: identical when every stat is 0 in both sources
+            if float(o["minutes"]) < 1.0 and all(float(o[k]) == 0 for k in COMPARE) and (r is None or all(float(r[k]) == 0 for k in COMPARE)):
+                continue
             bad.append(f"{o['player_id']} missing")
             continue
         for k in COMPARE:
@@ -189,7 +196,8 @@ def to_nba_box(gid, g, rows, home_pts, away_pts, names, provider):
                 continue
             fn, ln = names.get(r["player_id"], ("", ""))
             pls.append({"personId": int(r["player_id"][1:]), "firstName": fn, "familyName": ln,
-                        "played": "1" if r["played"] else "0", "starter": ("1" if r["starter"] else "0") if r["starter"] is not None else None,
+                        "played": "1" if r["played"] else ("?" if r.get("ambiguous") else "0"),
+                        "starter": ("1" if r["starter"] else "0") if r["starter"] is not None else None,
                         "statistics": {"minutes": iso(r["minutes"]), "points": r["pts"], "reboundsTotal": r["reb"], "assists": r["ast"],
                                        "threePointersMade": r["fg3m"], "fieldGoalsMade": r["fgm"], "fieldGoalsAttempted": r["fga"],
                                        "threePointersAttempted": r["fg3a"]}})
@@ -231,8 +239,11 @@ def main():
             break
     gmap = {g["game_id"]: g for g in games}
     rdb = sqlite3.connect(os.path.join(D, "odds", "alt_results.db")); rdb.executescript(SCHEMA)
-    if "gate_pass" not in {r[1] for r in rdb.execute("PRAGMA table_info(alt_validation)")}:
+    _vc = {r[1] for r in rdb.execute("PRAGMA table_info(alt_validation)")}
+    if "gate_pass" not in _vc:
         rdb.execute("ALTER TABLE alt_validation ADD COLUMN gate_pass INTEGER")
+    if "rule" not in _vc:
+        rdb.execute("ALTER TABLE alt_validation ADD COLUMN rule TEXT")
     off = official_rows(os.path.join(D, "s2627", "nba_2026_27_pbp_box.jsonl.gz"))
     accepted = {r[0] for r in rdb.execute("SELECT game_id FROM alt_boxes")}
     pending = [g for g in games if g["game_id"] not in off and g["game_id"] not in accepted]
@@ -320,9 +331,9 @@ def main():
                        "fetched": fetched, "errors": errors[:5]})
         # verification against official boxes
         for gid, p in latest(prov).items():
-            prev_v = rdb.execute("SELECT exact, gate_pass FROM alt_validation WHERE provider=? AND game_id=?", (ptag, gid)).fetchone()
-            # retry: unidentified players (identities may improve) or rows validated before the gate was recorded
-            if gid in off and (prev_v is None or prev_v[0] < 0 or prev_v[1] is None):
+            prev_v = rdb.execute("SELECT exact, gate_pass, rule FROM alt_validation WHERE provider=? AND game_id=?", (ptag, gid)).fetchone()
+            # re-validate: unidentified players (identities may improve) or a row checked under an older comparison rule
+            if gid in off and (prev_v is None or prev_v[0] < 0 or prev_v[1] is None or prev_v[2] != COMPARE_RULE):
                 g = gmap.get(gid)
                 if not g:
                     continue
@@ -330,8 +341,8 @@ def main():
                 exact = -1 if rows is None else int(not (probs := compare(off[gid][0], rows, off[gid][1], (p["home_pts"], p["away_pts"]))))
                 # would the per-game acceptance gate (used for pending games) have let this box through?
                 gate = int(rows is not None and gate_ok(p, rows, {"home": off[gid][1][0], "away": off[gid][1][1]})[0])
-                rdb.execute("INSERT OR REPLACE INTO alt_validation (provider, game_id, exact, problems, checked_at, gate_pass) VALUES (?,?,?,?,?,?)",
-                            (ptag, gid, exact, json.dumps(probs[:20]), NOW.isoformat(), gate))
+                rdb.execute("INSERT OR REPLACE INTO alt_validation (provider, game_id, exact, problems, checked_at, gate_pass, rule) VALUES (?,?,?,?,?,?,?)",
+                            (ptag, gid, exact, json.dumps(probs[:20]), NOW.isoformat(), gate, COMPARE_RULE))
         rdb.commit()
         ps["validation"] = {**status_of(rdb, ptag), "parser": ptag}
         # what disagreed, without the numbers (field names and identities only)

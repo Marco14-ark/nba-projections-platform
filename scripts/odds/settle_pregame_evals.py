@@ -81,6 +81,12 @@ def settle(D=D):
         hs, as_ = sc["home"], sc["away"]
         if rs[0]["kind"] == "PLAYER":
             p = next((p for t in ("homeTeam", "awayTeam") for p in b[t]["players"] if f"P{p['personId']}" == pid), None)
+            if p is not None and str(p.get("played")) == "?":
+                pending += 1                     # may have played seconds: neither void nor settled on a doubtful record
+                continue
+            if b.get("_source", "NBA_OFFICIAL") != "NBA_OFFICIAL" and p is None:
+                pending += 1                     # absent from an alternate box: not proof of a DNP
+                continue
             if p is None or str(p.get("played", "0")) != "1":
                 actual, oc = None, "void"
             else:

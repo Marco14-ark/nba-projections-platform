@@ -252,3 +252,19 @@ def test_name_order_variants_are_matched():
     directory = {"yang|hansen": ["P1642905"], "niederhauser|yanickonan": ["P1642949"]}
     rows, probs = rc.map_rows(p, {}, directory, {"home": 1, "away": 2})
     assert probs == [] and [r["player_id"] for r in rows] == ["P1642905", "P1642949"]
+
+
+
+def test_subminute_rounding_is_not_an_error_but_never_settles_props():
+    spec = importlib.util.spec_from_file_location("rc5", os.path.join(ROOT, "scripts", "results_cycle.py"))
+    rc = importlib.util.module_from_spec(spec); spec.loader.exec_module(rc)
+    z = {k: 0 for k in rc.COMPARE}
+    off = [{"player_id": "P1", "played": 1, "minutes": 0.4, **z}]
+    alt = [{"player_id": "P1", "played": 0, "minutes": 0, **z}]
+    assert rc.compare(off, alt, (1, 1), (1, 1)) == []
+    off[0]["reb"] = 1                                          # a real stat the provider lacks is still an error
+    assert rc.compare(off, alt, (1, 1), (1, 1))
+    p = {"players": [{"ext_id": "1", "name": "LeBron James", "side": "home", "minutes": 0, "dnp": None, **{k: 0 for k in ("pts", "reb", "ast", "fg3m", "fga", "fgm", "fg3a")}}]}
+    rows, _ = rc.map_rows(p, {}, {"james|lebron": ["P1"]}, {"home": 1, "away": 2})
+    box = rc.to_nba_box("G", {"tip_utc": "t", "home_team_id": 1, "away_team_id": 2}, rows, 0, 0, {}, "highlightly")
+    assert box["homeTeam"]["players"][0]["played"] == "?"     # ambiguous: props on him stay pending
