@@ -26,17 +26,76 @@ def test_states():
     assert "A_INJURY_NOT_INCORPORATED" in gi and R.state_of(gi) == "BLOCKED"
     # recent trade / roster conflict for this player only
     assert R.prop_codes(g, PLAYER, "PTS", "ROSTER_UNCERTAIN", None) == ["B_ROSTER_CONFLICT"]
-    # conditional scenario / doubtful player / incomplete stats -> CAUTION
+    # conditional scenario / official doubtful designation / incomplete stats -> CAUTION
     assert R.state_of(R.game_codes({"reasons": ["CONDITIONAL"]}, {}, "OK", True)) == "CAUTION"
-    assert R.state_of(R.prop_codes(g, {**PLAYER, "p_dnp": 0.3}, "PTS", None, None)) == "CAUTION"
+    assert R.state_of(R.prop_codes(g, PLAYER, "PTS", None, None, own_status="QUESTIONABLE")) == "CAUTION"
+    assert R.state_of(R.game_codes({"reasons": []}, {"missing_games": {"ORL": 1}}, [], True)) == "CAUTION"
     # incomplete snapshot (no distribution) -> CAUTION; inconsistent combo -> BLOCKED; no snapshot -> BLOCKED
     assert "C_NO_DISTRIBUTION" in R.prop_codes(g, PLAYER, "3PM", None, None)
     bad = {**PLAYER, "markets": {**PLAYER["markets"], "PRA": {"mean": 40}}}
     assert R.state_of(R.prop_codes(g, bad, "PRA", None, None)) == "BLOCKED"
     assert R.state_of(R.game_codes(None, None, None, False)) == "BLOCKED"
-    # stale quote / mixed capture times -> CAUTION; rejected quote -> BLOCKED
-    assert R.state_of(R.prop_codes(g, PLAYER, "PTS", None, {"codes": ["D_STALE_QUOTE", "D_MIXED_CAPTURE"]})) == "CAUTION"
-    assert R.state_of(R.prop_codes(g, PLAYER, "PTS", None, {"codes": ["D_QUOTE_REJECTED"]})) == "BLOCKED"
+
+
+def test_market_axis_is_separate_from_data():
+    g = R.game_codes({"reasons": []}, {}, [], True)
+    stale = R.prop_codes(g, PLAYER, "PTS", None, {"codes": ["D_STALE_QUOTE", "D_MIXED_CAPTURE"]})
+    assert R.state_of(stale) == "VALID"                       # an old quote never makes the projection's data invalid ...
+    assert R.market_state({"codes": ["D_STALE_QUOTE"]}) == "STALE"   # ... it makes the MARKET not current
+    assert R.market_state({"codes": []}) == "VALID" and R.market_state(None) == "NO_MARKET_DATA"
+    assert R.market_state({"codes": ["D_QUOTE_REJECTED"]}) == "NO_MARKET_DATA"
+
+
+def test_uncertainty_is_kept_but_not_a_defect():
+    p = {**PLAYER, "p_dnp": 0.4, "rotation": "SECONDARY"}
+    g = R.game_codes({"reasons": []}, {}, [], True)
+    assert R.state_of(R.prop_codes(g, p, "PTS", None, None)) == "VALID"
+    u = R.prop_uncertainty(p, None, False, [])
+    assert {"U_LINEUP_EXPECTED", "U_LOW_MINUTES", "U_ROTATION_RISK"} <= set(u)
+    # an official doubtful designation is NOT rotation uncertainty: it is a CAUTION data code
+    assert "U_ROTATION_RISK" not in R.prop_uncertainty(p, "DOUBTFUL", True, [])
+    assert "B_DOUBTFUL_PARTICIPATION" in R.prop_codes(g, p, "PTS", None, None, own_status="DOUBTFUL")
+
+
+def test_snapshot_flags_judged_with_current_knowledge():
+    from datetime import datetime, timezone
+    tip = datetime(2026, 12, 1, 0, 0, tzinfo=timezone.utc)              # Nov 30, 7 p.m. ET
+    due = {1: R.injury_report_due(tip, False), 2: R.injury_report_due(tip, True)}
+    assert due[1].isoformat().startswith("2026-11-29T20:00") and due[2].isoformat().startswith("2026-11-30T13:30")
+    flags = ["NO_OFFICIAL_INJURY_REPORT:1", "INJURY_REPORT_NOT_SUBMITTED:2", "UNCERTAIN_NOT_ENUMERATED:P9"]
+    early = datetime(2026, 11, 29, 10, 0, tzinfo=timezone.utc)
+    out = R.classify_flags(flags, {1: None, 2: {"submitted": 0}}, due, early, {"P9": 2})
+    assert out["game"] == [] and "U_INJURY_REPORT_NOT_DUE" in out["uncertainty"] and out["team"] == {2: ["C_SCENARIO_APPROX"]}
+    late = datetime(2026, 11, 30, 20, 0, tzinfo=timezone.utc)
+    out = R.classify_flags(flags, {1: {"submitted": 1}, 2: {"submitted": 0}}, due, late, {})
+    assert out["game"].count("C_INJURY_REPORT_MISSING") == 1          # team 1 submitted later -> resolved; team 2 still missing
+    assert "C_SCENARIO_APPROX" in out["game"]                          # unknown team -> whole game
+    assert R.classify_flags(["CONFIRMED_STARTER_NOW_OUT:P1"], {}, {}, late, {})["game"] == ["C_PARTIAL_DATA"]
+    # specific stale inputs replace the old blanket "degraded mode" code
+    now = datetime(2026, 12, 5, tzinfo=timezone.utc)
+    g = R.game_codes({"reasons": []}, {"schedule_captured_at": "2026-11-28T20:49:13Z"}, [], True, now, "2026-11-20T00:00:00Z")
+    assert {"A_SCHEDULE_STALE", "A_ROSTER_STALE"} <= set(g)
+
+
+def test_model_evidence_rule():
+    from nba_platform.reliability import model_evidence as ME
+    from nba_platform.odds.pricing import no_vig_pair
+    import numpy as np
+    rng = np.random.default_rng(1)
+    rows = []
+    for gi in range(40):
+        for j in range(10):
+            p = float(rng.uniform(.3, .7)); y = rng.random() < p
+            rows.append({"game_id": f"G{gi}", "player_id": f"P{j}", "team_side": "", "market": "PTS", "side": "over",
+                         "decision_captured_at": "t", "outcome": "win" if y else "loss", "price": -110, "price_other": -110,
+                         "p_model": p, "p_push": 0.0})
+    small = ME.by_market(rows[:50], no_vig_pair)["PTS"]
+    assert small["status"] == "INSUFFICIENT_DATA"
+    full = ME.by_market(rows, no_vig_pair)["PTS"]
+    assert full["n"] == 400 and full["status"] in ("VALIDATED", "NOT_VALIDATED") and "ece_ci95" in full
+    # duplicates of the same prop from another book are not extra evidence
+    dup = rows + [{**r, "decision_captured_at": "u"} for r in rows]
+    assert ME.by_market(dup, no_vig_pair)["PTS"]["n"] == 400
 
 
 def _evals(d, rows):

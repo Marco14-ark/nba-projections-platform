@@ -125,10 +125,13 @@ def freshness(g, snap, injury_captured, odds_last):
     st_utc = (q or {}).get("stats_through_utc") or c.execute(
         "SELECT MAX(tip_utc) FROM games WHERE status=3 AND tip_utc < ?", (made,)).fetchone()[0]
     missing = {}
+    # games either team has played (tipped before now, or before this game's tip) that the model's stats do not
+    # contain: measured up to NOW, not up to the snapshot, so a re-checked old snapshot cannot hide them
+    ref = min(NOW, _dt(g["tip_utc"])).isoformat()
     for side in ("home", "away"):
         tid = g[f"{side}_team_id"]
         n = c.execute("""SELECT COUNT(*) FROM games WHERE (home_team_id=? OR away_team_id=?) AND tip_utc > ? AND tip_utc < ?
-                         AND game_id != ?""", (tid, tid, st_utc or "", made, g["game_id"])).fetchone()[0]
+                         AND game_id != ?""", (tid, tid, st_utc or "", ref, g["game_id"])).fetchone()[0]
         if n:
             missing[TEAM[tid]["tri"]] = n
     state = (q or {}).get("state") or "NOT_RECORDED"          # snapshots made before the quality log existed
@@ -199,7 +202,11 @@ REJECT = {"INCONSISTENT_OFFER": "oferta incoherente", "ONE_SIDED_PRICE": "falta 
 MOVE_LIMIT = {"PTS": 3, "REB": 2, "AST": 2, "3PM": 1.5, "PRA": 4, "PR": 4, "PA": 4, "RA": 3, "FGA": 3, "FGM": 2, "3PA": 2,
               "TOTAL": 6, "SPREAD": 3, "TEAM_TOTAL": 4}
 ODDS_VAL = {"checked": 0, "displayed": 0, "rejected": defaultdict(int), "caution": defaultdict(int)}
-REL_COUNT = {"props": defaultdict(int), "game_markets": defaultdict(int)}
+REL_COUNT = defaultdict(lambda: defaultdict(int))
+# MODEL axis: per-market prospective evidence from settled pregame quotes (aggregates only)
+_pes = os.path.join(D, "odds", "pregame_eval_summary.json")
+MODEL_EVIDENCE = {m: {k: v for k, v in e.items() if k != "calibration"} for m, e in
+                  ((json.load(open(_pes)).get("model_evidence") or {}) if os.path.exists(_pes) else {}).items()}
 # immutable pregame record of every displayed real quote with the model's probability and reliability state
 # (licensed prices: lives under data/odds, encrypted in the public state branch)
 PE = sqlite3.connect(os.path.join(D, "odds", "pregame_evals.db")) if os.path.isdir(os.path.join(D, "odds")) else None
@@ -512,7 +519,21 @@ for g in games:
                         "last_capture": max((o["captured_at"] for o in shown if o.get("captured_at")), default=None)}
     forecast["freshness"] = freshness(g, snap, (forecast.get("injury_report") or {}).get("captured_at"), forecast["odds"]["last_capture"])
     forecast["validity"] = validity(forecast, players, injuries, tip_dt, NOW, started)
-    gcodes = REL.game_codes(forecast["validity"], forecast.get("freshness"), snap["flag"], True)
+    # frozen snapshot data flags, judged with what is known NOW (coverage that arrived later, league deadlines)
+    cov_now, due_ = {}, {}
+    for side in ("home", "away"):
+        t_ = g[f"{side}_team_id"]
+        r_ = c.execute("""SELECT submitted FROM injury_report_coverage WHERE game_id=? AND team_id=? AND observed_at<=?
+                          ORDER BY observed_at DESC LIMIT 1""", (g["game_id"], t_, NOW.isoformat())).fetchone()
+        cov_now[t_] = {"submitted": r_[0]} if r_ else None
+        prev_d = (_dt(g["tip_utc"]).astimezone(REL.ET).date() - timedelta(days=1)).isoformat()
+        b2b = c.execute("SELECT 1 FROM games WHERE game_date_et=? AND (home_team_id=? OR away_team_id=?)", (prev_d, t_, t_)).fetchone() is not None
+        due_[t_] = REL.injury_report_due(tip_dt, b2b)
+    team_of = {pl["player_id"]: TEAM_ID_BY_TRI[pl["team"]] for pl in players.values()}
+    fcl = REL.classify_flags(ctx.get("data_flags", []), cov_now, due_, NOW, team_of)
+    gcodes = REL.game_codes(forecast["validity"], forecast.get("freshness"), fcl["game"], True, NOW, ROSTER_AT)
+    own_all = {i["player_id"]: i["status"] for s_ in ("home", "away") for i in injuries[s_]}
+    lineup_ok = {s_: (forecast.get("starters") or {}).get(s_, {}).get("state") == "CONFIRMED" for s_ in ("home", "away")}
     # the line a card shows: per player and market, the most balanced two-sided pair of one book
     sel = {}
     for o in forecast["odds"]["rows"]:
@@ -522,18 +543,34 @@ for g in games:
     best = {}
     for (pid_, mk_, bk_, ln_), sd in sel.items():
         if "over" in sd and "under" in sd:
-            bal = abs((sd["over"].get("implied") or .5) - (sd["under"].get("implied") or .5))
-            if (pid_, mk_) not in best or bal < best[(pid_, mk_)][0]:
-                best[(pid_, mk_)] = (bal, sorted(set((sd["over"].get("quote_codes") or []) + (sd["under"].get("quote_codes") or []))))
+            qc_ = sorted(set((sd["over"].get("quote_codes") or []) + (sd["under"].get("quote_codes") or [])))
+            # a verified recent pair beats an old one; then the most balanced pair
+            rank_ = (bool(set(qc_) & REL.MARKET_STALE_CODES), abs((sd["over"].get("implied") or .5) - (sd["under"].get("implied") or .5)))
+            if (pid_, mk_) not in best or rank_ < best[(pid_, mk_)][0]:
+                best[(pid_, mk_)] = (rank_, qc_, bk_, ln_)
     for pl in players.values():
         pl["reliability"] = {}
+        side_ = "home" if pl["home"] else "away"
         for mk_ in pl["markets"]:
             q_ = best.get((pl["player_id"], mk_))
-            codes = REL.prop_codes(gcodes, pl, mk_, forecast["validity"]["player_invalid"].get(pl["player_id"]), {"codes": q_[1]} if q_ else None)
+            codes = REL.prop_codes(gcodes, pl, mk_, forecast["validity"]["player_invalid"].get(pl["player_id"]), {"codes": q_[1]} if q_ else None,
+                                   own_status=own_all.get(pl["player_id"]), team_codes=fcl["team"].get(team_of.get(pl["player_id"])))
             st_ = REL.state_of(codes)
-            pl["reliability"][mk_] = {"state": st_, "codes": codes}
+            ms_ = REL.market_state({"codes": q_[1]} if q_ else None)
+            unc_ = REL.prop_uncertainty(pl, own_all.get(pl["player_id"]), lineup_ok[side_], fcl["uncertainty"])
+            pl["reliability"][mk_] = {"state": st_, "codes": [x for x in codes if not x.startswith("D_")],
+                                      "market": ms_, "market_codes": [x for x in codes if x.startswith("D_")],
+                                      "market_book": q_[2] if q_ else None, "market_line": q_[3] if q_ else None,
+                                      "uncertainty": unc_}
             if not started and pl["scenario"] == plabels[0]:
                 REL_COUNT["props"][st_] += 1
+                REL_COUNT["props_market"][ms_] += 1
+                REL_COUNT["props_both"][f"{st_}+{ms_}"] += 1
+                for x in codes:
+                    if not x.startswith("D_"):
+                        REL_COUNT["prop_codes"][x] += 1
+                for x in unc_:
+                    REL_COUNT["prop_uncertainty"][x] += 1
     if PE is not None and not started:
         opp_ = {"over": "under", "under": "over", "home": "away", "away": "home"}
         rows_ = forecast["odds"]["rows"]
@@ -552,10 +589,15 @@ for g in games:
                         st_, json.dumps(rel_["codes"] if rel_ else gcodes), NOW.isoformat()))
         PE.commit()
     gq = sorted({c_ for o in forecast["odds"]["rows"] if o["kind"] == "GAME" for c_ in (o.get("quote_codes") or [])})
-    gall = sorted(set(gcodes + gq))
-    forecast["reliability"] = {"state": REL.state_of(gall), "codes": gall, "explain": REL.explain(gall)}
+    gdata = sorted(set(gcodes + fcl.get("game_markets", [])))
+    gms = REL.market_state({"codes": gq} if any(o["kind"] == "GAME" for o in forecast["odds"]["rows"]) else None)
+    gunc = sorted(set(fcl["uncertainty"] + [f"U_LINEUP_EXPECTED" for s_ in ("home", "away") if not lineup_ok[s_]][:1]))
+    forecast["reliability"] = {"state": REL.state_of(gdata), "codes": gdata, "explain": REL.explain(gdata),
+                               "market": gms, "market_codes": gq, "uncertainty": gunc, "uncertainty_explain": REL.explain(gunc),
+                               "injury_report_due": {TEAM[t_]["tri"]: d_.isoformat() for t_, d_ in due_.items()}}
     if not started:
         REL_COUNT["game_markets"][forecast["reliability"]["state"]] += 1
+        REL_COUNT["game_markets_market"][gms] += 1
     detail = {**base, "forecast": forecast,
               "props": {"labels": [{"label": lb, "conditions": cond_text(pscen.get(lb, {}).get("conditions", {})),
                                     "weight": pscen.get(lb, {}).get("weight")} for lb in plabels],
@@ -639,14 +681,11 @@ os.makedirs(os.path.join(OUT, "results"), exist_ok=True)
 _arch = os.path.join(D, "s2627", "nba_2026_27_pbp_box.jsonl.gz")
 _settled = {r[0] for r in c.execute("SELECT DISTINCT game_id FROM settlements WHERE category='PROSPECTIVE'")}
 hist_index = []
-if os.path.exists(_arch):
-    import gzip as _gz
+from nba_platform.results.finals import final_boxes as _final_boxes, source_text as _source_text
+_FINALS = _final_boxes(D)
+if _FINALS:
     from nba_platform.core.timeutil import iso_duration_minutes as _mins
-    for line in _gz.open(_arch, "rt"):
-        if not line.strip():
-            continue
-        b = json.loads(line)["box"]
-        gid = b["gameId"]
+    for gid, b in _FINALS.items():
         if gid not in _settled or int(b.get("gameStatus", 0)) != 3:
             continue
         sets = {(x["player_id"], x["market"]): x for x in map(dict, c.execute(
@@ -662,7 +701,8 @@ if os.path.exists(_arch):
                 pid = f"P{pp['personId']}"
                 played = str(pp.get("played", "0")) == "1"
                 g_ = lambda k: st.get(k, 0) or 0
-                row = {"player_id": pid, "player": f"{pp.get('firstName', '')} {pp.get('familyName', '')}".strip(), "starter": str(pp.get("starter", "0")) == "1",
+                row = {"player_id": pid, "player": f"{pp.get('firstName', '')} {pp.get('familyName', '')}".strip() or pname(pid),
+                       "starter": None if pp.get("starter") is None else str(pp.get("starter")) == "1",
                        "played": played, "dnp_reason": None if played else (pp.get("notPlayingReason") or pp.get("status")),
                        "min": r(_mins(st.get("minutes")), 1), "pts": g_("points"), "reb": g_("reboundsTotal"), "ast": g_("assists"),
                        "fg3m": g_("threePointersMade"), "fgm": g_("fieldGoalsMade"), "fga": g_("fieldGoalsAttempted"), "fg3a": g_("threePointersAttempted")}
@@ -679,14 +719,16 @@ if os.path.exists(_arch):
                "forecast": {"snapshot_id": snap_id, "created_at": snap_row[0] if snap_row else None, "window": snap_row[1] if snap_row else None,
                             "margin_home": r((gm["MARGIN"] or {}).get("pred_mean")), "total": r((gm["TOTAL"] or {}).get("pred_mean")),
                             "p_home_win": r((gm["HOME_WIN"] or {}).get("pred_mean"), 3)},
-               "settlement": {"source": "NBA official box score (cdn.nba.com archive)", "settled_at": next(iter(sets.values()))["settled_at"] if sets else None}}
+               "settlement": {"source": _source_text(b), "official": b.get("_source") == "NBA_OFFICIAL",
+                              "settled_at": next(iter(sets.values()))["settled_at"] if sets else None}}
         json.dump(rec, open(os.path.join(OUT, "results", f"{gid}.json"), "w"), separators=(",", ":"))
         _all = [(p_, s_) for s_ in ("home", "away") for p_ in teams_[s_]["players"] if p_["played"]]
         _top = max(_all, key=lambda t: t[0]["pts"]) if _all else None
         rec_top = {"top_pid": _top[0]["player_id"], "top_player": _top[0]["player"], "top_pts": _top[0]["pts"],
                    "top_proj": (_top[0]["forecast"].get("PTS") or {}).get("mean")} if _top else {}
         hist_index.append({k: rec[k] for k in ("game_id", "tip_utc", "winner", "margin_home", "total")} | rec_top |
-                          {"home": rec["home"]["team"], "away": rec["away"]["team"], "home_score": hs, "away_score": as_})
+                          {"home": rec["home"]["team"], "away": rec["away"]["team"], "home_score": hs, "away_score": as_,
+                           "official": b.get("_source") == "NBA_OFFICIAL"})
 hist_index.sort(key=lambda x: x["tip_utc"] or "", reverse=True)
 json.dump({"generated_at": NOW.isoformat(timespec="seconds"), "games": hist_index}, open(os.path.join(OUT, "results", "index.json"), "w"), separators=(",", ":"))
 for f in sorted(os.listdir(os.path.join(D, "live"))):
@@ -767,8 +809,14 @@ meta = {"generated_at": NOW.isoformat(timespec="seconds"), "champion": champ["na
                              "attempts": sum(1 for q_ in DQ if q_["cycle_at"] > r_[1])}
                             for r_ in c.execute("""SELECT game_id, tip_utc, home_team_id, away_team_id FROM games WHERE status != 3 AND tip_utc < ?
                                                    ORDER BY tip_utc""", ((NOW - timedelta(hours=3)).isoformat(),))],
-        "reliability": {"rule": "VALID = operational integrity only (not betting value); evidence reported separately in Model Performance",
-                        "props": dict(REL_COUNT["props"]), "game_markets": dict(REL_COUNT["game_markets"])},
+        "reliability": {"rule": "DATA VALID = operational integrity of the pregame projection only (not betting value); MARKET = quote "
+                                "verification; MODEL VALIDATED only with prospective evidence (Model Performance)",
+                        "props": dict(REL_COUNT["props"]), "game_markets": dict(REL_COUNT["game_markets"]),
+                        "props_market": dict(REL_COUNT["props_market"]), "game_markets_market": dict(REL_COUNT["game_markets_market"]),
+                        "props_data_and_market": dict(REL_COUNT["props_both"]),
+                        "prop_codes": {k: {"n": v, "text": REL.TXT.get(k, k)} for k, v in sorted(REL_COUNT["prop_codes"].items(), key=lambda x: -x[1])},
+                        "prop_uncertainty": {k: {"n": v, "text": REL.TXT.get(k, k)} for k, v in sorted(REL_COUNT["prop_uncertainty"].items(), key=lambda x: -x[1])},
+                        "model_evidence": MODEL_EVIDENCE},
         "odds_validation": {"checked": ODDS_VAL["checked"], "displayed": ODDS_VAL["displayed"],
                             "rejected": {REJECT[k]: v for k, v in ODDS_VAL["rejected"].items()},
                             "caution": {REL.TXT[k]: v for k, v in ODDS_VAL["caution"].items()}},

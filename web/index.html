@@ -275,6 +275,8 @@ details.more .menu { position: absolute; right: 0; top: 40px; z-index: 40; backg
 details.more .menu a { padding: 8px 10px; border-radius: 8px; font-size: 15px; }
 .gtabs { position: sticky; top: 58px; z-index: 5; background: var(--bg); }
 .pc3 { position: relative; }
+.relnote { margin: -4px 0 0; padding: 0 12px 10px; font-size: 11px; color: var(--warn); line-height: 1.3; }
+.stale { opacity: .55; }
 .relx { position: absolute; top: 8px; right: 8px; font-size: 11px; color: var(--warn); }
 .relx.blk { color: var(--bad); border: 1px solid rgba(255,93,115,.5); border-radius: 6px; padding: 1px 6px; background: rgba(255,93,115,.08); }
 .pc3.is-blk { opacity: .55; }
@@ -314,11 +316,10 @@ const tz = "America/Mexico_City";
 const tfmt = iso => new Date(iso).toLocaleString("es-MX", { timeZone: tz, weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const hfmt = iso => new Date(iso).toLocaleTimeString("es-MX", { timeZone: tz, hour: "2-digit", minute: "2-digit" });
 const ago = iso => { const m = (Date.now() - new Date(iso)) / 60000; if (m < 60) return Math.round(m) + " min"; if (m < 48 * 60) return (m / 60).toFixed(1) + " h"; return Math.round(m / 1440) + " d"; };
-const WINDOW = { INITIAL: "Inicial", "6H": "6 h antes", "90M": "90 min antes", "30M": "30 min antes", "15M": "15 min antes", EVENT: "Por cambio de lesiones" };
+const WINDOW = { INITIAL: "Inicial", "6H": "6 h antes", "90M": "90 min antes", "30M": "30 min antes", "15M": "15 min antes", EVENT: "Por cambio de lesiones", RECHECK: "Revisión periódica" };
 const STATUS_ES = { OUT: "Fuera", QUESTIONABLE: "Duda", DOUBTFUL: "Improbable", PROBABLE: "Probable", AVAILABLE: "Disponible", NOT_WITH_TEAM: "No está con el equipo", SUSPENDED: "Suspendido", GTD: "Decisión de último momento" };
 const MKT = { PTS: "Puntos", REB: "Rebotes", AST: "Asistencias", "3PM": "Triples", PRA: "P+R+A", PR: "P+R", PA: "P+A", RA: "R+A" };
 
-const WRANK = { INITIAL: 0, "6H": 1, "90M": 2, "30M": 3, "15M": 4, EVENT: 4 };
 function expectedWindow(tipIso) { const m = (new Date(tipIso) - Date.now()) / 60000; return m <= 30 ? "30M" : m <= 90 ? "90M" : m <= 360 ? "6H" : "INITIAL"; }
 function gameState(g) {
   if (g.status === "FINAL") return "FINAL";
@@ -349,9 +350,11 @@ function liveLine(g) {
 function overdue(g) {
   const f = g.forecast; if (!f || gameState(g) !== "PREGAME") return "";
   const exp = expectedWindow(g.tip_utc);
-  // a window evaluated without input changes keeps the earlier snapshot: that is up to date, not overdue
-  const done = Math.max(WRANK[f.window] ?? 0, f.revalidated ? (WRANK[f.revalidated.window] ?? 0) : 0);
-  return WRANK[exp] > done ? `<div class="small warnline">Actualización pendiente: ya corresponde la ventana "${esc(WINDOW[exp])}", pero la última captura publicada es "${esc(WINDOW[f.window] || f.window)}".</div>` : "";
+  if (exp === "INITIAL") return "";
+  // the model last evaluated this game at: the snapshot, or a later re-check that found no input change
+  const ev = Math.max(Date.parse(f.created_at), f.revalidated?.at ? Date.parse(f.revalidated.at) : 0);
+  const opens = Date.parse(g.tip_utc) - ({ "6H": 360, "90M": 90, "30M": 30 }[exp] || 0) * 60000;
+  return ev < opens ? `<div class="small warnline">Actualización pendiente: ya corresponde la ventana "${esc(WINDOW[exp])}", pero la última evaluación publicada es anterior.</div>` : "";
 }
 // exact statistics from stored Monte Carlo counts (same definitions as numpy, linear percentiles)
 function pmf(d) {
@@ -1414,7 +1417,9 @@ function bindPropsTab(d) {
     // one card per player for this market: the real two-sided line with the most balanced prices, else model only
     const real = {};
     pairs.filter(x => x.market === mk && x.over && x.under).forEach(x => {
-      const bal = Math.abs((x.over.implied ?? .5) - (x.under.implied ?? .5));
+      const rel = byId[x.player_id]?.reliability?.[mk];
+      const chosen = rel && rel.market_book === x.book && rel.market_line === x.line;
+      const bal = chosen ? -1 : Math.abs((x.over.implied ?? .5) - (x.under.implied ?? .5));
       if (!real[x.player_id] || bal < real[x.player_id]._bal) real[x.player_id] = { ...x, _bal: bal };
     });
     let rows = pls.filter(p => p.markets[mk]).map(p => real[p.player_id] || { player_id: p.player_id, market: mk, model_only: true });
@@ -1433,16 +1438,26 @@ function bindPropsTab(d) {
   document.querySelectorAll("[data-pps]").forEach(b => b.onclick = () => { S.pps = b.dataset.pps; document.querySelectorAll("[data-pps]").forEach(z => z.classList.toggle("on", z === b)); run(); });
   run();
 }
-const REL_TXT = { A_FORECAST_OUTDATED: "pronóstico anterior a la ventana actual", A_INJURY_NOT_INCORPORATED: "lesión oficial aún no incorporada",
-  A_STATS_INCOMPLETE: "faltan partidos recientes", A_DEGRADED_INPUTS: "sin titulares confirmados", B_ROSTER_CONFLICT: "conflicto de plantilla",
-  B_PLAYER_STATUS_CHANGED: "cambió su estatus", B_DOUBTFUL_PARTICIPATION: "participación incierta", B_LOW_MINUTES: "pocos minutos",
+const REL_TXT = { A_FORECAST_OUTDATED: "pronóstico sin evaluar en la ventana actual", A_INJURY_NOT_INCORPORATED: "lesión oficial aún no incorporada",
+  A_STATS_INCOMPLETE: "faltan partidos recientes en las estadísticas", A_SCHEDULE_STALE: "calendario guardado antiguo", A_ROSTER_STALE: "plantillas antiguas",
+  B_ROSTER_CONFLICT: "conflicto de plantilla", B_PLAYER_STATUS_CHANGED: "cambió su estatus", B_DOUBTFUL_PARTICIPATION: "en duda en el reporte oficial",
   B_CONDITIONAL: "depende de jugadores en duda", C_NO_PREGAME_SNAPSHOT: "sin snapshot previo", C_NO_DISTRIBUTION: "sin simulación completa",
-  C_INCONSISTENT_MARKETS: "mercados inconsistentes", C_PARTIAL_DATA: "datos parciales", D_QUOTE_REJECTED: "cuota rechazada",
-  D_STALE_QUOTE: "cuota vieja", D_MIXED_CAPTURE: "cuotas de momentos distintos", D_ABNORMAL_MOVE: "movimiento de línea anormal" };
+  C_INCONSISTENT_MARKETS: "mercados inconsistentes", C_PARTIAL_DATA: "datos parciales", C_INJURY_REPORT_MISSING: "falta el reporte oficial de lesiones",
+  C_SCENARIO_APPROX: "un jugador en duda no se modeló como escenario",
+  D_QUOTE_REJECTED: "cuota rechazada", D_STALE_QUOTE: "cuota de hace más de 90 min", D_MIXED_CAPTURE: "Over y Under de momentos distintos", D_ABNORMAL_MOVE: "movimiento de línea sin verificar",
+  U_LINEUP_EXPECTED: "titulares esperados, aún no confirmados", U_LOW_MINUTES: "pocos minutos proyectados", U_ROTATION_RISK: "puede no entrar en la rotación",
+  U_INJURY_REPORT_NOT_DUE: "el reporte de lesiones aún no vence" };
 function relWhy(r) { return (r?.codes || []).map(c => REL_TXT[c] || c).join(" · "); }
 function relMark(r) {
   if (!r || r.state === "VALID") return "";
   return r.state === "BLOCKED" ? `<span class="relx blk" title="${esc(relWhy(r))}">No vigente</span>` : `<span class="relx" title="${esc(relWhy(r))}" aria-label="Precaución">●</span>`;
+}
+// one short line under a card only when there is a real problem (DATA not VALID, or the quote is not current)
+function relNote(r, o) {
+  const bits = [];
+  if (r && r.state !== "VALID") bits.push((REL_TXT[(r.codes || [])[0]] || "revisar") + ((r.codes || []).length > 1 ? ` (+${r.codes.length - 1})` : ""));
+  if (r?.market === "STALE" && o?.captured_at) bits.push(`línea de las ${tfmt(o.captured_at)}, no vigente`);
+  return bits.length ? `<div class="relnote">${esc(bits.join(" · "))}</div>` : "";
 }
 function propCard(x, p) {
   const m = p.markets[x.market] || {}, inv = S.curVal?.player_invalid?.[x.player_id], rel = p.reliability?.[x.market];
@@ -1454,7 +1469,7 @@ function propCard(x, p) {
       <div><div class="k">Over</div><div class="v o">${po == null ? "—" : (100 * po).toFixed(0) + "%"}</div></div><div><div class="k">Under</div><div class="v u">${pu == null ? "—" : (100 * pu).toFixed(0) + "%"}</div></div></div>
     <div class="bar3">${x.model_only ? `<div class="foot3"><span class="tag">NO MARKET DATA</span></div>`
       : `<div class="oubar"><span class="o" style="width:${(100 * (po || 0)).toFixed(1)}%"></span><span class="u" style="width:${(100 * (pu || 0)).toFixed(1)}%"></span></div>
-         <div class="foot3"><span>O ${odds(o?.price)} · U ${odds(u?.price)}</span><span>${esc(BOOK_ES(x.book))}</span></div>`}</div></button>`;
+         <div class="foot3 ${rel?.market === "STALE" ? "stale" : ""}"><span>O ${odds(o?.price)} · U ${odds(u?.price)}</span><span>${esc(BOOK_ES(x.book))}</span></div>`}</div>${relNote(rel, o)}</button>`;
 }
 function gmSimple(d) {
   const x = d.forecast.game_markets[0], m = x.markets, H = d.home, A = d.away, gd = x.dist;
@@ -1464,7 +1479,7 @@ function gmSimple(d) {
     const g = {}; rows.filter(o => o.market === mk && (!ts || o.team_side === ts)).forEach(o => { const k = o.book + "|" + Math.abs(o.line ?? 0); (g[k] = g[k] || {})[o.side] = o; });
     Object.values(g).forEach(s => { if (s[a] && s[b]) { const bal = Math.abs(s[a].implied - s[b].implied); if (!best || bal < best.bal) best = { a: s[a], b: s[b], bal }; } }); return best; };
   const pb = (l, r, cl, cr) => `<div class="probbar"><span style="width:${(100 * l).toFixed(1)}%;background:${cl}"></span><span style="width:${(100 * r).toFixed(1)}%;background:${cr}"></span></div>`;
-  const oddsLine = (a, b) => `<div class="credit">${esc(BOOK_ES(a.book))} · ${odds(a.price)} / ${odds(b.price)}</div>`;
+  const oddsLine = (a, b) => `<div class="credit${rg?.market === "STALE" ? " stale" : ""}">${esc(BOOK_ES(a.book))} · ${odds(a.price)} / ${odds(b.price)}${rg?.market === "STALE" && a.captured_at ? ` · ${tfmt(a.captured_at)}` : ""}</div>`;
   const ml = pair("ML", "away", "home"), sp = pair("SPREAD", "away", "home"), to = pair("TOTAL", "over", "under");
   const fav = m.proj_home >= m.proj_away ? H : A, mg = Math.abs(m.proj_home - m.proj_away);
   const tp = to && gd ? lineProbs(gd.TOTAL, to.a.line) : null;
@@ -1472,7 +1487,8 @@ function gmSimple(d) {
     const pr = pr_ && gd ? lineProbs(side === "home" ? gd.HOME_PTS : gd.AWAY_PTS, pr_.a.line) : null;
     return `<div><div class="k">${esc(t.tri)}</div><div class="big2">${f1(mm.mean)}</div>${pr ? `<div class="small">Línea <b>${pr_.a.line}</b></div>${pb(pr.over, pr.under, "var(--over)", "var(--under)")}<div class="probrow"><span style="color:var(--over)">O ${pct(pr.over)}</span><span style="color:var(--under)">U ${pct(pr.under)}</span></div>${oddsLine(pr_.a, pr_.b)}` : `<span class="tag">NO MARKET DATA</span>`}</div>`; };
   const rg = d.forecast.reliability;
-  return `<div class="hero2" style="position:relative">${rg && rg.state !== "VALID" ? `<details class="relbox"><summary>${rg.state === "BLOCKED" ? "No vigente" : "●"}</summary><div class="small">${esc(relWhy(rg))}</div></details>` : ""}<div class="sb"><div class="side">${badge(A.tri, "lg")}<div class="big">${f0(m.proj_away)}</div></div><div class="lbl">Marcador<br>esperado</div><div class="side">${badge(H.tri, "lg")}<div class="big">${f0(m.proj_home)}</div></div></div></div>
+  const gwhy = [relWhy(rg), rg?.market === "STALE" ? "cuotas no vigentes (más de 90 min o capturas distintas)" : ""].filter(Boolean).join(" · ");
+  return `<div class="hero2" style="position:relative">${rg && (rg.state !== "VALID" || rg.market === "STALE") ? `<details class="relbox"><summary>${rg.state === "BLOCKED" ? "No vigente" : "●"}</summary><div class="small">${esc(gwhy)}</div></details>` : ""}<div class="sb"><div class="side">${badge(A.tri, "lg")}<div class="big">${f0(m.proj_away)}</div></div><div class="lbl">Marcador<br>esperado</div><div class="side">${badge(H.tri, "lg")}<div class="big">${f0(m.proj_home)}</div></div></div></div>
     <div class="mgrid">
       <div class="card"><h3>Moneyline</h3>${pb(m.p_away_win, m.p_home_win, teamColor(A.tri), teamColor(H.tri))}
         <div class="two2"><div><div class="k">${esc(A.tri)}</div><div class="big2">${pct(m.p_away_win)}</div></div><div style="text-align:right"><div class="k">${esc(H.tri)}</div><div class="big2">${pct(m.p_home_win)}</div></div></div>${ml ? oddsLine(ml.a, ml.b) : ""}</div>

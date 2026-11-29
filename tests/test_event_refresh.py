@@ -32,3 +32,17 @@ def test_republished_same_report_is_not_news_but_a_change_is(tmp_path, monkeypat
     assert ap.injury_news("G1", now)                                       # ruled out after the snapshot
     _obs(s, "P2", "OUT", "2026-11-29T21:00:00+00:00")
     assert ap.injury_news("G1", now + timedelta(hours=2))                  # new player listed
+
+
+def test_recheck_after_12h_without_any_evaluation(tmp_path, monkeypatch):
+    s = _store(tmp_path)
+    ap = Autopilot(s)
+    monkeypatch.setattr(s, "latest_forecast", lambda gid: {"created_at": "2026-11-28T02:00:00+00:00"})
+    assert not ap.needs_recheck("G1", datetime(2026, 11, 28, 10, 0, tzinfo=timezone.utc))   # 8 h old
+    assert ap.needs_recheck("G1", datetime(2026, 11, 28, 15, 0, tzinfo=timezone.utc))       # 13 h old, never re-checked
+    s.x("INSERT INTO job_runs VALUES (?,?,?,?,?,?)", ("G1:RECHECK:x", "refresh:G1", "2026-11-28T14:00:00+00:00",
+                                                        "2026-11-28T14:00:00+00:00", "SKIPPED", "RECHECK"))
+    s.commit()
+    assert not ap.needs_recheck("G1", datetime(2026, 11, 28, 15, 0, tzinfo=timezone.utc))   # re-checked 1 h ago
+    monkeypatch.setattr(s, "latest_forecast", lambda gid: None)
+    assert not ap.needs_recheck("G1", datetime(2026, 11, 30, tzinfo=timezone.utc))          # no snapshot: INITIAL path, not recheck

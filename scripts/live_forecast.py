@@ -70,8 +70,8 @@ for g in B["schedule"]:
     if not g["h"] or not g["a"]:
         continue                      # knockout games with undetermined teams
     tip = parse_utc(g["t"]); d = game_date_et(tip)
-    if g["st"] == 3 and s.q("SELECT 1 FROM games WHERE game_id=? AND status=3", (g["gameId"],)):
-        continue
+    if s.q("SELECT 1 FROM games WHERE game_id=? AND status=3", (g["gameId"],)):
+        continue                      # a final never reverts (a stored schedule copy may still say "scheduled")
     s.upsert_game({"game_id": g["gameId"], "season": season_for_date(d), "game_date_et": d.isoformat(),
                    "tip_utc": tip.isoformat(), "home_team_id": int(g["h"]), "away_team_id": int(g["a"]), "status": int(g["st"])})
 s.commit()

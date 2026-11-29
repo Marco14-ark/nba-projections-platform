@@ -56,6 +56,8 @@ class RefreshWindow(str, Enum):
     T_30M = "30M"
     T_15M = "15M"
     EVENT = "EVENT"     # out-of-window refresh triggered by a new official injury report (same model, same rules)
+    RECHECK = "RECHECK"  # periodic input re-check between windows (forecast older than RECHECK_HOURS): new snapshot
+                         # only if an input hash changed, otherwise a SKIPPED job that revalidates the frozen snapshot
 
 
 class TransactionType(str, Enum):

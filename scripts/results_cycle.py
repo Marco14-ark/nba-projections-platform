@@ -1,0 +1,359 @@
+"""V20 autonomous final results from keyed, authorized APIs (Highlightly, DunkAPI). Runs inside nba-cycle, never blocks it.
+
+Why: cdn.nba.com answers 403 to GitHub runners, so finished games stopped settling. Rules (nothing is ever fabricated):
+ 1. Budget: Highlightly <= HL_DAILY requests per UTC day (free plan 100); DunkAPI <= DK_MONTHLY credits per month (500).
+    A pending game is retried at most every RETRY_H hours; nothing is fetched for games that already have a box.
+ 2. Raw/normalised provider data is stored ONLY in data/odds/alt_results.db (encrypted in the public state branch;
+    the providers' terms forbid offering their data as files/datasets). Published pages show derived results only.
+ 3. VERIFICATION per provider: its boxes for games that already have an OFFICIAL NBA box are compared exactly
+    (team points; pts/reb/ast/3PM/FGM/FGA/3PA per player; minutes within 1). VERIFIED needs >= MIN_VERIFIED games
+    compared and >= 95 % exact. Until then the provider settles nothing.
+ 4. ACCEPTANCE of a pending game (no official box): provider VERIFIED + final + every player who logged minutes
+    identified (NBA personId) + team minutes consistent with the periods played + score consistent with the
+    match score when the provider gives one + agreement with the other provider when both have it.
+    Accepted boxes -> table alt_boxes (one per game: PRIMARY KEY, INSERT OR IGNORE = no duplicates).
+ 5. Accepted games settle the published pregame distributions of the champion and every shadow (conditional
+    scenarios are skipped unless every condition is decided by the box), logged to live/settlement_audit.jsonl.
+An official box, if it ever arrives, always wins (the official path settles first; accepted alt boxes are kept for audit).
+Without keys: state NO_KEY, nothing fetched."""
+import gzip, json, os, sqlite3, sys
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+from nba_platform.core.names import name_key_from_full
+from nba_platform.core.timeutil import iso_duration_minutes
+from nba_platform.db.store import Store
+from nba_platform.odds.match import match_event, match_player, team_index
+from nba_platform.pipeline.settle import pregame_snapshot, settle_published
+from nba_platform.sources.results_providers import DunkAPI, Highlightly, hl_match_fields
+from nba_platform.sources.teams import TEAMS
+
+D = os.environ.get("NBA_DATA_DIR", "/home/claude/data")
+NOW = datetime.fromisoformat(os.environ["ALT_NOW"]) if os.environ.get("ALT_NOW") else datetime.now(timezone.utc)
+ET = ZoneInfo("America/New_York")
+HL_DAILY, DK_MONTHLY = 90, 450
+RETRY_H, LOOKBACK_D, MIN_AFTER_TIP_H = 2, 10, 3
+MIN_VERIFIED, MIN_EXACT_SHARE = 10, 0.95
+COMPARE = ("pts", "reb", "ast", "fg3m", "fgm", "fga", "fg3a")
+SCHEMA = """CREATE TABLE IF NOT EXISTS alt_results (provider TEXT, event_id TEXT, game_id TEXT, fetched_at TEXT, payload TEXT,
+              PRIMARY KEY (provider, event_id, fetched_at));
+            CREATE TABLE IF NOT EXISTS alt_attempts (provider TEXT, game_id TEXT, at TEXT, outcome TEXT, PRIMARY KEY (provider, game_id, at));
+            CREATE TABLE IF NOT EXISTS alt_validation (provider TEXT, game_id TEXT, exact INTEGER, problems TEXT, checked_at TEXT,
+              PRIMARY KEY (provider, game_id));
+            CREATE TABLE IF NOT EXISTS alt_usage (provider TEXT, at TEXT, calls INTEGER, credits INTEGER, PRIMARY KEY (provider, at));
+            CREATE TABLE IF NOT EXISTS alt_boxes (game_id TEXT PRIMARY KEY, provider TEXT, box TEXT, checks TEXT, accepted_at TEXT);
+            CREATE TABLE IF NOT EXISTS alt_settled (game_id TEXT, db TEXT, provider TEXT, settled_at TEXT, result TEXT, PRIMARY KEY (game_id, db));
+            CREATE TRIGGER IF NOT EXISTS trg_ab_upd BEFORE UPDATE ON alt_boxes BEGIN SELECT RAISE(ABORT,'alt_boxes is append-only'); END;
+            CREATE TRIGGER IF NOT EXISTS trg_ab_del BEFORE DELETE ON alt_boxes BEGIN SELECT RAISE(ABORT,'alt_boxes is append-only'); END;"""
+
+
+def official_rows(arch):
+    out = {}
+    if not os.path.exists(arch):
+        return out
+    with gzip.open(arch, "rt") as f:
+        for line in f:
+            if not line.strip():
+                continue
+            b = json.loads(line)["box"]
+            if int(b.get("gameStatus", 0)) != 3:
+                continue
+            rows = []
+            for side in ("homeTeam", "awayTeam"):
+                for p in b[side]["players"]:
+                    st = p.get("statistics") or {}
+                    v = lambda k: st.get(k, 0) or 0
+                    rows.append({"player_id": f"P{p['personId']}", "played": int(str(p.get("played", "0")) == "1"),
+                                 "minutes": iso_duration_minutes(st.get("minutes")) or 0.0, "pts": v("points"), "reb": v("reboundsTotal"),
+                                 "ast": v("assists"), "fg3m": v("threePointersMade"), "fgm": v("fieldGoalsMade"),
+                                 "fga": v("fieldGoalsAttempted"), "fg3a": v("threePointersAttempted")})
+            out[b["gameId"]] = (rows, (int(b["homeTeam"]["score"]), int(b["awayTeam"]["score"])), int(b.get("period") or 4))
+    return out
+
+
+def map_rows(p, roster, directory, team_ids):
+    """normalised provider result -> settlement rows keyed by NBA personId. (rows|None, problems)."""
+    rows, problems = [], []
+    for pl in p["players"]:
+        played = (pl["minutes"] or 0) > 0 and not pl.get("dnp")
+        if pl["side"] not in ("home", "away"):
+            if played:
+                problems.append(f"unknown team for {pl['name']}")
+            continue
+        k = name_key_from_full(pl["name"]) if pl["name"] else None
+        pid = match_player(k, roster)[0]
+        if pid is None and k:
+            cand = directory.get(k) or []
+            pid = cand[0] if len(cand) == 1 else None
+        if pid is None:
+            if played:
+                problems.append(f"unmatched player with minutes: {pl['name']}")
+            continue
+        if played and any(pl[x] is None for x in ("pts", "reb", "ast", "fg3m")):
+            problems.append(f"missing stats for {pl['name']}")
+        rows.append({"player_id": pid, "team_id": team_ids[pl["side"]], "side": pl["side"], "played": int(played),
+                     "available": int(played), "starter": pl.get("starter"), "minutes": pl["minutes"] or 0.0,
+                     **{x: pl[x] or 0 for x in ("pts", "reb", "ast", "fg3m", "fgm", "fga", "fg3a")}})
+    if len({r["player_id"] for r in rows}) != len(rows):
+        problems.append("one NBA player matched twice")
+    return (None, problems) if problems else (rows, [])
+
+
+def compare(off_rows, alt_rows, off_score, alt_score):
+    bad = []
+    if tuple(off_score) != tuple(alt_score):
+        bad.append(f"score {off_score} vs {alt_score}")
+    a = {r["player_id"]: r for r in alt_rows}
+    for o in off_rows:
+        if not o["played"]:
+            continue
+        r = a.get(o["player_id"])
+        if r is None or not r["played"]:
+            bad.append(f"{o['player_id']} missing")
+            continue
+        for k in COMPARE:
+            if float(o[k]) != float(r[k]):
+                bad.append(f"{o['player_id']} {k} {o[k]} vs {r[k]}")
+        if abs(float(o["minutes"]) - float(r["minutes"])) > 1.0:
+            bad.append(f"{o['player_id']} minutes {o['minutes']:.1f} vs {r['minutes']:.1f}")
+    extra = {p for p, r in a.items() if r["played"]} - {o["player_id"] for o in off_rows if o["played"]}
+    return bad + [f"{p} played only in provider" for p in sorted(extra)]
+
+
+def minutes_consistent(rows):
+    """Each team's minutes must equal 240 + 25 per overtime (5 players on court), within rounding of the provider."""
+    for side in ("home", "away"):
+        tot = sum(r["minutes"] for r in rows if r["side"] == side)
+        n = sum(1 for r in rows if r["side"] == side and r["played"])
+        if not any(abs(tot - (240 + 25 * ot)) <= max(3.0, 0.5 * n) for ot in range(0, 5)):
+            return False, f"{side} minutes {tot:.1f}"
+    return True, None
+
+
+def status_of(rdb, prov):
+    n, ok = rdb.execute("SELECT COUNT(*), COALESCE(SUM(exact),0) FROM alt_validation WHERE provider=? AND exact >= 0", (prov,)).fetchone()
+    st = "VERIFIED" if n >= MIN_VERIFIED and ok >= MIN_EXACT_SHARE * n else ("FAILED" if n >= MIN_VERIFIED else "PENDING")
+    return {"games_compared": n, "games_exact": ok, "status": st,
+            "games_unidentified": rdb.execute("SELECT COUNT(*) FROM alt_validation WHERE provider=? AND exact < 0", (prov,)).fetchone()[0]}
+
+
+def to_nba_box(gid, g, rows, home_pts, away_pts, names, provider):
+    """Accepted rows -> the archive's box shape (consumers read it exactly like an official box; `_source` says it is not)."""
+    def iso(m):
+        s = round((m or 0) * 60)
+        return f"PT{s // 60:02d}M{s % 60:02d}.00S"
+    box = {"gameId": gid, "gameStatus": 3, "gameTimeUTC": g["tip_utc"], "_source": provider, "_source_note": "verified alternate box score"}
+    for side, key, pts in (("home", "homeTeam", home_pts), ("away", "awayTeam", away_pts)):
+        pls = []
+        for r in rows:
+            if r["side"] != side:
+                continue
+            fn, ln = names.get(r["player_id"], ("", ""))
+            pls.append({"personId": int(r["player_id"][1:]), "firstName": fn, "familyName": ln,
+                        "played": "1" if r["played"] else "0", "starter": ("1" if r["starter"] else "0") if r["starter"] is not None else None,
+                        "statistics": {"minutes": iso(r["minutes"]), "points": r["pts"], "reboundsTotal": r["reb"], "assists": r["ast"],
+                                       "threePointersMade": r["fg3m"], "fieldGoalsMade": r["fgm"], "fieldGoalsAttempted": r["fga"],
+                                       "threePointersAttempted": r["fg3a"]}})
+        box[key] = {"teamId": g[f"{side}_team_id"], "score": pts, "players": pls}
+    return box
+
+
+def main():
+    os.makedirs(os.path.join(D, "odds"), exist_ok=True)
+    sp = os.path.join(D, "odds", "alt_results_status.json")
+    st = {"checked_at": NOW.isoformat(timespec="seconds"), "providers": {}}
+    keys = {"highlightly": os.environ.get("HIGHLIGHTLY_API_KEY", "").strip(), "dunkapi": os.environ.get("DUNKAPI_KEY", "").strip()}
+    if not os.environ.get("ODDS_STATE_KEY", "").strip():
+        st["state"] = "NO_STATE_KEY"                      # provider data may never be stored in clear
+        json.dump(st, open(sp, "w"), indent=1); print(json.dumps(st)); return
+    pdb = os.path.join(D, "live", "prospective.db")
+    c = sqlite3.connect(f"file:{pdb}?mode=ro", uri=True); c.row_factory = sqlite3.Row
+    games = [dict(g) for g in c.execute("SELECT * FROM games WHERE tip_utc >= ? AND tip_utc <= ?",
+                                        ((NOW - timedelta(days=LOOKBACK_D)).isoformat(), (NOW - timedelta(hours=MIN_AFTER_TIP_H)).isoformat()))]
+    names, directory = {}, {}
+    for r in c.execute("SELECT player_id, name_key, first_name, last_name FROM players"):
+        names[r["player_id"]] = (r["first_name"] or "", r["last_name"] or "")
+        directory.setdefault(r["name_key"], []).append(r["player_id"])
+    c.close()
+    gmap = {g["game_id"]: g for g in games}
+    rdb = sqlite3.connect(os.path.join(D, "odds", "alt_results.db")); rdb.executescript(SCHEMA)
+    off = official_rows(os.path.join(D, "s2627", "nba_2026_27_pbp_box.jsonl.gz"))
+    accepted = {r[0] for r in rdb.execute("SELECT game_id FROM alt_boxes")}
+    pending = [g for g in games if g["game_id"] not in off and g["game_id"] not in accepted]
+    tidx = team_index([{"team_id": t[0], "tricode": t[1], "city": t[2], "name": t[3]} for t in TEAMS])
+
+    def roster_of(gid):
+        s0 = Store(pdb)
+        snap = s0.q("SELECT snapshot_id FROM forecast_snapshots WHERE game_id=? ORDER BY created_at DESC LIMIT 1", (gid,))
+        if not snap:
+            return {}
+        pids = {r[0] for r in s0.q("SELECT DISTINCT player_id FROM prop_forecasts WHERE snapshot_id=?", (snap[0][0],))}
+        keyof = {pid: k for k, v in directory.items() for pid in v}
+        return {keyof[x]: x for x in pids if keyof.get(x)}
+
+    def latest(prov):
+        out = {}
+        for gid, payload in rdb.execute("SELECT game_id, payload FROM alt_results WHERE provider=? AND game_id IS NOT NULL ORDER BY fetched_at", (prov,)):
+            out[gid] = json.loads(payload)
+        return out
+
+    month = NOW.strftime("%Y-%m")
+    for prov, cls in (("highlightly", Highlightly), ("dunkapi", DunkAPI)):
+        ps = {"key": bool(keys[prov])}
+        st["providers"][prov] = ps
+        if not keys[prov]:
+            ps["state"] = "NO_KEY"
+            continue
+        used_day = rdb.execute("SELECT COALESCE(SUM(calls),0) FROM alt_usage WHERE provider=? AND substr(at,1,10)=?", (prov, NOW.date().isoformat())).fetchone()[0]
+        used_month = rdb.execute("SELECT COALESCE(SUM(credits),0) FROM alt_usage WHERE provider=? AND substr(at,1,7)=?", (prov, month)).fetchone()[0]
+        budget = (HL_DAILY - used_day) if prov == "highlightly" else (DK_MONTHLY - used_month) // 5
+        ps.update({"used_today_calls": used_day, "used_month_credits": used_month})
+        have = latest(prov)
+        vstat = status_of(rdb, prov)
+        # what to fetch: pending games (retry spacing), plus official games for verification while not VERIFIED
+        def due(gid):
+            last = rdb.execute("SELECT MAX(at) FROM alt_attempts WHERE provider=? AND game_id=?", (prov, gid)).fetchone()[0]
+            return not last or (NOW - datetime.fromisoformat(last)).total_seconds() >= RETRY_H * 3600
+        accepted = {r[0] for r in rdb.execute("SELECT game_id FROM alt_boxes")}
+        want = [g for g in pending if g["game_id"] not in accepted and due(g["game_id"])]
+        if vstat["status"] != "VERIFIED":
+            done_v = {r[0] for r in rdb.execute("SELECT game_id FROM alt_validation WHERE provider=?", (prov,))}
+            ver = sorted([g for g in games if g["game_id"] in off and g["game_id"] not in done_v and g["game_id"] not in have and due(g["game_id"])],
+                         key=lambda g: g["tip_utc"], reverse=True)[:max(0, MIN_VERIFIED + 2 - vstat["games_compared"])]
+            want = ver + want if vstat["status"] == "PENDING" else want
+        if not want:
+            ps["state"] = "NOTHING_TO_DO"
+        elif budget <= 1:
+            ps["state"] = "BUDGET"
+        else:
+            api = cls(keys[prov])
+            by_date = {}
+            for g in want:
+                by_date.setdefault(datetime.fromisoformat(g["tip_utc"].replace("Z", "+00:00")).astimezone(ET).date().isoformat(), []).append(g)
+            fetched, errors = 0, []
+            for d, gs in sorted(by_date.items(), reverse=True):
+                if api.calls >= budget - 1:
+                    break
+                ms, err = api.matches(d)
+                if err:
+                    errors.append(f"{d}:{err}")
+                    if err in ("HTTP_401", "HTTP_403", "HTTP_402", "HTTP_429"):
+                        break
+                    continue
+                for m in ms:
+                    eid, hn, an, sa = (hl_match_fields(m) if prov == "highlightly" else DunkAPI.match_fields(m))
+                    gid, _ = match_event(hn, an, sa, gs, tidx)
+                    if gid is None or api.calls >= budget:
+                        continue
+                    if not cls.is_final(m):
+                        rdb.execute("INSERT OR IGNORE INTO alt_attempts VALUES (?,?,?,?)", (prov, gid, NOW.isoformat(), "NOT_FINAL"))
+                        continue
+                    raw, err = api.box(eid)
+                    p = cls.parse(m, raw) if not err else None
+                    rdb.execute("INSERT OR IGNORE INTO alt_attempts VALUES (?,?,?,?)", (prov, gid, NOW.isoformat(), err or ("OK" if p else "UNPARSEABLE")))
+                    if p:
+                        rdb.execute("INSERT OR IGNORE INTO alt_results VALUES (?,?,?,?,?)", (prov, p["event_id"], gid, NOW.isoformat(), json.dumps(p)))
+                        fetched += 1
+                for g in gs:          # games the provider did not list on that date
+                    if not rdb.execute("SELECT 1 FROM alt_attempts WHERE provider=? AND game_id=? AND at=?", (prov, g["game_id"], NOW.isoformat())).fetchone():
+                        rdb.execute("INSERT OR IGNORE INTO alt_attempts VALUES (?,?,?,?)", (prov, g["game_id"], NOW.isoformat(), "NOT_LISTED"))
+            rdb.execute("INSERT OR REPLACE INTO alt_usage VALUES (?,?,?,?)", (prov, NOW.isoformat(), api.calls, api.credits))
+            rdb.commit()
+            ps.update({"state": "ERROR" if errors and not fetched else "OK", "calls": api.calls, "credits": api.credits,
+                       "fetched": fetched, "errors": errors[:5]})
+        # verification against official boxes
+        for gid, p in latest(prov).items():
+            if gid in off and not rdb.execute("SELECT 1 FROM alt_validation WHERE provider=? AND game_id=?", (prov, gid)).fetchone():
+                g = gmap.get(gid)
+                if not g:
+                    continue
+                rows, probs = map_rows(p, roster_of(gid), directory, {"home": g["home_team_id"], "away": g["away_team_id"]})
+                exact = -1 if rows is None else int(not (probs := compare(off[gid][0], rows, off[gid][1], (p["home_pts"], p["away_pts"]))))
+                rdb.execute("INSERT OR REPLACE INTO alt_validation VALUES (?,?,?,?,?)", (prov, gid, exact, json.dumps(probs[:20]), NOW.isoformat()))
+        rdb.commit()
+        ps["validation"] = status_of(rdb, prov)
+
+    # acceptance of pending games
+    verified = [p for p in ("highlightly", "dunkapi") if status_of(rdb, p)["status"] == "VERIFIED"]
+    lat = {p: latest(p) for p in ("highlightly", "dunkapi")}
+    acc, skipped = [], {}
+    for g in pending:
+        gid = g["game_id"]
+        if rdb.execute("SELECT 1 FROM alt_boxes WHERE game_id=?", (gid,)).fetchone():
+            continue
+        cands = {}
+        for prov in ("highlightly", "dunkapi"):
+            p = lat[prov].get(gid)
+            if not p:
+                continue
+            rows, probs = map_rows(p, roster_of(gid), directory, {"home": g["home_team_id"], "away": g["away_team_id"]})
+            if rows is None:
+                skipped[f"{prov}:{gid}"] = probs[:5]; continue
+            ok_m, why = minutes_consistent(rows)
+            if not p.get("final"):
+                skipped[f"{prov}:{gid}"] = ["not final"]; continue
+            if p.get("score_check") is False or not ok_m:
+                skipped[f"{prov}:{gid}"] = ["score/minutes inconsistent", why]; continue
+            cands[prov] = (p, rows)
+        if len(cands) == 2:                              # both have it: they must agree exactly
+            (p1, r1), (p2, r2) = cands["highlightly"], cands["dunkapi"]
+            diff = compare(r1, r2, (p1["home_pts"], p1["away_pts"]), (p2["home_pts"], p2["away_pts"]))
+            if diff:
+                skipped[gid] = ["providers disagree"] + diff[:4]; continue
+        use = next((p for p in verified if p in cands), None)
+        if use is None:
+            if cands:
+                skipped[gid] = ["provider not VERIFIED yet against official boxes"]
+            continue
+        p, rows = cands[use]
+        checks = {"verified_provider": use, "validation": status_of(rdb, use), "cross_checked_with": [x for x in cands if x != use],
+                  "minutes_consistent": True, "score_check": p.get("score_check")}
+        box = to_nba_box(gid, g, rows, p["home_pts"], p["away_pts"], names, use)
+        rdb.execute("INSERT OR IGNORE INTO alt_boxes VALUES (?,?,?,?,?)", (gid, use, json.dumps(box), json.dumps(checks), NOW.isoformat()))
+        acc.append(gid)
+    rdb.commit()
+    st["accepted"] = acc
+    st["skipped"] = skipped
+    # settlement of accepted boxes in every category DB (champion + shadows), once per (game, db)
+    dbs = {"PROSPECTIVE": pdb, **{f[7:-3]: os.path.join(D, "live", f) for f in sorted(os.listdir(os.path.join(D, "live")))
+                                  if f.startswith("shadow_") and f.endswith(".db")}}
+    settled = []
+    for gid, prov, box_s in rdb.execute("SELECT game_id, provider, box FROM alt_boxes").fetchall():
+        if gid in off:
+            continue                                      # official box exists: the official path settles it
+        box = json.loads(box_s)
+        rows = [{"player_id": f"P{p['personId']}", "team_id": box[k]["teamId"], "played": int(p["played"] == "1"),
+                 "available": int(p["played"] == "1"), "minutes": iso_duration_minutes(p["statistics"]["minutes"]) or 0.0,
+                 "pts": p["statistics"]["points"], "reb": p["statistics"]["reboundsTotal"], "ast": p["statistics"]["assists"],
+                 "fg3m": p["statistics"]["threePointersMade"]} for k in ("homeTeam", "awayTeam") for p in box[k]["players"]]
+        hs, as_ = box["homeTeam"]["score"], box["awayTeam"]["score"]
+        for name, dbp in dbs.items():
+            if rdb.execute("SELECT 1 FROM alt_settled WHERE game_id=? AND db=?", (gid, name)).fetchone():
+                continue
+            s = Store(dbp)
+            g = s.q("SELECT * FROM games WHERE game_id=?", (gid,))
+            snap = pregame_snapshot(s, gid, g[0]["tip_utc"]) if g else None
+            if not snap:
+                continue
+            if s.q("SELECT 1 FROM forecast_publications WHERE snapshot_id=? AND publication='CONDITIONAL'", (snap["snapshot_id"],)):
+                # scenario matching needs the official inactive list (dressed vs not), which providers do not give
+                st.setdefault("conditional_not_settled", []).append(f"{gid}:{name}")
+                continue
+            s.upsert_game({**dict(g[0]), "status": 3, "home_score": hs, "away_score": as_})
+            r = settle_published(s, gid, rows, hs, as_)
+            s.commit()
+            rdb.execute("INSERT OR IGNORE INTO alt_settled VALUES (?,?,?,?,?)", (gid, name, prov, NOW.isoformat(), r.get("status")))
+            settled.append({"game_id": gid, "db": name, "status": r.get("status")})
+            with open(os.path.join(D, "live", "settlement_audit.jsonl"), "a") as f:
+                f.write(json.dumps({"at": NOW.isoformat(), "game_id": gid, "db": name, "source": prov.upper(),
+                                    "validation": status_of(rdb, prov), "result": r.get("status")}) + "\n")
+    rdb.commit()
+    st["settled"] = settled
+    st["pending_games"] = [g["game_id"] for g in pending if not rdb.execute("SELECT 1 FROM alt_boxes WHERE game_id=?", (g["game_id"],)).fetchone()]
+    json.dump(st, open(sp, "w"), indent=1, default=str)
+    print(json.dumps(st, indent=1, default=str))
+
+
+if __name__ == "__main__":
+    main()

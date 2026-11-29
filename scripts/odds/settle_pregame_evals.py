@@ -1,4 +1,5 @@
-"""Settle the immutable pregame quote evaluations (data/odds/pregame_evals.db) against OFFICIAL box scores only.
+"""Settle the immutable pregame quote evaluations (data/odds/pregame_evals.db) against final boxes: OFFICIAL NBA boxes, or alternate boxes accepted by scripts/results_cycle.py
+(provider verified against official boxes); the source is stored per row.
 
 Per (game, provider, book, market, team/player, side): decision = FIRST capture recorded before tip (with the model
 probability of the snapshot in force), closing = LAST capture before tip. Outcome at the decision line:
@@ -53,14 +54,8 @@ def settle(D=D):
         return 0, 0
     E = sqlite3.connect(f"file:{ep}?mode=ro", uri=True); E.row_factory = sqlite3.Row
     S = sqlite3.connect(os.path.join(D, "odds", "pregame_settled.db")); S.executescript(SCHEMA)
-    boxes = {}
-    arch = os.path.join(D, "s2627", "nba_2026_27_pbp_box.jsonl.gz")
-    if os.path.exists(arch):
-        for line in gzip.open(arch, "rt"):
-            if line.strip():
-                b = json.loads(line)["box"]
-                if int(b.get("gameStatus", 0)) == 3:
-                    boxes[b["gameId"]] = b
+    from nba_platform.results.finals import final_boxes, source_text
+    boxes = final_boxes(D)
     groups = defaultdict(list)
     for r in E.execute("SELECT * FROM evals WHERE captured_at < tip_utc ORDER BY captured_at"):
         groups[(r["game_id"], r["provider"], r["book"], r["market"], r["team_side"], r["player_id"], r["side"])].append(dict(r))
@@ -95,7 +90,7 @@ def settle(D=D):
                 actual = float(hs + as_ if mk == "TOTAL" else (hs if ts == "home" else as_)); oc = outcome(side, actual, d["line"])
         S.execute("INSERT INTO settled VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                   (gid, prov, book, mk, ts, pid, side, d["captured_at"], d["line"], d["price"], d["price_other"], d["p_model"], d["p_push"],
-                   d["reliability"], c["captured_at"], c["line"], c["price"], c["price_other"], actual, oc, "NBA official box score", now))
+                   d["reliability"], c["captured_at"], c["line"], c["price"], c["price_other"], actual, oc, source_text(b), now))
         added += 1
     S.commit()
     return added, pending
@@ -140,6 +135,8 @@ def summarize(D=D):
                       "roi_flat": float(prof.mean()), "roi_ci95": boot(pg(2)),
                       "clv_mean": float(np.mean(clv)) if clv else None, "clv_n": len(clv)})
         out["by_side"][k] = m
+    from nba_platform.reliability.model_evidence import by_market
+    out["model_evidence"] = by_market(rows, no_vig_pair)
     return out
 
 

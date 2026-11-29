@@ -324,6 +324,19 @@ class Autopilot:
         # the league re-publishes the report every 15 min: only a different player/status set is news
         return statuses(now.isoformat()) != statuses(ref)
 
+    RECHECK_HOURS = 12
+
+    def needs_recheck(self, game_id: str, now: datetime) -> bool:
+        """True when a snapshot exists and neither it nor any later refresh job (window, EVENT or RECHECK) evaluated
+        the game's inputs in the last RECHECK_HOURS. Keeps far-from-tip forecasts from silently ageing past 24 h."""
+        snap = self.s.latest_forecast(game_id)
+        if snap is None:
+            return False
+        last_job = self.s.q("SELECT MAX(finished_at) FROM job_runs WHERE job=? AND status IN ('OK','SKIPPED')",
+                            (f"refresh:{game_id}",))[0][0] or ""
+        last = max(snap["created_at"], last_job)
+        return (now - parse_utc(last)).total_seconds() >= self.RECHECK_HOURS * 3600
+
     def windows_done(self, game_id: str) -> set[str]:
         return {r["refresh_window"] for r in self.s.q(
             "SELECT DISTINCT refresh_window FROM forecast_snapshots WHERE game_id=?", (game_id,))} | {
@@ -343,10 +356,12 @@ class Autopilot:
                 w = due_window(tip, now, self.windows_done(g["game_id"]))
                 if w is None and self.event_refresh and now < tip and self.injury_news(g["game_id"], now):
                     w = W.EVENT          # new official injury report since the last snapshot/check: re-evaluate now
+                if w is None and self.event_refresh and now < tip and self.needs_recheck(g["game_id"], now):
+                    w = W.RECHECK        # no window due and the last evaluation is old: re-check every input hash
                 if w is None:
                     continue
                 res = self.refresh_game(g, w, now)
-                job_id = f"{g['game_id']}:{w.value}" + (f":{now.strftime('%Y%m%dT%H%M%S')}" if w is W.EVENT else "")
+                job_id = f"{g['game_id']}:{w.value}" + (f":{now.strftime('%Y%m%dT%H%M%S')}" if w in (W.EVENT, W.RECHECK) else "")
                 self.s.log_job(job_id, f"refresh:{g['game_id']}",
                                {"COMPUTED": "OK", "SKIPPED_NO_CHANGE": "SKIPPED"}.get(res.status, "FAILED"),
                                w.value if res.status == "SKIPPED_NO_CHANGE" else res.detail)

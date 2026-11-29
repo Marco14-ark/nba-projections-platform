@@ -26,25 +26,21 @@ rng = np.random.default_rng(11)
 
 
 def boxes(arch):
+    """Final boxes: official archive + accepted alternate boxes (nba_platform.results.finals). arch locates the data dir."""
+    from nba_platform.results.finals import final_boxes
     out = {}
-    if not os.path.exists(arch):
-        return out
-    for line in gzip.open(arch, "rt"):
-        if not line.strip():
-            continue
-        g = json.loads(line)["box"]
-        if int(g.get("gameStatus", 0)) != 3:
-            continue
+    for gid, g in final_boxes(os.path.dirname(os.path.dirname(arch))).items():
         rows = {}
         for side in ("homeTeam", "awayTeam"):
             for p in g[side]["players"]:
                 st = p.get("statistics") or {}
                 v = lambda k: st.get(k, 0) or 0
                 rows[f"P{p['personId']}"] = {"played": str(p.get("played", "0")) == "1", "starter": str(p.get("starter", "0")) == "1",
+                                            "starter_known": p.get("starter") is not None,
                                             "team": g[side]["teamId"], "min": iso_duration_minutes(st.get("minutes")) or 0.0,
                                             "pts": v("points"), "reb": v("reboundsTotal"), "ast": v("assists"), "fg3m": v("threePointersMade"),
                                             "fga": v("fieldGoalsAttempted"), "fgm": v("fieldGoalsMade"), "fg3a": v("threePointersAttempted")}
-        out[g["gameId"]] = {"tip": g.get("gameTimeUTC"), "rows": rows}
+        out[gid] = {"tip": g.get("gameTimeUTC"), "rows": rows, "source": g.get("_source")}
     return out
 
 
@@ -114,7 +110,8 @@ def collect(dbp, B, games, with_dist=True):
             d = dist.get((pid, mk))
             out[(gid, pid, mk)] = {"mean": r[2], "p10": r[3], "p25": r[4], "p75": r[5], "p90": r[6], "y": y, "min_proj": r[7], "p_dnp": r[8],
                                    "crps": crps(d[0], d[1], y) if d else None, "pit": pit(d[0], d[1], y) if d else None,
-                                   "starter": box["starter"], "min": box["min"], "proj_starter": pid in starters}
+                                   "starter": box["starter"] if box.get("starter_known", True) else None, "min": box["min"],
+                                   "proj_starter": pid in starters, "source": B[gid].get("source")}
     return out, meta
 
 
@@ -190,7 +187,7 @@ def main():
             if sel:
                 e = np.array([r["mean"] - r["y"] for r in sel])
                 m["by_projection"].append({"range": [round(float(a), 1), round(float(b), 1)], "n": len(sel), "mae": float(np.abs(e).mean()), "bias": float(e.mean())})
-        roles = {"Titulares": [r for r in rows if r["starter"]], "Suplentes": [r for r in rows if not r["starter"]],
+        roles = {"Titulares": [r for r in rows if r["starter"] is True], "Suplentes": [r for r in rows if r["starter"] is False],
                  "Cambio de rol (|ΔMIN| ≥ 10)": [r for r in rows if r["min_proj"] is not None and abs(r["min"] - r["min_proj"]) >= 10]}
         m["by_role"] = {k: {"n": len(v), "mae": float(np.mean([abs(r["mean"] - r["y"]) for r in v])), "bias": float(np.mean([r["mean"] - r["y"] for r in v]))}
                         for k, v in roles.items() if v}
@@ -250,7 +247,9 @@ def main():
     ps = os.path.join(D, "odds", "pregame_eval_summary.json")
     PS = json.load(open(ps)) if os.path.exists(ps) else {"n_total": 0, "by_side": {}}
     rep["quotes_settled"] = {"source": PS.get("group"), "n_total": PS.get("n_total", 0), "voids": PS.get("voids", 0), "pushes": PS.get("pushes", 0),
-                             "status": "OK" if PS.get("n_total", 0) >= MIN_N else "INSUFFICIENT DATA", "by_side": PS.get("by_side", {})}
+                             "status": "OK" if PS.get("n_total", 0) >= MIN_N else "INSUFFICIENT DATA", "by_side": PS.get("by_side", {}),
+                             "model_evidence": {m: {k: v for k, v in e.items() if k != "calibration"} for m, e in (PS.get("model_evidence") or {}).items()}}
+    rep["result_sources"] = dict(__import__("collections").Counter(B[g]["source"] for g, _ in games))
     # Over/Under calibration against REAL pre-tip lines only (prospective ledger)
     ls = os.path.join(D, "odds", "ledger_summary.json")
     L = json.load(open(ls)) if os.path.exists(ls) else {"n_total": 0, "markets": {}}
@@ -267,7 +266,7 @@ def main():
             continue
         raw = np.array([abs(r["mean"] - r["y"]) for r in ok])
         scaled = np.array([abs(r["mean"] * r["min"] / r["min_proj"] - r["y"]) for r in ok])
-        wrong_start = [r for r in ok if r["proj_starter"] != r["starter"]]
+        wrong_start = [r for r in ok if r["starter"] is not None and r["proj_starter"] != r["starter"]]
         diag[mk] = {"n": len(ok), "mae": float(raw.mean()), "mae_if_minutes_known": float(scaled.mean()),
                     "share_of_error_from_minutes": float(1 - scaled.mean() / raw.mean()) if raw.mean() else None,
                     "starter_mismatch": {"n": len(wrong_start), "rate": len(wrong_start) / len(ok),
@@ -278,7 +277,7 @@ def main():
     rep["largest_pts_misses"] = [{"game_id": r["gid"], "player_id": r["pid"], "player": names.get(r["pid"], r["pid"]), "projected": round(r["mean"], 1), "actual": r["y"],
                                   "min_proj": round(r["min_proj"] or 0, 1), "min_actual": round(r["min"], 1), "starter_proj": r["proj_starter"],
                                   "starter_actual": r["starter"],
-                                  "tags": [t for t, on in (("minutos", abs(r["min"] - (r["min_proj"] or 0)) >= 8), ("titularidad", r["proj_starter"] != r["starter"]),
+                                  "tags": [t for t, on in (("minutos", abs(r["min"] - (r["min_proj"] or 0)) >= 8), ("titularidad", r["starter"] is not None and r["proj_starter"] != r["starter"]),
                                                           ("eficiencia/volumen", abs(r["min"] - (r["min_proj"] or 0)) < 8)) if on]} for r in big]
     # evolution by date (PTS MAE per day)
     ev = defaultdict(list)
