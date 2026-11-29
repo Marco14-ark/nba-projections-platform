@@ -16,7 +16,7 @@ Why: cdn.nba.com answers 403 to GitHub runners, so finished games stopped settli
     scenarios are skipped unless every condition is decided by the box), logged to live/settlement_audit.jsonl.
 An official box, if it ever arrives, always wins (the official path settles first; accepted alt boxes are kept for audit).
 Without keys: state NO_KEY, nothing fetched."""
-import gzip, json, os, sqlite3, sys
+import gzip, json, os, re, sqlite3, sys
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -276,6 +276,9 @@ def main():
                 rdb.execute("INSERT OR REPLACE INTO alt_validation VALUES (?,?,?,?,?)", (ptag, gid, exact, json.dumps(probs[:20]), NOW.isoformat()))
         rdb.commit()
         ps["validation"] = {**status_of(rdb, ptag), "parser": ptag}
+        # what disagreed, without the numbers (field names and identities only)
+        ps["validation_problems"] = {gid: sorted({re.sub(r"\s[-\d.]+\s+vs\s+[-\d.]+$", "", x) for x in json.loads(pr)})[:8]
+                                     for gid, ex, pr in rdb.execute("SELECT game_id, exact, problems FROM alt_validation WHERE provider=? AND exact != 1", (ptag,))}
 
     # acceptance of pending games
     verified = [p for p in ("highlightly", "dunkapi") if status_of(rdb, TAG[p])["status"] == "VERIFIED"]
