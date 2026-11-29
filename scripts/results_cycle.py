@@ -33,7 +33,8 @@ D = os.environ.get("NBA_DATA_DIR", "/home/claude/data")
 NOW = datetime.fromisoformat(os.environ["ALT_NOW"]) if os.environ.get("ALT_NOW") else datetime.now(timezone.utc)
 ET = ZoneInfo("America/New_York")
 HL_DAILY, DK_MONTHLY = 90, 450
-RETRY_H, LOOKBACK_D, MIN_AFTER_TIP_H = 2, 10, 3
+RETRY_H, LOOKBACK_D, MIN_AFTER_TIP_H = 2, 21, 3
+VERIFY_TARGET = 30          # official games compared before the verdict is final (status is recomputed on every run)
 MIN_VERIFIED, MIN_EXACT_SHARE = 10, 0.95
 # parsed data, attempts and verification belong to one parser version: a parser fix re-verifies from scratch
 TAG = {"highlightly": f"highlightly@v{Highlightly.PARSER_VERSION}", "dunkapi": f"dunkapi@v{DunkAPI.PARSER_VERSION}"}
@@ -178,6 +179,21 @@ def main():
         names[r["player_id"]] = (r["first_name"] or "", r["last_name"] or "")
         directory.setdefault(r["name_key"], []).append(r["player_id"])
     c.close()
+    # official team rosters (stats.nba.com commonteamroster, captured with the bundles): identify players who have not
+    # appeared in an official box yet (rookies, two-way), by NBA personId
+    import glob as _glob
+    from nba_platform.core.names import name_key_from_full as _nk
+    for f_ in sorted(_glob.glob(os.path.join(D, "live", "bundle_*.json")), reverse=True):
+        b_ = json.load(open(f_))
+        if b_.get("rosters"):
+            for rr in b_["rosters"]:
+                pid_ = f"P{rr['PLAYER_ID']}"
+                k_ = _nk(str(rr.get("PLAYER", "")))
+                if pid_ not in names and k_:
+                    parts = str(rr.get("PLAYER", "")).split(" ", 1)
+                    names[pid_] = (parts[0], parts[1] if len(parts) > 1 else "")
+                    directory.setdefault(k_, []).append(pid_)
+            break
     gmap = {g["game_id"]: g for g in games}
     rdb = sqlite3.connect(os.path.join(D, "odds", "alt_results.db")); rdb.executescript(SCHEMA)
     off = official_rows(os.path.join(D, "s2627", "nba_2026_27_pbp_box.jsonl.gz"))
@@ -223,8 +239,8 @@ def main():
         if vstat["status"] != "VERIFIED":
             done_v = {r[0] for r in rdb.execute("SELECT game_id FROM alt_validation WHERE provider=?", (ptag,))}
             ver = sorted([g for g in games if g["game_id"] in off and g["game_id"] not in done_v and g["game_id"] not in have and due(g["game_id"])],
-                         key=lambda g: g["tip_utc"], reverse=True)[:max(0, MIN_VERIFIED + 2 - vstat["games_compared"])]
-            want = ver + want if vstat["status"] == "PENDING" else want
+                         key=lambda g: g["tip_utc"], reverse=True)[:max(0, VERIFY_TARGET - vstat["games_compared"] - vstat["games_unidentified"])][:12]
+            want = ver + want                     # keep verifying (PENDING or FAILED) up to VERIFY_TARGET official games
         if not want:
             ps["state"] = "NOTHING_TO_DO"
         elif budget <= 1:
@@ -267,7 +283,8 @@ def main():
                        "fetched": fetched, "errors": errors[:5]})
         # verification against official boxes
         for gid, p in latest(prov).items():
-            if gid in off and not rdb.execute("SELECT 1 FROM alt_validation WHERE provider=? AND game_id=?", (ptag, gid)).fetchone():
+            prev_v = rdb.execute("SELECT exact FROM alt_validation WHERE provider=? AND game_id=?", (ptag, gid)).fetchone()
+            if gid in off and (prev_v is None or prev_v[0] < 0):     # unidentified players: retry once identities improve
                 g = gmap.get(gid)
                 if not g:
                     continue
@@ -280,6 +297,9 @@ def main():
         ps["validation_problems"] = {gid: sorted({re.sub(r"\s[-\d.]+\s+vs\s+[-\d.]+$", "", x) for x in json.loads(pr)})[:8]
                                      for gid, ex, pr in rdb.execute("SELECT game_id, exact, problems FROM alt_validation WHERE provider=? AND exact != 1", (ptag,))}
 
+    # independent final scores (The Odds API, verified against official boxes) for the per-game cross-check
+    from nba_platform.results.finals import final_scores as _fs
+    IND_SCORES = {k: v for k, v in _fs(D, {}).items() if not v["has_box"]}
     # acceptance of pending games
     verified = [p for p in ("highlightly", "dunkapi") if status_of(rdb, TAG[p])["status"] == "VERIFIED"]
     lat = {p: latest(p) for p in ("highlightly", "dunkapi")}
@@ -301,6 +321,13 @@ def main():
                 skipped[f"{prov}:{gid}"] = ["not final"]; continue
             if p.get("score_check") is False or not ok_m:
                 skipped[f"{prov}:{gid}"] = ["score/minutes inconsistent", why]; continue
+            # independent per-game check: the players' points must add up to the final score of another source
+            ind = IND_SCORES.get(gid)
+            if ind is None:
+                skipped[f"{prov}:{gid}"] = ["waiting for an independent final score"]; continue
+            sums = (int(sum(r["pts"] for r in rows if r["side"] == "home")), int(sum(r["pts"] for r in rows if r["side"] == "away")))
+            if sums != (ind["home"], ind["away"]) or (p["home_pts"], p["away_pts"]) != sums:
+                skipped[f"{prov}:{gid}"] = ["player points do not add up to the independent final score"]; continue
             cands[prov] = (p, rows)
         if len(cands) == 2:                              # both have it: they must agree exactly
             (p1, r1), (p2, r2) = cands["highlightly"], cands["dunkapi"]

@@ -138,8 +138,29 @@ def _load(tmp_path, monkeypatch, bad_game=None):
     return rc, calls
 
 
+def _ind_score(d, gid, h, a):
+    S = sqlite3.connect(d / "odds" / "scores.db")
+    S.executescript("""CREATE TABLE IF NOT EXISTS final_scores (game_id TEXT PRIMARY KEY, provider TEXT, provider_event_id TEXT,
+              home_pts INTEGER, away_pts INTEGER, last_update TEXT, fetched_at TEXT);
+              CREATE TABLE IF NOT EXISTS score_checks (game_id TEXT PRIMARY KEY, provider TEXT, exact INTEGER, detail TEXT, checked_at TEXT);""")
+    S.execute("INSERT INTO final_scores VALUES (?,?,?,?,?,?,?)", (gid, "the_odds_api", "e", h, a, "x", "x")); S.commit()
+
+
+def test_waits_for_independent_score_and_rejects_points_that_do_not_add_up(tmp_path, monkeypatch):
+    _setup(tmp_path)
+    rc, _ = _load(tmp_path, monkeypatch)
+    rc.main()
+    st = json.load(open(tmp_path / "odds" / "alt_results_status.json"))
+    assert st["accepted"] == [] and "independent" in st["skipped"]["highlightly:0022600000"][0]
+    _ind_score(tmp_path, "0022600000", 51, 38)                       # another source says 51: the box sums to 50
+    rc, _ = _load(tmp_path, monkeypatch); rc.main()
+    st = json.load(open(tmp_path / "odds" / "alt_results_status.json"))
+    assert st["accepted"] == [] and "add up" in st["skipped"]["highlightly:0022600000"][0]
+
+
 def test_cycle_verifies_then_accepts_and_never_duplicates(tmp_path, monkeypatch):
     _setup(tmp_path)
+    _ind_score(tmp_path, "0022600000", 50, 38)
     rc, calls = _load(tmp_path, monkeypatch)
     rc.main()
     st = json.load(open(tmp_path / "odds" / "alt_results_status.json"))
