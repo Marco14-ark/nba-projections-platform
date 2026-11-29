@@ -7,9 +7,9 @@ HTML = open(os.path.join(ROOT, "web", "index.html"), encoding="utf-8").read()
 
 
 def test_required_sections_present():
-    for s in ("Player Props", "Game Markets", "Market Opportunities", "Results", "Advanced Analysis", "Projected", "Line", "Over", "Under",
-              "Win %", "Expected Total", "Last updated", "NO MARKET DATA", "STALE DATA", "DATA UNAVAILABLE", "NO BET · investigación",
-              "Plantilla incierta", "Hoy", "Mañana", "Próximos", "Resultados"):
+    for s in ("Player Props", "Game Markets", "Market Opportunities", "Results", "Model Performance", "Advanced Analysis", "Proyección", "Línea",
+              "Over", "Under", "Marcador<br>esperado", "Moneyline", "Spread", "Team Totals", "NO MARKET DATA", "STALE DATA", "DATA UNAVAILABLE",
+              "Plantilla incierta", "Desactualizado", "Over %", "Under %", "Dif."):
         assert s in HTML, s
 
 
@@ -31,8 +31,8 @@ def test_no_hardcoded_odds_or_lines():
 
 def test_over_under_shown_only_with_a_real_line():
     # model-only cards show no Over/Under % at all (no line -> no probability), real ones show the book line
-    assert "if (x.model_only) { po = null; pu = null; }" in HTML
-    assert '<div class="k">Line</div><div class="v">${line ?? "—"}</div>' in HTML
+    assert "const po = x.model_only ? null : o?.p_model, pu = x.model_only ? null : u?.p_model;" in HTML
+    assert '<div class="k">Línea</div><div class="v">${line ?? "—"}</div>' in HTML
 
 
 def test_images_are_licensed_only():

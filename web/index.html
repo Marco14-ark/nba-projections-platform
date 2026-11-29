@@ -263,6 +263,17 @@ header.top { backdrop-filter: blur(10px); background: rgba(7,10,16,.82); }
 @keyframes sk { from { background-position: -400px 0 } to { background-position: 400px 0 } }
 @media (prefers-reduced-motion: reduce) { .match, .pc3, .probbar span, .skel { transition: none; animation: none; } }
 @media (max-width: 520px) { .hero2 .big { font-size: 46px; } .badge.lg { width: 56px; height: 56px; font-size: 19px; } .mgrid2, .pgrid2 { grid-template-columns: 1fr; } .match .side .pr { font-size: 30px; } }
+.alert1 { border-left: 3px solid var(--warn); background: rgba(247,192,74,.07); padding: 7px 10px; border-radius: 8px; font-size: 13px; margin: 6px 0 10px; }
+.alert1.sm { margin: 0; padding: 5px 8px; font-size: 12px; text-align: center; }
+.ctrl .seg button { padding: 7px 11px; white-space: nowrap; }
+.ctrl { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; margin: 4px 0 12px; }
+details.more { position: relative; }
+details.more > summary { list-style: none; cursor: pointer; color: var(--muted); padding: 7px 12px; border-radius: 8px; font: 600 17px var(--font-display); letter-spacing: .03em; }
+details.more > summary::-webkit-details-marker { display: none; }
+details.more[open] > summary { color: var(--text); background: var(--panel-2); }
+details.more .menu { position: absolute; right: 0; top: 40px; z-index: 40; background: var(--panel-2); border: 1px solid var(--line); border-radius: 12px; padding: 6px; display: grid; min-width: 200px; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+details.more .menu a { padding: 8px 10px; border-radius: 8px; font-size: 15px; }
+.gtabs { position: sticky; top: 58px; z-index: 5; background: var(--bg); }
 </style>
 </head>
 <body>
@@ -270,13 +281,10 @@ header.top { backdrop-filter: blur(10px); background: rgba(7,10,16,.82); }
   <div class="top-inner">
     <div class="brand"><span class="brand-mark" aria-hidden="true"></span>NBA MODEL</div>
     <nav class="tabs" aria-label="Secciones">
-      <a href="#overview" data-v="overview">Overview</a>
-      <a href="#props" data-v="props">Player Props</a>
-      <a href="#markets" data-v="markets">Game Markets</a>
-      <a href="#opps" data-v="opps">Market Opportunities</a>
-      <a href="#players" data-v="players">Player Pages</a>
-      <a href="#results" data-v="results">Results</a>
-      <a href="#performance" data-v="performance">Model Performance</a>
+      <a href="#overview" data-v="overview">Partidos</a>
+      <details class="more"><summary>Más</summary><div class="menu">
+        <a href="#results" data-v="results">Results</a><a href="#performance" data-v="performance">Model Performance</a>
+        <a href="#opps" data-v="opps">Market Opportunities</a><a href="#props" data-v="props">Todas las props</a><a href="#markets" data-v="markets">Todos los mercados</a><a href="#players" data-v="players">Jugadores</a></div></details>
     </nav>
     <div class="status" id="status"></div>
   </div>
@@ -366,7 +374,8 @@ async function teamPlayers(tri) { if (!S.teams[tri]) S.teams[tri] = await getJSO
 function initials(name) { return esc(String(name).split(" ").filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase()); }
 function logo(t) { return `<div class="logo" title="${esc(t.city + " " + t.name)}">${esc(t.tri)}</div>`; }
 
-function renderStatus() {
+function renderStatus() { $("#status").innerHTML = ""; return;
+  /* status pills moved out of the main UI (still in Advanced pages) */
   const m = S.meta;
   const ageH = (Date.now() - new Date(m.generated_at)) / 3.6e6;
   const cls = ageH < 8 ? "good" : ageH < 30 ? "warn" : "bad";
@@ -435,6 +444,13 @@ function valTag(v, hasOdds) {
   const [cls, lab] = VAL[v.status] || ["", v.status];
   const why = (v.reasons || []).map(r => { const [k, ...x] = r.split(":"); return (VAL_WHY[k] || k) + (x.length ? " (" + x.join(" ") + ")" : ""); }).join(" · ");
   return `<span class="tag ${cls}" title="${esc(why)}">${esc(lab)}</span>${hasOdds === false ? ` <span class="tag">Sin cuotas</span>` : ""}`;
+}
+function critAlert(f) {
+  const v = f?.validity; if (!v || v.status === "CURRENT") return "";
+  const lead = { ROSTER_UNCERTAIN: "ROSTER_UNCERTAIN", OUTDATED: "INJURY_AFTER", CONDITIONAL: "CONDITIONAL", STALE_STATS: "STALE_STATS" }[v.status] || "";
+  const rs = [...(v.reasons || [])].sort((a, b) => (b.startsWith(lead) ? 1 : 0) - (a.startsWith(lead) ? 1 : 0) || (b.startsWith("OUTDATED_WINDOW") ? 1 : 0) - (a.startsWith("OUTDATED_WINDOW") ? 1 : 0));
+  const why = rs.map(r => { const [k, ...x] = r.split(":"); return (VAL_WHY[k] || k) + (x.length && k !== "OUTDATED_AGE" ? " (" + x.join(" ").slice(0, 80) + ")" : ""); });
+  return `<div class="alert1"><b>${esc(VAL[v.status]?.[1] || v.status)}</b> · ${esc(why[0] || "")}${why.length > 1 ? ` <span class="muted">+${why.length - 1}</span>` : ""}</div>`;
 }
 function valNote(v) {
   if (!v || v.status === "CURRENT") return "";
@@ -713,9 +729,14 @@ async function viewGame(gid) {
     <div class="hero2" style="margin-bottom:10px"><div class="sb"><div class="side">${badge(d.away.tri, "lg")}<div style="font:600 15px var(--font-display)">${esc(d.away.city)} ${esc(d.away.name)}</div></div>
       <div class="lbl">${d.status === "FINAL" ? `<span class="big" style="font-size:40px">${d.final.away}–${d.final.home}</span><br>Final` : `<b style="font:700 22px var(--font-display);color:var(--text)">${hfmt(d.tip_utc)}</b><br>CDMX`}</div>
       <div class="side">${badge(d.home.tri, "lg")}<div style="font:600 15px var(--font-display)">${esc(d.home.city)} ${esc(d.home.name)}</div></div></div>
-      <div class="bar" style="justify-content:center">${stateBadge(d)}${valTag(f.validity, f.odds?.status === "OK")}<span class="tag">Last updated ${esc(tfmt(f.created_at))}</span></div></div>
-    ${liveLine(d)}${valNote(f.validity)}${dataBanner()}
-    <details class="adv" style="margin:0 0 10px"><summary>Frescura y detalles del pronóstico</summary>
+      ${gameState(d) !== "PREGAME" ? `<div class="bar" style="justify-content:center">${stateBadge(d)}</div>` : ""}</div>
+    ${liveLine(d)}${critAlert(f)}
+    <div class="gtabs" role="tablist">${[["pp", "Player Props"], ["gm", "Game Markets"]].map(([k, l]) => `<button role="tab" data-gtab="${k}" class="${k === S.gtab ? "on" : ""}">${l}</button>`).join("")}</div>
+    <div data-pane="pp">${propsTab(d)}</div>
+    <div data-pane="gm">${gmSimple(d)}
+</div>
+    <details class="adv"><summary>Advanced Analysis</summary>
+    <h3 style="margin-top:12px">Frescura y detalles del pronóstico</h3>
     <div class="bar">${stateBadge(d)}${windowTag(f)}${pubTag(f)}${f.flag === "PARTIAL_DATA" ? `<span class="tag cond">Datos parciales</span>` : ""}</div>
     ${liveLine(d)}${gameState(d) !== "PREGAME" ? `<div class="note">Las proyecciones de esta página son el pronóstico pregame congelado a las ${tfmt(f.created_at)}. No hay modelo durante el partido; el marcador real se muestra aparte.</div>` : ""}${overdue(d)}
     ${f.late_status_conflicts?.length ? `<div class="note warn">Reporte oficial posterior al snapshot: ${f.late_status_conflicts.map(x => esc(x.player) + " " + esc(STATUS_ES[x.status] || x.status) + " (" + tfmt(x.report_ts) + ")").join(", ")}. Las proyecciones afectadas se recalculan en la siguiente ventana.</div>` : ""}
@@ -723,18 +744,14 @@ async function viewGame(gid) {
     <details class="tech"><summary>Detalles técnicos del snapshot</summary>
       <div>Snapshot ${esc(f.snapshot_id)} · creado ${esc(f.created_at)} · ${esc(f.minutes_before_tip)} min antes del inicio · hash de insumos ${esc(f.input_hash)} · modelo ${esc(f.model)} ${esc(f.model_version)} · stack ${esc(f.stack)} · calibración ${esc(f.calibration)} · publicación ${esc(f.publication.GAME)}${f.data_flags?.length ? " · banderas: " + esc(f.data_flags.join(", ")) : ""}</div></details>
     ${mk.length > 1 ? `<div class="note warn">Hay jugadores en duda sin probabilidad justificada para esta ventana. El modelo publica un pronóstico separado para cada escenario y, al terminar el partido, solo se evalúa el escenario que ocurrió.</div>` : ""}
-    </details>
-    <div class="gtabs" role="tablist">${[["sum", "Resumen"], ["pp", "Player Props"], ["gm", "Game Markets"], ["bk", "Casas"]].map(([k, l]) => `<button role="tab" data-gtab="${k}" class="${k === S.gtab ? "on" : ""}">${l}</button>`).join("")}</div>
-    <div data-pane="pp">${propsTab(d)}</div>
-    <div data-pane="gm">${gmSimple(d)}
-      <details class="adv"><summary>Advanced Analysis</summary>${gameMarketsSection(d)}<div class="card"><h3>Todas las ofertas reales por mercado</h3>${bestOffers(d)}</div>${distCard(d)}
+      ${gameMarketsSection(d)}<div class="card"><h3>Todas las ofertas reales por mercado</h3>${bestOffers(d)}</div>${distCard(d)}
       <div class="card"><h3>Alternativas del modelo</h3>
       <div class="two">
         <div><div class="small muted">Spread ${esc(d.home.tri)}: P(cubre)</div><div class="table-wrap" style="border:0"><table><tbody>${mk[0].markets.alt_spreads_home.filter((_, i) => i % 3 === 0).map(a => `<tr><td class="n">${sgn(a.line)}</td><td class="n">${pct(a.p)}</td><td class="n muted">${odds(american(a.p))}</td></tr>`).join("")}</tbody></table></div></div>
         <div><div class="small muted">Total: P(over)</div><div class="table-wrap" style="border:0"><table><tbody>${mk[0].markets.alt_totals.filter((_, i) => i % 3 === 0).map(a => `<tr><td class="n">${f1(a.line)}</td><td class="n">${pct(a.p_over)}</td><td class="n muted">${odds(american(a.p_over))}</td></tr>`).join("")}</tbody></table></div></div>
-      </div>${mk.length > 1 ? `<div class="small muted">Alternativas del primer escenario: ${mk[0].conditions.map(c => esc(c.player) + (c.state === "OUT" ? " no juega" : " juega")).join(", ")}.</div>` : ""}</div></details></div>
-    <div data-pane="bk">${bookSection(d)}</div>
-    <div data-pane="sum">
+      </div>${mk.length > 1 ? `<div class="small muted">Alternativas del primer escenario: ${mk[0].conditions.map(c => esc(c.player) + (c.state === "OUT" ? " no juega" : " juega")).join(", ")}.</div>` : ""}</div>
+    ${bookSection(d)}
+    <div>
     <div class="two">${scen}</div>
     ${absencesCard(d) || ""}
     <div class="two">
@@ -745,11 +762,11 @@ async function viewGame(gid) {
       </div>`}
     </div>
     ${labels.map(l => `<div class="section-title"><h3>Proyecciones${l.conditions.length ? " · " + l.conditions.map(c => esc(c.player) + (c.state === "OUT" ? " no juega" : " juega")).join(", ") : ""}</h3><span class="small muted">Toca un jugador para ver su distribución</span></div>${ptable(l.label)}`).join("")}
-    </div>`;
+    </div></details>`;
   document.querySelectorAll("tr[data-pid]").forEach(r => r.onclick = () => playerDrawer(props.find(p => p.player_id === r.dataset.pid && p.scenario === r.dataset.sc), d, labels));
   const showTab = k => { S.gtab = k; document.querySelectorAll("[data-gtab]").forEach(b => b.classList.toggle("on", b.dataset.gtab === k)); document.querySelectorAll("[data-pane]").forEach(x => x.style.display = x.dataset.pane === k ? "" : "none"); };
   document.querySelectorAll("[data-gtab]").forEach(b => b.onclick = () => showTab(b.dataset.gtab));
-  showTab(S.gtab || "pp");
+  showTab(["pp", "gm"].includes(S.gtab) ? S.gtab : "pp");
   bindGameMarkets(d); bindBooks(d); bindPropsTab(d);
 }
 
@@ -923,66 +940,6 @@ function propPairs(d) {
     const best = sides.filter(o => o.ev_conservative != null).sort((a, b) => b.ev_conservative - a.ev_conservative)[0] || sides[0];
     return { ...x, best, captured_at: best?.captured_at, line_type: best?.line_type };
   });
-}
-function propsTab(d) {
-  const pairs = propPairs(d);
-  const has = pairs.length > 0;
-  const books = [...new Set(pairs.map(x => x.book))].sort();
-  const teams = [d.away.tri, d.home.tri];
-  const cond = d.props.labels.length > 1 ? `<div class="note warn">Hay escenarios condicionales; se muestra el primero (${d.props.labels[0].conditions.map(c => esc(c.player) + (c.state === "OUT" ? " no juega" : " juega")).join(", ") || "publicado"}). Las cuotas reales de partidos condicionales quedan como NO BET.</div>` : "";
-  S.ppm = S.ppm || "PTS";
-  return `<div class="section-title"><h3>Player Props</h3><span class="small muted">${has ? `${pairs.length} líneas reales · ${books.map(BOOK_ES).map(esc).join(", ")}` : "Proyecciones del modelo · sin líneas de casas todavía"}</span></div>
-    ${has ? "" : `<div class="small muted" style="margin:4px 0 8px"><span class="tag">NO MARKET DATA</span> Sin líneas reales para este partido todavía.</div>`}${cond}
-    <div class="bar mchips" role="group" aria-label="Mercado">${["ALL", ...PMKTS].map(k => `<button class="chip ${k === S.ppm ? "on" : ""}" data-ppm="${k}">${k === "ALL" ? "Todos" : k}</button>`).join("")}</div>
-    <div class="bar">
-      <select id="ppt" aria-label="Equipo"><option value="">Ambos equipos</option>${teams.map(t => `<option>${esc(t)}</option>`).join("")}</select>
-      <input type="search" id="ppq" placeholder="Buscar jugador" aria-label="Buscar jugador">
-      ${has ? `<select id="ppb" aria-label="Casa"><option value="">Todas las casas</option>${books.map(b => `<option value="${esc(b)}">${esc(BOOK_ES(b))}</option>`).join("")}</select>
-      <select id="pps" aria-label="Lado"><option value="">Over y Under</option><option value="over">Mejor lado: Over</option><option value="under">Mejor lado: Under</option></select>
-      <select id="ppp" aria-label="Probabilidad mínima"><option value="0">Cualquier probabilidad</option><option value="0.55">Lado favorito ≥ 55%</option><option value="0.6">≥ 60%</option><option value="0.65">≥ 65%</option></select>
-      <select id="ppd" aria-label="Diferencia contra la línea"><option value="0">Cualquier diferencia</option><option value="1">|Proyección − línea| ≥ 1</option><option value="2">≥ 2</option><option value="3">≥ 3</option></select>
-      <select id="ppe" aria-label="EV conservador"><option value="-9">Cualquier EV</option><option value="0">EV conservador > 0</option></select>
-      <select id="ppo" aria-label="Orden"><option value="imp">Jugadores importantes primero</option><option value="ev">Mejor EV conservador</option><option value="prob">Mayor probabilidad</option><option value="diff">Mayor diferencia vs línea</option></select>
-      <label class="small"><input type="checkbox" id="ppall"> Todas las casas y líneas</label>` : `<select id="ppo" aria-label="Orden"><option value="imp">Jugadores importantes primero</option><option value="proj">Mayor proyección</option></select>`}
-      <label class="small"><input type="checkbox" id="pptable"> Vista tabla</label></div>
-    <div id="ppbody"></div>
-    <details style="margin-top:12px"><summary class="small" style="cursor:pointer">Jugadores con pocos minutos proyectados (<span id="ppsecn">0</span>) — siguen en todos los cálculos</summary><div id="ppsec" style="margin-top:8px"></div></details>
-    <details class="adv"><summary>Advanced Analysis</summary><div class="small muted">Probabilidades: 10,000 simulaciones Monte Carlo del snapshot congelado; calibración BETA_MKT solo en medias líneas de PTS/REB/AST/3PM/PRA. Proyección = media simulada (no es la probabilidad de superar la línea). Diferencia = proyección − línea. Edge = probabilidad del modelo sin push − probabilidad sin vig de la casa. EV por unidad apostada; EV conservador resta el error de calibración medido y 2 errores Monte Carlo. Cada tarjeta usa la línea y las dos cuotas de una sola casa. Toca una tarjeta para ver la distribución completa, el intervalo de confianza y la calculadora.</div></details>`;
-}
-function bindPropsTab(d) {
-  if (!$("#ppbody")) return;
-  S.curVal = d.forecast.validity;
-  const lb0 = d.props.labels[0]?.label;
-  const pls = d.props.players.filter(p => p.scenario === lb0);
-  const byId = Object.fromEntries(pls.map(p => [p.player_id, p]));
-  const pairs = propPairs(d), has = pairs.length > 0;
-  const v = id => $("#" + id) ? ($("#" + id).type === "checkbox" ? $("#" + id).checked : $("#" + id).value) : "";
-  const fav = x => Math.max(x.over?.p_model ?? 0, x.under?.p_model ?? 0);
-  const diff = x => (byId[x.player_id]?.markets[x.market]?.mean ?? NaN) - x.line;
-  const run = () => {
-    const q = String(v("ppq")).toLowerCase(), team = v("ppt"), mk = S.ppm === "ALL" ? "" : S.ppm, bk = v("ppb"), sd = v("pps"), ord = v("ppo");
-    let rows;
-    if (has) {
-      rows = pairs.filter(x => { const p = byId[x.player_id]; return p && (!team || p.team === team) && (!mk || x.market === mk) && (!bk || x.book === bk) && (!sd || x.best?.side === sd) && (!q || p.player.toLowerCase().includes(q))
-        && fav(x) >= +v("ppp") && Math.abs(diff(x)) >= +v("ppd") && (x.best?.ev_conservative ?? -9) > +v("ppe"); });
-      if (!v("ppall")) { const b = {}; rows.forEach(x => { const k = x.player_id + "|" + x.market; if (!b[k] || (x.best?.ev_conservative ?? -9) > (b[k].best?.ev_conservative ?? -9)) b[k] = x; }); rows = Object.values(b); }
-    } else {
-      rows = pls.flatMap(p => PMKTS.filter(k => p.markets[k] && (!mk || k === mk)).map(k => ({ player_id: p.player_id, market: k, model_only: true })))
-        .filter(x => { const p = byId[x.player_id]; return (!team || p.team === team) && (!q || p.player.toLowerCase().includes(q)); });
-    }
-    const minutes = x => byId[x.player_id]?.minutes.mean ?? 0;
-    const sorters = { imp: (a, b) => minutes(b) - minutes(a) || a.market.localeCompare(b.market), ev: (a, b) => (b.best?.ev_conservative ?? -9) - (a.best?.ev_conservative ?? -9),
-      prob: (a, b) => fav(b) - fav(a), diff: (a, b) => Math.abs(diff(b)) - Math.abs(diff(a)), proj: (a, b) => (byId[b.player_id].markets[b.market]?.mean ?? 0) - (byId[a.player_id].markets[a.market]?.mean ?? 0) };
-    rows.sort(sorters[ord] || sorters.imp);
-    const main = rows.filter(x => byId[x.player_id].rotation !== "SECONDARY"), sec = rows.filter(x => byId[x.player_id].rotation === "SECONDARY");
-    const render = list => !list.length ? `<div class="muted small" style="padding:10px">Sin jugadores para este filtro.</div>` : v("pptable") ? propTable(list, byId, has) : `<div class="pgrid2">${list.slice(0, 240).map(x => propCard(x, byId[x.player_id])).join("")}</div>`;
-    $("#ppbody").innerHTML = render(main);
-    $("#ppsec").innerHTML = render(sec); $("#ppsecn").textContent = new Set(sec.map(x => x.player_id)).size;
-    document.querySelectorAll("[data-pp]").forEach(r => r.onclick = () => { const [pid, mkk, ln] = r.dataset.pp.split("|"); const p = byId[pid]; if (p) playerDrawer(p, d, d.props.labels, ln !== "" ? { market: mkk, line: +ln } : { market: mkk, line: p.markets[mkk]?.fair_line }); });
-  };
-  document.querySelectorAll("[data-ppm]").forEach(b => b.onclick = () => { S.ppm = b.dataset.ppm; document.querySelectorAll("[data-ppm]").forEach(z => z.classList.toggle("on", z === b)); run(); });
-  ["ppt", "ppb", "pps", "ppp", "ppd", "ppe", "ppo", "ppall", "pptable"].forEach(i => { if ($("#" + i)) $("#" + i).onchange = run; });
-  $("#ppq").oninput = run; run();
 }
 function propTable(list, byId, has) {
   const tr = x => {
@@ -1301,96 +1258,11 @@ function vdot(v) {
 }
 function vshort(v) { return v ? ({ CURRENT: "Actualizado", CONDITIONAL: "Condicionado", STALE_STATS: "Stats incompletas", OUTDATED: "Desactualizado", ROSTER_UNCERTAIN: "Plantilla incierta" }[v.status] || v.status) : "Sin pronóstico"; }
 
-function gameCard(g) {
-  const f = g.forecast, st = gameState(g);
-  const m = f?.markets || (f?.scenarios?.[0] ? { proj_home: f.scenarios[0].proj_home, proj_away: f.scenarios[0].proj_away, p_home_win: f.scenarios[0].p_home_win, total: { mean: f.scenarios[0].total } } : null);
-  const ph = m?.p_home_win, pa = ph == null ? null : 1 - ph;
-  const fav = m && m.proj_home >= m.proj_away ? "home" : "away";
-  const side = s => `<div class="side">${badge(g[s].tri, "lg")}<div class="nm">${esc(g[s].name)}</div>
-    <div class="pr ${!m ? "dog" : s === fav ? "fav" : "dog"}">${st === "FINAL" ? g.final[s] : m ? f0(m["proj_" + s]) : "—"}</div></div>`;
-  const live = S.live?.games?.[g.game_id];
-  const mid = st === "FINAL" ? `<b>Final</b>` : st === "LIVE" ? `<b style="color:var(--bad)">EN VIVO</b>${live ? `${live.away}–${live.home}` : ""}` : `<b>${hfmt(g.tip_utc)}</b>CDMX`;
-  return `<article class="match" data-game="${g.game_id}" tabindex="0" aria-label="${esc(g.away.tri)} en ${esc(g.home.tri)}">
-    <div class="row1"><span>${vdot(f?.validity)}${esc(vshort(f?.validity))}${f?.odds_status === "OK" ? " · Sportsbook" : ""}</span><span>${f ? "Last updated " + ago(f.created_at) : ""}</span></div>
-    <div class="teams2">${side("away")}<div class="mid">${mid}<div style="margin-top:6px">${st === "FINAL" ? "" : "Projected"}</div></div>${side("home")}</div>
-    ${m ? `<div><div class="probbar" aria-label="Win %"><span style="width:${(100 * pa).toFixed(1)}%;background:${teamColor(g.away.tri)}"></span><span style="width:${(100 * ph).toFixed(1)}%;background:${teamColor(g.home.tri)}"></span></div>
-      <div class="probrow"><span>${pct(pa)}</span><span class="muted" style="font-weight:500">Win %</span><span>${pct(ph)}</span></div></div>
-      <div class="stats3"><div class="stat"><div class="k">Expected Total</div><div class="v">${f1(m.total?.mean ?? m.total)}</div></div>
-        <div class="stat"><div class="k">Spread</div><div class="v">${m.fair_spread_home != null ? esc(g.home.tri) + " " + sgn(m.fair_spread_home) : "—"}</div></div>
-        <div class="stat"><div class="k">Bajas clave</div><div class="v">${f ? ((f.important_absences?.away || []).length + (f.important_absences?.home || []).length) : "—"}</div></div></div>` : `<div class="small muted">Sin pronóstico publicado todavía.</div>`}
-    ${f ? `<div class="quick"><a href="#game-${g.game_id}" data-gotab="pp">Player Props</a><a href="#game-${g.game_id}" data-gotab="gm">Game Markets</a></div>` : ""}
-  </article>`;
-}
-function viewOverview() {
-  const t = localToday();
-  const ds = [...new Set(S.slate.games.map(gameLocalDate))].sort();
-  const tomorrow = ds.find(d => d > t);
-  S.otab = S.otab || "today";
-  const on = d => S.slate.games.filter(g => gameLocalDate(g) === d).sort((a, b) => a.tip_utc.localeCompare(b.tip_utc));
-  let gs = [], label = "";
-  if (S.otab === "today") { gs = on(t).filter(g => g.status !== "FINAL"); label = ""; }
-  else if (S.otab === "tomorrow") gs = tomorrow ? on(tomorrow) : [];
-  else if (S.otab === "upcoming") gs = ds.filter(d => d > (tomorrow || t)).flatMap(on);
-  const doneToday = on(t).filter(g => g.status === "FINAL").length;
-  $("#app").innerHTML = `
-    <div class="section-title"><h2>Partidos</h2><div class="seg" role="tablist">${[["today", "Hoy"], ["tomorrow", "Mañana"], ["upcoming", "Próximos"], ["results", "Resultados"]].map(([k, l]) => `<button role="tab" class="${S.otab === k ? "on" : ""}" data-otab="${k}">${l}</button>`).join("")}</div></div>
-    ${dataBanner()}${updatesStrip()}
-    ${gs.length ? `<div class="mgrid2">${gs.map(gameCard).join("")}</div>` : `<div class="empty">${S.otab === "today" && doneToday ? `Los partidos de hoy ya terminaron. <a href="#results">Ver resultados</a>` : "No hay partidos en este rango."}</div>`}
-    ${S.otab === "today" && doneToday && gs.length ? `<div class="small muted" style="margin-top:10px">${doneToday} terminado(s) hoy · <a href="#results">Resultados</a></div>` : ""}`;
-  document.querySelectorAll("[data-otab]").forEach(b => b.onclick = () => { if (b.dataset.otab === "results") { location.hash = "results"; return; } S.otab = b.dataset.otab; viewOverview(); });
-  document.querySelectorAll("article[data-game]").forEach(c => { c.onclick = e => { const q = e.target.closest("[data-gotab]"); S.gtab = q ? q.dataset.gotab : "pp"; location.hash = "game-" + c.dataset.game; e.preventDefault(); }; c.onkeydown = e => { if (e.key === "Enter") c.click(); }; });
-}
-
-// small, evidence-based quality chip: prospective MAE and sample size of this market (never "reliable")
 function qchip(mk) {
   const m = S.perf?.markets?.[mk];
   if (!m || !m.n) return `<div class="credit">Historial: INSUFFICIENT DATA</div>`;
   return `<div class="credit" title="Error absoluto medio de ${esc(mk)} en ${m.n} props prospectivas">Historial ${esc(mk)}: error medio ±${m.mae.toFixed(1)} · n ${m.n}${m.status !== "OK" ? " · INSUFFICIENT DATA" : ""}</div>`;
 }
-function propCard(x, p) {
-  const m = p.markets[x.market] || {}, inv = S.curVal?.player_invalid?.[x.player_id];
-  const o = x.over, u = x.under, b = x.best, line = x.model_only ? null : x.line;
-  let po = o?.p_model, pu = u?.p_model;
-  if (x.model_only) { po = null; pu = null; }
-  const top = `<div class="top3">${photo(p.player_id, p.player)}<div><div class="nm">${esc(p.player)}</div><div class="small muted">${badge(p.team, "sm")} ${f1(p.minutes.mean)} min${inv ? ` · <span style="color:var(--bad)">${esc(STATUS_ES[inv] || (inv === "ROSTER_UNCERTAIN" ? "plantilla incierta" : inv))}</span>` : ""}</div></div><span class="mk3">${esc(x.market)}</span></div>`;
-  const nums = `<div class="nums"><div><div class="k">Projected</div><div class="v">${f1(m.mean)}</div></div><div><div class="k">Line</div><div class="v">${line ?? "—"}</div></div>
-    <div><div class="k">Over</div><div class="v o">${po == null ? "—" : (100 * po).toFixed(0) + "%"}</div></div><div><div class="k">Under</div><div class="v u">${pu == null ? "—" : (100 * pu).toFixed(0) + "%"}</div></div></div>`;
-  const bar = x.model_only ? `<div class="bar3"><div class="foot3"><span>Rango ${f0(m.p10)}–${f0(m.p90)}</span><span class="tag">NO MARKET DATA</span></div>${qchip(x.market)}</div>`
-    : `<div class="bar3"><div class="oubar" aria-label="Over ${pct(po)} Under ${pct(pu)}"><span class="o" style="width:${(100 * (po || 0)).toFixed(1)}%"></span><span class="u" style="width:${(100 * (pu || 0)).toFixed(1)}%"></span></div>
-      <div class="foot3"><span>Δ <b class="num ${(m.mean - line) > 0 ? "pos" : "neg"}">${sgn(m.mean - line)}</b> · ${esc(BOOK_ES(x.book))} O ${odds(o?.price)} / U ${odds(u?.price)}</span>${decisionTag(b)}</div>${qchip(x.market)}</div>`;
-  return `<button class="pc3" data-pp="${esc(x.player_id)}|${x.market}|${line ?? ""}">${top}${nums}${bar}</button>`;
-}
-function gmSimple(d) {
-  const x = d.forecast.game_markets[0], m = x.markets, H = d.home, A = d.away, gd = x.dist;
-  const rows = oddsRows(d).filter(o => o.kind === "GAME");
-  const best = (mk, side, ts) => rows.filter(o => o.market === mk && o.side === side && (!ts || o.team_side === ts)).sort((a, b) => b.price - a.price)[0];
-  const book = o => o ? `<div class="small muted">Sportsbook ${esc(BOOK_ES(o.book))} · ${odds(o.price)}${o.line != null ? ` @ ${o.market === "SPREAD" ? sgn(o.line) : o.line}` : ""} ${decisionTag(o)}</div>` : `<div class="small"><span class="tag">NO MARKET DATA</span></div>`;
-  const pbar = (pl, pr, cl, cr) => `<div class="probbar"><span style="width:${(100 * pl).toFixed(1)}%;background:${cl}"></span><span style="width:${(100 * pr).toFixed(1)}%;background:${cr}"></span></div>`;
-  const fav = m.proj_home >= m.proj_away ? H : A, mg = Math.abs(m.proj_home - m.proj_away);
-  const sh = best("SPREAD", "home"), sa = best("SPREAD", "away"), to = best("TOTAL", "over"), tu = best("TOTAL", "under");
-  const T = (to || tu)?.line, tp = T != null && gd ? lineProbs(gd.TOTAL, T) : null;
-  const tt = side => { const t = side === "home" ? H : A, mm = side === "home" ? m.team_total_home : m.team_total_away, ov = best("TEAM_TOTAL", "over", side), un = best("TEAM_TOTAL", "under", side);
-    const L = (ov || un)?.line, pr = L != null && gd ? lineProbs(side === "home" ? gd.HOME_PTS : gd.AWAY_PTS, L) : null;
-    return `<div><div class="bar">${badge(t.tri, "sm")}<b>${esc(t.tri)}</b></div><div class="big2">${f1(mm.mean)}</div>${L != null ? `${pbar(pr.over, pr.under, "var(--over)", "var(--under)")}<div class="probrow"><span>O ${L} · ${pct(pr.over)}</span><span>U · ${pct(pr.under)}</span></div>` : `<span class="tag">NO MARKET DATA</span>`}</div>`; };
-  return `<div class="hero2"><div class="bar" style="justify-content:center">${valTag(d.forecast.validity, rows.length > 0)}</div>
-      <div class="sb"><div class="side">${badge(A.tri, "lg")}<div class="big">${f0(m.proj_away)}</div></div><div class="lbl">Projected<br>score</div><div class="side">${badge(H.tri, "lg")}<div class="big">${f0(m.proj_home)}</div></div></div>
-      <div class="stats3"><div class="stat"><div class="k">Expected Total</div><div class="v">${f1(m.total.mean)}</div></div><div class="stat"><div class="k">Margen</div><div class="v">${esc(fav.tri)} +${f1(mg)}</div></div><div class="stat"><div class="k">Win % ${esc(fav.tri)}</div><div class="v">${pct(fav === H ? m.p_home_win : m.p_away_win)}</div></div></div>
-      ${d.forecast.game_markets.length > 1 ? `<div class="small muted" style="text-align:center">Escenario: ${x.conditions.map(c => esc(c.player) + (c.state === "OUT" ? " fuera" : " juega")).join(", ") || "publicado"}</div>` : ""}</div>
-    <div class="mgrid" style="--gap:12px">
-      <div class="card"><h3>Moneyline</h3>${pbar(m.p_away_win, m.p_home_win, teamColor(A.tri), teamColor(H.tri))}
-        <div class="two2"><div><div class="k">${esc(A.tri)} Win %</div><div class="big2">${pct(m.p_away_win)}</div><div class="small muted">fair ${odds(m.fair_ml_away)}</div>${book(best("ML", "away"))}</div>
-        <div><div class="k">${esc(H.tri)} Win %</div><div class="big2">${pct(m.p_home_win)}</div><div class="small muted">fair ${odds(m.fair_ml_home)}</div>${book(best("ML", "home"))}</div></div></div>
-      <div class="card"><h3>Spread</h3><div class="small muted">Projected: ${esc(fav.tri)} by ${f1(mg)}</div>
-        ${sh || sa ? `${pbar(sa?.p_model || 0, sh?.p_model || 0, teamColor(A.tri), teamColor(H.tri))}<div class="two2"><div><div class="k">${esc(A.tri)} ${sa ? sgn(sa.line) : ""}</div><div class="big2">${pct(sa?.p_model)}</div>${book(sa)}</div><div><div class="k">${esc(H.tri)} ${sh ? sgn(sh.line) : ""}</div><div class="big2">${pct(sh?.p_model)}</div>${book(sh)}</div></div>`
-          : `<div class="two2"><div><div class="k">Fair ${esc(H.tri)}</div><div class="big2">${sgn(m.fair_spread_home)}</div></div><div><span class="tag">NO MARKET DATA</span></div></div>`}</div>
-      <div class="card"><h3>Total</h3><div class="two2"><div><div class="k">Expected Total</div><div class="big2">${f1(m.total.mean)}</div><div class="small muted">${f0(m.total.p10)}–${f0(m.total.p90)}</div></div>
-        <div><div class="k">Line</div><div class="big2">${T ?? "—"}</div>${T == null ? `<span class="tag">NO MARKET DATA</span>` : ""}</div></div>
-        ${tp ? `${pbar(tp.over, tp.under, "var(--over)", "var(--under)")}<div class="probrow"><span style="color:var(--over)">Over ${pct(tp.over)}</span><span style="color:var(--under)">Under ${pct(tp.under)}</span></div>${book(to)}${book(tu)}` : ""}</div>
-      <div class="card"><h3>Team Totals</h3><div class="two2">${tt("away")}${tt("home")}</div></div>
-    </div>`;
-}
-
-// ---------------------------------------------------------------- results gallery + detail
 async function resultsGallery() {
   let I; try { I = await getJSON("data/results/index.json"); } catch (e) { return ""; }
   S.rindex = I.games;
@@ -1489,10 +1361,112 @@ async function viewPerformance() {
         ${m.pit_hist ? `<div class="small muted" style="margin-top:6px">PIT (plano = calibrado)</div>${sparkBars(m.pit_hist, "PIT")}` : ""}</div>`; }).join("")}</details>`;
 }
 
+// ===================================================================== V18 ultra-simple UI (presentation only)
+function gameCard(g) {
+  const f = g.forecast, st = gameState(g);
+  const m = f?.markets || (f?.scenarios?.[0] ? { proj_home: f.scenarios[0].proj_home, proj_away: f.scenarios[0].proj_away } : null);
+  const fav = m && m.proj_home >= m.proj_away ? "home" : "away";
+  const v = f?.validity, warn = v && v.status !== "CURRENT" ? `<div class="alert1 sm">${esc(VAL[v.status]?.[1] || v.status)}</div>` : "";
+  const side = s => `<div class="side">${badge(g[s].tri, "lg")}<div class="nm">${esc(g[s].name)}</div>
+    <div class="pr ${!m ? "dog" : s === fav ? "fav" : "dog"}">${st === "FINAL" ? g.final[s] : m ? f0(m["proj_" + s]) : "—"}</div></div>`;
+  const live = S.live?.games?.[g.game_id];
+  const mid = st === "FINAL" ? `<b>Final</b>` : st === "LIVE" ? `<b style="color:var(--bad)">EN VIVO</b>${live ? `${live.away}–${live.home}` : ""}` : `<b>${hfmt(g.tip_utc)}</b>`;
+  return `<article class="match" data-game="${g.game_id}" tabindex="0" aria-label="${esc(g.away.tri)} en ${esc(g.home.tri)}">
+    <div class="teams2">${side("away")}<div class="mid">${mid}</div>${side("home")}</div>${warn}
+    ${f ? `<div class="quick"><a href="#game-${g.game_id}" data-gotab="pp">Player Props</a><a href="#game-${g.game_id}" data-gotab="gm">Game Markets</a></div>` : ""}
+  </article>`;
+}
+function viewOverview() {
+  const t = localToday();
+  const ds = [...new Set(S.slate.games.map(gameLocalDate))].sort();
+  const on = d => S.slate.games.filter(g => gameLocalDate(g) === d && g.status !== "FINAL").sort((a, b) => a.tip_utc.localeCompare(b.tip_utc));
+  const days = ds.filter(d => d >= t && on(d).length).slice(0, 4);
+  const fmtD = d => d === t ? "Hoy" : new Date(d + "T12:00:00").toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "short" });
+  $("#app").innerHTML = `${dataBanner()}${days.map(d => `<div class="sec-h">${esc(fmtD(d))}</div><div class="mgrid2">${on(d).map(gameCard).join("")}</div>`).join("") || `<div class="empty">No hay partidos próximos.</div>`}`;
+  document.querySelectorAll("article[data-game]").forEach(c => { c.onclick = e => { const q = e.target.closest("[data-gotab]"); S.gtab = q ? q.dataset.gotab : "pp"; location.hash = "game-" + c.dataset.game; e.preventDefault(); }; c.onkeydown = e => { if (e.key === "Enter") c.click(); }; });
+}
+function propsTab(d) {
+  S.ppm = S.ppm || "PTS"; S.pps = S.pps || "imp";
+  return `<div class="ctrl"><div class="bar mchips" role="group" aria-label="Mercado">${PMKTS.map(k => `<button class="chip ${k === S.ppm ? "on" : ""}" data-ppm="${k}">${k}</button>`).join("")}</div>
+      <div class="seg" role="group" aria-label="Ordenar">${[["imp", "Titulares"], ["over", "Over %"], ["under", "Under %"], ["diff", "Dif."]].map(([k, l]) => `<button class="${S.pps === k ? "on" : ""}" data-pps="${k}">${l}</button>`).join("")}</div></div>
+    <div id="ppbody"></div>
+    <details style="margin-top:12px"><summary class="small muted" style="cursor:pointer">Jugadores con pocos minutos (<span id="ppsecn">0</span>)</summary><div id="ppsec" style="margin-top:8px"></div></details>`;
+}
+function bindPropsTab(d) {
+  if (!$("#ppbody")) return;
+  S.curVal = d.forecast.validity;
+  const lb0 = d.props.labels[0]?.label;
+  const pls = d.props.players.filter(p => p.scenario === lb0);
+  const byId = Object.fromEntries(pls.map(p => [p.player_id, p]));
+  const pairs = propPairs(d);
+  const run = () => {
+    const mk = S.ppm;
+    // one card per player for this market: the real two-sided line with the most balanced prices, else model only
+    const real = {};
+    pairs.filter(x => x.market === mk && x.over && x.under).forEach(x => {
+      const bal = Math.abs((x.over.implied ?? .5) - (x.under.implied ?? .5));
+      if (!real[x.player_id] || bal < real[x.player_id]._bal) real[x.player_id] = { ...x, _bal: bal };
+    });
+    let rows = pls.filter(p => p.markets[mk]).map(p => real[p.player_id] || { player_id: p.player_id, market: mk, model_only: true });
+    const proj = x => byId[x.player_id].markets[mk]?.mean ?? 0;
+    const sorters = { imp: (a, b) => (byId[b.player_id].minutes.mean || 0) - (byId[a.player_id].minutes.mean || 0),
+      over: (a, b) => (b.over?.p_model ?? -1) - (a.over?.p_model ?? -1) || proj(b) - proj(a),
+      under: (a, b) => (b.under?.p_model ?? -1) - (a.under?.p_model ?? -1) || proj(b) - proj(a),
+      diff: (a, b) => (b.model_only ? -1 : Math.abs(proj(b) - b.line)) - (a.model_only ? -1 : Math.abs(proj(a) - a.line)) };
+    rows.sort(sorters[S.pps] || sorters.imp);
+    const main = rows.filter(x => byId[x.player_id].rotation !== "SECONDARY"), sec = rows.filter(x => byId[x.player_id].rotation === "SECONDARY");
+    const grid = list => list.length ? `<div class="pgrid2">${list.map(x => propCard(x, byId[x.player_id])).join("")}</div>` : `<div class="empty">Sin jugadores para este mercado.</div>`;
+    $("#ppbody").innerHTML = grid(main); $("#ppsec").innerHTML = grid(sec); $("#ppsecn").textContent = sec.length;
+    document.querySelectorAll("[data-pp]").forEach(r => r.onclick = () => { const [pid, mkk, ln] = r.dataset.pp.split("|"); const p = byId[pid]; if (p) playerDrawer(p, d, d.props.labels, ln !== "" ? { market: mkk, line: +ln } : { market: mkk, line: p.markets[mkk]?.fair_line }); });
+  };
+  document.querySelectorAll("[data-ppm]").forEach(b => b.onclick = () => { S.ppm = b.dataset.ppm; document.querySelectorAll("[data-ppm]").forEach(z => z.classList.toggle("on", z === b)); run(); });
+  document.querySelectorAll("[data-pps]").forEach(b => b.onclick = () => { S.pps = b.dataset.pps; document.querySelectorAll("[data-pps]").forEach(z => z.classList.toggle("on", z === b)); run(); });
+  run();
+}
+function propCard(x, p) {
+  const m = p.markets[x.market] || {}, inv = S.curVal?.player_invalid?.[x.player_id];
+  const o = x.over, u = x.under, line = x.model_only ? null : x.line;
+  const po = x.model_only ? null : o?.p_model, pu = x.model_only ? null : u?.p_model;
+  return `<button class="pc3" data-pp="${esc(x.player_id)}|${x.market}|${line ?? ""}">
+    <div class="top3">${photo(p.player_id, p.player)}<div><div class="nm">${esc(p.player)}</div><div class="small muted">${esc(p.team)}${inv ? ` · <span style="color:var(--bad)">${esc(STATUS_ES[inv] || (inv === "ROSTER_UNCERTAIN" ? "plantilla incierta" : inv))}</span>` : ""}</div></div><span class="mk3">${esc(x.market)}</span></div>
+    <div class="nums"><div><div class="k">Proyección</div><div class="v">${f1(m.mean)}</div></div><div><div class="k">Línea</div><div class="v">${line ?? "—"}</div></div>
+      <div><div class="k">Over</div><div class="v o">${po == null ? "—" : (100 * po).toFixed(0) + "%"}</div></div><div><div class="k">Under</div><div class="v u">${pu == null ? "—" : (100 * pu).toFixed(0) + "%"}</div></div></div>
+    <div class="bar3">${x.model_only ? `<div class="foot3"><span class="tag">NO MARKET DATA</span></div>`
+      : `<div class="oubar"><span class="o" style="width:${(100 * (po || 0)).toFixed(1)}%"></span><span class="u" style="width:${(100 * (pu || 0)).toFixed(1)}%"></span></div>
+         <div class="foot3"><span>O ${odds(o?.price)} · U ${odds(u?.price)}</span><span>${esc(BOOK_ES(x.book))}</span></div>`}</div></button>`;
+}
+function gmSimple(d) {
+  const x = d.forecast.game_markets[0], m = x.markets, H = d.home, A = d.away, gd = x.dist;
+  const rows = oddsRows(d).filter(o => o.kind === "GAME");
+  // per market, the real line of one book (both sides, same book): the most balanced pair
+  const pair = (mk, a, b, ts) => { let best = null;
+    const g = {}; rows.filter(o => o.market === mk && (!ts || o.team_side === ts)).forEach(o => { const k = o.book + "|" + Math.abs(o.line ?? 0); (g[k] = g[k] || {})[o.side] = o; });
+    Object.values(g).forEach(s => { if (s[a] && s[b]) { const bal = Math.abs(s[a].implied - s[b].implied); if (!best || bal < best.bal) best = { a: s[a], b: s[b], bal }; } }); return best; };
+  const pb = (l, r, cl, cr) => `<div class="probbar"><span style="width:${(100 * l).toFixed(1)}%;background:${cl}"></span><span style="width:${(100 * r).toFixed(1)}%;background:${cr}"></span></div>`;
+  const oddsLine = (a, b) => `<div class="credit">${esc(BOOK_ES(a.book))} · ${odds(a.price)} / ${odds(b.price)}</div>`;
+  const ml = pair("ML", "away", "home"), sp = pair("SPREAD", "away", "home"), to = pair("TOTAL", "over", "under");
+  const fav = m.proj_home >= m.proj_away ? H : A, mg = Math.abs(m.proj_home - m.proj_away);
+  const tp = to && gd ? lineProbs(gd.TOTAL, to.a.line) : null;
+  const tt = side => { const t = side === "home" ? H : A, mm = side === "home" ? m.team_total_home : m.team_total_away, pr_ = pair("TEAM_TOTAL", "over", "under", side);
+    const pr = pr_ && gd ? lineProbs(side === "home" ? gd.HOME_PTS : gd.AWAY_PTS, pr_.a.line) : null;
+    return `<div><div class="k">${esc(t.tri)}</div><div class="big2">${f1(mm.mean)}</div>${pr ? `<div class="small">Línea <b>${pr_.a.line}</b></div>${pb(pr.over, pr.under, "var(--over)", "var(--under)")}<div class="probrow"><span style="color:var(--over)">O ${pct(pr.over)}</span><span style="color:var(--under)">U ${pct(pr.under)}</span></div>${oddsLine(pr_.a, pr_.b)}` : `<span class="tag">NO MARKET DATA</span>`}</div>`; };
+  return `<div class="hero2"><div class="sb"><div class="side">${badge(A.tri, "lg")}<div class="big">${f0(m.proj_away)}</div></div><div class="lbl">Marcador<br>esperado</div><div class="side">${badge(H.tri, "lg")}<div class="big">${f0(m.proj_home)}</div></div></div></div>
+    <div class="mgrid">
+      <div class="card"><h3>Moneyline</h3>${pb(m.p_away_win, m.p_home_win, teamColor(A.tri), teamColor(H.tri))}
+        <div class="two2"><div><div class="k">${esc(A.tri)}</div><div class="big2">${pct(m.p_away_win)}</div></div><div style="text-align:right"><div class="k">${esc(H.tri)}</div><div class="big2">${pct(m.p_home_win)}</div></div></div>${ml ? oddsLine(ml.a, ml.b) : ""}</div>
+      <div class="card"><h3>Spread</h3><div class="small muted">Esperado: ${esc(fav.tri)} por ${f1(mg)}</div>
+        ${sp ? `${pb(sp.a.p_model, sp.b.p_model, teamColor(A.tri), teamColor(H.tri))}<div class="two2"><div><div class="k">${esc(A.tri)} ${sgn(sp.a.line)}</div><div class="big2">${pct(sp.a.p_model)}</div></div><div style="text-align:right"><div class="k">${esc(H.tri)} ${sgn(sp.b.line)}</div><div class="big2">${pct(sp.b.p_model)}</div></div></div>${oddsLine(sp.a, sp.b)}` : `<span class="tag">NO MARKET DATA</span>`}</div>
+      <div class="card"><h3>Total</h3><div class="two2"><div><div class="k">Esperado</div><div class="big2">${f1(m.total.mean)}</div></div><div style="text-align:right"><div class="k">Línea</div><div class="big2">${to ? to.a.line : "—"}</div></div></div>
+        ${tp ? `${pb(tp.over, tp.under, "var(--over)", "var(--under)")}<div class="probrow"><span style="color:var(--over)">Over ${pct(tp.over)}</span><span style="color:var(--under)">Under ${pct(tp.under)}</span></div>${oddsLine(to.a, to.b)}` : `<span class="tag">NO MARKET DATA</span>`}</div>
+      <div class="card"><h3>Team Totals</h3><div class="two2">${tt("away")}${tt("home")}</div></div>
+    </div>`;
+}
+
 const VIEWS = { performance: viewPerformance, overview: viewOverview, props: viewProps, markets: viewMarkets, opps: viewOpps, players: viewPlayers, results: viewResults };
 function route() {
   const h = location.hash.replace("#", "") || "overview";
   closeDrawer();
+  document.querySelector("details.more")?.removeAttribute("open");
   document.querySelectorAll("nav.tabs a").forEach(a => a.classList.toggle("on", a.dataset.v === h || (h.startsWith("game-") && a.dataset.v === "overview") || (h.startsWith("player-") && a.dataset.v === "players")));
   window.scrollTo(0, 0);
   if (h.startsWith("game-")) return viewGame(h.slice(5));
