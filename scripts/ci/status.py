@@ -76,7 +76,8 @@ if since and D_:
             for x in settled_now:
                 fh.write(json.dumps({**x, "run_id": os.environ.get("GITHUB_RUN_ID"), "run_started_at": since}) + "\n")
 audit_f = os.path.join(D_, "live", "settlement_audit.jsonl") if D_ else ""
-audit = [json.loads(l) for l in open(audit_f)] if audit_f and os.path.exists(audit_f) else []
+audit = [json.loads(l) for l in open(audit_f) if l.strip()] if audit_f and os.path.exists(audit_f) else []
+audit = [a for a in audit if a.get("game_id")]
 status = {"run_finished_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
           "run_url": f"{os.environ.get('GITHUB_SERVER_URL','')}/{os.environ.get('GITHUB_REPOSITORY','')}/actions/runs/{os.environ.get('GITHUB_RUN_ID','')}",
           "runner": "GitHub Actions (ubuntu-latest)", "steps": steps,
@@ -84,8 +85,8 @@ status = {"run_finished_at": datetime.now(timezone.utc).isoformat(timespec="seco
           "archive": cyc.get("archive"), "snapshots_frozen_this_run": frozen, "games_settled_this_run": settled,
           "odds": odds,
           "settlement_this_run": settled_now,
-          "cloud_settlements_total": {"runs": len({a["run_id"] for a in audit}), "games": len({a["game_id"] for a in audit}),
-                                      "first": min((a["settled_at"] for a in audit), default=None)},
+          "cloud_settlements_total": {"runs": len({a.get("run_id") or a.get("at", "")[:16] for a in audit}), "games": len({a["game_id"] for a in audit}),
+                                      "first": min((a.get("settled_at") or a.get("at") for a in audit if a.get("settled_at") or a.get("at")), default=None)},
           "data_state": state, "data_source": data_source,
           "ok": not errors, "errors": errors, "warnings": warnings}
 json.dump(status, open(out, "w"), indent=1)

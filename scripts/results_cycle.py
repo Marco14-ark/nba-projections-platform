@@ -427,7 +427,7 @@ def main():
             rdb.execute("INSERT OR IGNORE INTO alt_settled VALUES (?,?,?,?,?)", (gid, name, prov, NOW.isoformat(), r.get("status")))
             settled.append({"game_id": gid, "db": name, "status": r.get("status")})
             with open(os.path.join(D, "live", "settlement_audit.jsonl"), "a") as f:
-                f.write(json.dumps({"at": NOW.isoformat(), "game_id": gid, "db": name, "source": prov.upper(),
+                f.write(json.dumps({"at": NOW.isoformat(), "run_id": os.environ.get("GITHUB_RUN_ID"), "game_id": gid, "db": name, "source": prov.upper(),
                                     "validation": status_of(rdb, TAG.get(prov, prov)), "result": r.get("status")}) + "\n")
     rdb.commit()
     st["settled"] = settled
