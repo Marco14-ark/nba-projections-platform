@@ -74,3 +74,13 @@ La causa "titulares anunciados pero no procesados" no puede ocurrir: ninguna fue
   - El control por partido (minutos más puntos contra el marcador independiente) **no** detectó ese error. Es decir, la tasa de error medida es de alrededor de 1 partido en 30, y el control por partido no la reduce. Por eso el modo GATED solo se activaría si ese control detecta todos los errores.
 - **Resultados recuperados**: se aceptaron los 5 partidos pendientes (0022600297 al 0022600301). Su suma de puntos coincide con el marcador de The Odds API. Se liquidaron en el Champion, en los shadows y en STACK_V10_MINUTES, y aparecen en el historial con su fuente.
 - **Consumo**: Highlightly está limitado a 90 solicitudes al día y un día normal usa unas 12. The Odds API ha consumido 42 créditos este mes y quedan 458.
+
+## 7. Incidente 2026-11-29: refrescos fallidos ("No vigente")
+
+- **Síntoma:** desde las 15:53Z todos los refrescos del Champion y de los shadows V3–V9 fallaron con `ValueError('pvals < 0, pvals > 1 or pvals contains NaNs')`, 40 intentos en total. Ninguna lesión del reporte oficial se incorporó, y 1,848 props quedaron BLOCKED con A_INJURY_NOT_INCORPORATED.
+- **Causa:** los 5 finales liquidados con Highlightly tienen marcador, pero no posesiones ni periodos. `OpportunityRates` calculaba `pace_sd` con `np.std` sobre todos los finales y daba NaN. Con eso las posesiones simuladas se convertían en INT_MIN y la multinomial de uso rechazaba pesos negativos.
+- **Corrección:** `pace_sd` se calcula solo con partidos que tienen posesiones medidas. La fórmula no cambia y el resultado es idéntico si no falta nada. Prueba: `test_final_without_possessions_does_not_poison_pace`.
+- **Segundo defecto:** un intento EVENT fallido contaba como noticia revisada, así que no se reintentaba. Ahora solo cuentan los intentos OK o SKIPPED. Prueba: `test_failed_event_attempt_does_not_consume_the_news`.
+- **Diagnóstico permanente:** el trace de cada refresco fallido queda en el log del ciclo (`refresh_errors`), y el simulador nombra al jugador y la entrada inválida.
+- **Verificación:** la corrida 46339672102 terminó con 64 COMPUTED, 0 FAILED y 0 BLOCKED.
+- **Pérdida:** MIN @ SAC (0022600311) empezó sin las ventanas de 90M y 30M. Se liquida con su último snapshot previo al inicio, y ningún snapshot congelado se modificó.
