@@ -238,7 +238,9 @@ class OpportunityRates:
             self.home_eff = float(np.sqrt(r))      # home x sqrt(r), away / sqrt(r)
         else:
             self.home_eff = 1.0
-        # residual SD of game pace around the multiplicative pace model
+        # residual SD of game pace around the multiplicative pace model. Only games with measured possessions:
+        # a final settled from an alternate source (score only, no possessions/periods) must not turn the SD into NaN
+        g = g.dropna(subset=["home_poss", "away_poss", "periods"])
         pred = np.array([self.expected_pace(int(h), int(a)) for h, a in zip(g["home_team_id"], g["away_team_id"])]) \
             if len(g) else np.array([])
         if len(g):

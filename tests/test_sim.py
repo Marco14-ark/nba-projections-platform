@@ -161,3 +161,22 @@ def test_autopilot_stores_props_and_markets_snapshot():
     assert abs(gm["BASE"]["markets"]["p_home_win"] + gm["BASE"]["markets"]["p_away_win"] - 1) < 1e-9
     with pytest.raises(sqlite3.IntegrityError):
         s.x("UPDATE prop_forecasts SET mean=0 WHERE snapshot_id=?", (sid,))
+
+
+def test_final_without_possessions_does_not_poison_pace(setup):
+    """A final settled from an alternate source (score only: no possessions, periods or player logs) must leave
+    the pace model and the simulation unchanged instead of producing NaN possessions."""
+    logs, games, pos, roster, teams = make_league()
+    L, G = add_box_stats(logs, games)
+    d = "2026-12-01"
+    base = OpportunityRates(L[L.game_date_et < d], G, d)
+    extra = G[G.game_date_et < d].iloc[[-1]].copy()
+    extra["game_id"] = "ALT_ONLY"
+    extra[["home_poss", "away_poss", "periods"]] = np.nan
+    G2 = pd.concat([G, extra], ignore_index=True)
+    r = OpportunityRates(L[L.game_date_et < d], G2, d)
+    assert np.isfinite(r.pace_sd) and r.pace_sd == base.pace_sd
+    eng = MinutesEngine(L[L.game_date_et < d], G2[G2.game_date_et < d], d, positions=pos)
+    h = [f"T0P{k:02d}" for k in range(13)]
+    a = [f"T1P{k:02d}" for k in range(13)]
+    GameSimulator(eng, r).simulate(TeamInput(teams[0], h, h[:5]), TeamInput(teams[1], a, a[:5]), n=500, seed=3)

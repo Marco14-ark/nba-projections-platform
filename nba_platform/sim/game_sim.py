@@ -154,7 +154,7 @@ class GameSimulator:
             raise ValueError("usage weights invalid: team %s players %s use=%s M_nan=%s M_min=%s gm_bad=%s P_bad=%s" % (
                 t.team_id, [t.available[j] for j in bad][:6], [float(g("use")[j]) for j in bad][:6],
                 [int(np.isnan(M[:, j]).sum()) for j in bad][:6], [float(np.nanmin(M[:, j])) for j in bad][:6],
-                int((~np.isfinite(gm) | (gm <= 0)).sum()), int((~np.isfinite(P)).sum())))
+                int((~np.isfinite(gm) | (gm <= 0)).sum()), int((~np.isfinite(P) | (P <= 0)).sum())))
         uses = _multinomial(rng, uses_T, _w)
         f_tov = g("f_tov") * D["d_tov"]
         f_trip = g("f_trip") * D["d_trip"]
