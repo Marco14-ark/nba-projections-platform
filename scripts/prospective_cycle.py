@@ -93,4 +93,6 @@ if "--no-forecast" not in sys.argv:
     for cat, args in runs.items():
         r = subprocess.run([py, os.path.join(ROOT, "scripts/live_forecast.py"), *args], capture_output=True, text=True)
         log["forecast"][cat] = r.stdout[-2500:] if r.returncode == 0 else "FAILED " + r.stderr[-1500:]
+        if r.returncode == 0 and "FAILED:" in r.stderr:      # per-game refresh tracebacks (game failed, slate continued)
+            log.setdefault("refresh_errors", {})[cat] = r.stderr[r.stderr.find("refresh "):][:4000]
 print(json.dumps(log, indent=1, default=str))
