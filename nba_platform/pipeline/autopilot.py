@@ -297,6 +297,8 @@ class Autopilot:
             self.s.commit()
             return RefreshResult(g["game_id"], window.value, "COMPUTED", snap_id, plan)
         except Exception as e:  # noqa: BLE001 - a failed game must not stop the slate
+            import sys, traceback
+            print(f"refresh {g['game_id']} FAILED:\n" + traceback.format_exc(limit=8), file=sys.stderr)
             self.s.conn.rollback()
             return RefreshResult(g["game_id"], window.value, "FAILED", None, [], repr(e))
 
