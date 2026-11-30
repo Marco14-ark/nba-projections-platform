@@ -148,7 +148,14 @@ class GameSimulator:
             form = np.exp(rng.normal(-0.5 * sf ** 2, sf, (n, k)))
         else:
             form = np.ones((n, k))
-        uses = _multinomial(rng, uses_T, g("use")[None, :] * poss_on * form)
+        _w = g("use")[None, :] * poss_on * form
+        if not np.isfinite(_w).all() or (_w < 0).any():
+            bad = [j for j in range(k) if not np.isfinite(_w[:, j]).all() or (_w[:, j] < 0).any()]
+            raise ValueError("usage weights invalid: team %s players %s use=%s M_nan=%s M_min=%s gm_bad=%s P_bad=%s" % (
+                t.team_id, [t.available[j] for j in bad][:6], [float(g("use")[j]) for j in bad][:6],
+                [int(np.isnan(M[:, j]).sum()) for j in bad][:6], [float(np.nanmin(M[:, j])) for j in bad][:6],
+                int((~np.isfinite(gm) | (gm <= 0)).sum()), int((~np.isfinite(P)).sum())))
+        uses = _multinomial(rng, uses_T, _w)
         f_tov = g("f_tov") * D["d_tov"]
         f_trip = g("f_trip") * D["d_trip"]
         if self.j.team_tov_sd > 0 or self.j.team_trip_sd > 0:
