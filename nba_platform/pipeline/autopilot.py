@@ -311,7 +311,8 @@ class Autopilot:
             return False
         snap = self.s.latest_forecast(game_id)
         last_snap = snap["created_at"] if snap else ""
-        last_evt = self.s.q("SELECT MAX(started_at) FROM job_runs WHERE job=? AND job_id LIKE ?",
+        # only EVENT checks that actually evaluated the inputs count; a FAILED attempt must be retried next tick
+        last_evt = self.s.q("SELECT MAX(started_at) FROM job_runs WHERE job=? AND job_id LIKE ? AND status IN ('OK','SKIPPED')",
                             (f"refresh:{game_id}", f"{game_id}:EVENT:%"))[0][0] or ""
         ref = max(last_snap, last_evt)
         if last_obs <= ref:
