@@ -83,8 +83,9 @@ def boxes():
                                             "min": iso_duration_minutes(st.get("minutes")) or 0.0, "pts": v("points"),
                                             "reb": v("reboundsTotal"), "ast": v("assists"), "fg3m": v("threePointersMade"),
                                             "fga": v("fieldGoalsAttempted"), "fg3a": v("threePointersAttempted"),
-                                            "fta": v("freeThrowsAttempted")}
-        out[gid] = {"rows": rows, "team_pts": team_pts}
+                                            "fta": (float(st["freeThrowsAttempted"]) if st.get("freeThrowsAttempted") is not None else None),
+                                            "source": g.get("_source") or "NBA_OFFICIAL"}
+        out[gid] = {"rows": rows, "team_pts": team_pts, "source": g.get("_source") or "NBA_OFFICIAL"}
     return out
 
 
@@ -312,7 +313,7 @@ def main(out):
     pts_rows = [x for x in inst if x["market"] == "PTS" and id(x) in shown_ids]
     for t in ("T1", "T2", "T3"):
         s = [x for x in pts_rows if x["tier"] == t]
-        st = [x for x in s if "act_row" in x and x.get("proj_FGA") is not None and x.get("proj_min")]
+        st = [x for x in s if "act_row" in x and x.get("proj_FGA") is not None and x.get("proj_min") and x["act_row"]["fta"] is not None]
         o = {"favour": favour(s), "realised": realised(s)}
         if len(st) >= 20:
             a = lambda f: float(sum(f(x) for x in st))           # noqa: E731
@@ -357,7 +358,7 @@ def main(out):
                 t = tier_of(rk)
                 pp = v["PTS"][0]; ps = (v.get("FGA") or (0, 0))[0] + 0.44 * ((v.get("FTA") or (0, 0))[0] or 0)
                 ap = row["pts"] if row and row["played"] else 0.0
-                as_ = (row["fga"] + 0.44 * row["fta"]) if row and row["played"] else 0.0
+                as_ = (row["fga"] + 0.44 * (row["fta"] or 0)) if row and row["played"] else 0.0
                 c = share[t][(gid, tid)]
                 c[0] += pp; c[1] += ap; c[2] += ps; c[3] += as_
                 tp += pp; ta += ap
@@ -400,6 +401,13 @@ def main(out):
                     "real_over_rate": r(np.mean([x["actual"] > x["line"] for x in l if x["actual"] != x["line"]]), 2)})
     top.sort(key=lambda z: z["proj_minus_line"])
     res["top_players"] = top
+    srcs = defaultdict(lambda: [0, 0, 0.0])
+    for b in B.values():
+        for row in b["rows"].values():
+            if row["played"]:
+                c = srcs[row["source"]]
+                c[0] += 1; c[1] += row["fta"] is None; c[2] += row["fta"] or 0
+    res["box_fta_check"] = {k: {"player_games": v[0], "fta_missing": v[1], "fta_per_player_game": r(v[2] / max(1, v[0] - v[1]), 3)} for k, v in srcs.items()}
     res["top_players_summary"] = {"n_players": len(top), "below_line": sum(1 for z in top if z["proj_minus_line"] < 0),
                                   "below_line_by_more_than_2se": sum(1 for z in top if z["proj_minus_line"] < -2 * (z["se_line"] or 0)),
                                   "below_actual": sum(1 for z in top if z["proj_minus_actual"] < 0),
