@@ -1237,8 +1237,8 @@ async function viewResults() {
   const pr = Object.entries(H.play_rates.validation_2026_27).map(([k, v]) => `<tr><td>${esc(STATUS_ES[k] || k)}</td><td class="n">${H.play_rates.rates[k].n}</td><td class="n">${pct(v.predicted)}</td><td class="n">${v.n}</td><td class="n">${pct(v.observed)}</td></tr>`).join("");
   $("#app").innerHTML = `
     <div class="section-title"><h2>Results</h2><span class="small muted">Marcadores reales vs. pronóstico congelado</span></div>
-    ${gal}
     ${liq}
+    ${gal}
     <details class="adv" style="margin-top:16px"><summary>Advanced Analysis · Champion vs shadows, calibración y métricas</summary>
     <div class="note warn">Muestra prospectiva pequeña: ${P.games || 0} partidos liquidados. No permite sacar conclusiones todavía.</div>
     ${S.sys ? `<div class="card"><h3>Estado del sistema automático</h3>
@@ -1291,7 +1291,8 @@ async function settlementsHistory() {
     <select id="lq-date" aria-label="Fecha"><option value="">Todas las fechas</option>${dates.map(d => `<option>${d}</option>`).join("")}</select>
     <select id="lq-mk" aria-label="Mercado"><option value="">Todos los mercados</option>${mks.map(m => `<option>${esc(m)}</option>`).join("")}</select>
     <select id="lq-oc" aria-label="Resultado"><option value="">Todos los resultados</option>${Object.entries(OUT_ES).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select>
-    <input id="lq-pl" type="search" placeholder="Jugador" aria-label="Jugador" style="max-width:140px"></div></div>
+    <input id="lq-pl" type="search" placeholder="Jugador" aria-label="Jugador" style="max-width:140px">
+    <label class="small"><input type="checkbox" id="lq-all"> Todas las casas</label></div></div>
     <div class="small muted" id="lq-sum"></div>
     <div class="table-wrap"><table><thead><tr><th>Partido</th><th>Jugador / mercado</th><th class="n">Proy.</th><th class="n">Línea</th><th class="n">Cuota</th><th class="n">Prob.</th><th class="n">Real</th><th>Resultado</th><th>Fecha</th></tr></thead><tbody id="lq-body"></tbody></table></div>
     <div class="small muted">${esc(sm.note)}</div>`;
@@ -1300,24 +1301,32 @@ function bindSettlements() {
   if (!$("#lq-body")) return;
   const run = () => {
     const dt = $("#lq-date").value, mk = $("#lq-mk").value, oc = $("#lq-oc").value, pl = $("#lq-pl").value.trim().toLowerCase();
-    const list = S.liq.rows.filter(r => (!dt || r.game_date_et === dt) && (!mk || r.market === mk) && (!oc || r.outcome === oc)
+    let list = S.liq.rows.filter(r => (!dt || r.game_date_et === dt) && (!mk || r.market === mk) && (!oc || r.outcome === oc)
       && (!pl || (r.player_name || "").toLowerCase().includes(pl)));
+    if (!$("#lq-all").checked) {          // one row per prop/market side: its first pregame quote (other books counted, not repeated)
+      const g = new Map();
+      for (const r of [...list].sort((a, b) => (a.decision_captured_at || "").localeCompare(b.decision_captured_at || ""))) {
+        const k = [r.game_id, r.player_id || r.team || "", r.market, r.side].join("|");
+        if (g.has(k)) g.get(k)._books++; else g.set(k, { ...r, _books: 1 });
+      }
+      list = [...g.values()].sort((a, b) => (b.tip_utc || "").localeCompare(a.tip_utc || ""));
+    }
     // hypothetical: 1 unit on the side the model rated above the book's no-vig probability, at the first pregame price
     const pick = list.filter(r => r.outcome !== "VOID" && r.p_side != null && r.p_novig_side != null && r.p_side > r.p_novig_side);
     const u = pick.reduce((a, r) => a + (r.return_per_unit || 0), 0);
     const cnt = k => list.filter(r => r.outcome === k).length;
-    $("#lq-sum").textContent = `${list.length} liquidaciones · ${cnt("WIN")} ganan · ${cnt("LOSS")} pierden · ${cnt("PUSH")} push · ${cnt("VOID")} anuladas · `
+    $("#lq-sum").textContent = `${list.length} ${$("#lq-all").checked ? "líneas (todas las casas)" : "props y mercados (primera cuota)"} · ${cnt("WIN")} ganan · ${cnt("LOSS")} pierden · ${cnt("PUSH")} push · ${cnt("VOID")} anuladas · `
       + `lado preferido por el modelo: ${pick.length} líneas, ${u >= 0 ? "+" : ""}${u.toFixed(1)} u hipotéticas (${pick.length ? (u / pick.length * 100).toFixed(1) : "0"}% por línea)`;
     const sideTxt = r => r.kind === "PLAYER" ? (r.side === "over" ? "Más de" : "Menos de") : ({ home: r.home, away: r.away, over: "Más de", under: "Menos de" }[r.side] || r.side);
     $("#lq-body").innerHTML = list.slice(0, 300).map(r => `<tr><td>${esc(r.away)} @ ${esc(r.home)}</td>
-      <td>${r.player_name ? `<b>${esc(r.player_name)}</b> · ` : ""}${esc(r.market)} ${esc(sideTxt(r))}${r.team && !r.player_name ? ` ${esc(r.team)}` : ""}<div class="small muted">${esc(r.book)}</div></td>
-      <td class="n">${r.projection == null ? "—" : f1(r.projection)}</td><td class="n">${r.line == null ? "—" : r.line}</td>
+      <td>${r.player_name ? `<b>${esc(r.player_name)}</b> · ` : ""}${esc(r.market)} ${esc(sideTxt(r))}${r.team && !r.player_name ? ` ${esc(r.team)}` : ""}<div class="small muted">${esc(r.book)}${r._books > 1 ? ` · +${r._books - 1} casas` : ""}</div></td>
+      <td class="n">${r.projection == null ? "—" : (["ML", "SPREAD"].includes(r.market) ? esc(r.home) + " " + sgn(r.projection) : f1(r.projection))}</td><td class="n">${r.line == null ? "—" : r.line}</td>
       <td class="n">${r.price == null ? "—" : (r.price > 0 ? "+" : "") + r.price}</td><td class="n">${r.p_side == null ? "—" : pct(r.p_side)}</td>
-      <td class="n">${r.actual == null ? "—" : f1(r.actual)}</td>
+      <td class="n">${r.actual == null ? "—" : (["ML", "SPREAD"].includes(r.market) ? esc(r.home) + " " + sgn(r.actual) : f1(r.actual))}</td>
       <td><span class="chipx ${r.outcome === "WIN" ? "good" : r.outcome === "LOSS" ? "bad" : ""}">${OUT_ES[r.outcome] || esc(r.outcome)}</span>${r.revision > 1 ? ` <span class="small muted" title="Resultado corregido; el historial anterior se conserva">rev. ${r.revision}</span>` : ""}</td>
       <td class="small">${esc(r.game_date_et || "")}</td></tr>`).join("") || `<tr><td colspan="9" class="muted">Sin liquidaciones para este filtro.</td></tr>`;
   };
-  ["#lq-date", "#lq-mk", "#lq-oc"].forEach(id => $(id).addEventListener("change", run));
+  ["#lq-date", "#lq-mk", "#lq-oc", "#lq-all"].forEach(id => $(id).addEventListener("change", run));
   $("#lq-pl").addEventListener("input", run);
   run();
 }
