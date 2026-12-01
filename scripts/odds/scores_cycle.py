@@ -15,6 +15,7 @@ Checks (nothing is fabricated): event must be `completed`; teams + tip time must
 scores integers; where an OFFICIAL box exists the score is compared (mismatch -> source marked FAILED and nothing is
 used). Accepted scores: data/odds/scores.db `final_scores` (one row per game, append-only)."""
 import gzip, json, os, sqlite3, sys
+from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
@@ -73,6 +74,11 @@ def main():
     c = sqlite3.connect(f"file:{os.path.join(D, 'live', 'prospective.db')}?mode=ro", uri=True); c.row_factory = sqlite3.Row
     games = [dict(g) for g in c.execute("SELECT * FROM games WHERE tip_utc >= ? AND tip_utc <= ?",
                                         ((NOW - timedelta(days=DAYS)).isoformat(), (NOW - timedelta(hours=READY_H)).isoformat()))]
+    # V26: the whole night of every pending game (ET date), including games not yet over: one call per night, made
+    # only once the night's LAST game is over (before, an early call left the late games without a score for 12 h)
+    night = defaultdict(list)
+    for g in c.execute("SELECT game_date_et, tip_utc FROM games WHERE tip_utc >= ?", ((NOW - timedelta(days=DAYS)).isoformat(),)):
+        night[g[0]].append(datetime.fromisoformat(g[1].replace("Z", "+00:00")))
     c.close()
     sdb = sqlite3.connect(os.path.join(D, "odds", "scores.db")); sdb.executescript(SCHEMA)
     off = official_scores(os.path.join(D, "s2627", "nba_2026_27_pbp_box.jsonl.gz"))
@@ -83,14 +89,17 @@ def main():
     b = allowance(prov.monthly_limit, store.usage(prov.name, month), store.usage(prov.name, month, day), NOW)
     last = store.q("SELECT MAX(requested_at) FROM odds_fetches WHERE provider=? AND endpoint='v4/scores' AND synthetic=0", (prov.name,))[0][0]
     since_h = None if not last else (NOW - datetime.fromisoformat(last)).total_seconds() / 3600
-    latest_tip = max((datetime.fromisoformat(g["tip_utc"].replace("Z", "+00:00")) for g in pending), default=None)
+    latest_tip = max((t for d_ in {g["game_date_et"] for g in pending} for t in night.get(d_, [])), default=None)
+    # games that were not over yet at the previous call: that call could not have covered them
+    missed = [g for g in pending if last and datetime.fromisoformat(g["tip_utc"].replace("Z", "+00:00")) + timedelta(hours=READY_H)
+              > datetime.fromisoformat(last)]
     st.update({"pending": [g["game_id"] for g in pending], "budget_remaining_today": round(b["remaining_today"], 1),
                "hours_since_last_call": None if since_h is None else round(since_h, 1)})
     if not pending:
         st["state"] = "NOTHING_TO_DO"
     elif source_status(sdb)["status"] == "FAILED":
         st["state"] = "SOURCE_FAILED_VERIFICATION"
-    elif since_h is not None and since_h < MIN_GAP_H:
+    elif since_h is not None and since_h < MIN_GAP_H and not missed:
         st["state"] = "WAIT"
     elif latest_tip and NOW < latest_tip + timedelta(hours=READY_H):
         st["state"] = "WAIT_GAMES_OVER"

@@ -162,3 +162,30 @@ def test_credit_ledger_uses_reported_costs_by_type(tmp_path, monkeypatch):
     r = m.report(str(tmp_path), datetime(2026, 11, 29, 12, tzinfo=timezone.utc))
     assert r["consumed"]["by_type"] == {"game_lines": 3, "props": 8, "scores": 2} and r["consumed"]["total"] == 13
     assert r["provider_reported"]["remaining"] == 387 and r["reservations"]["results_reserve"] == 0
+
+
+def test_one_call_waits_for_the_whole_night_and_retries_games_a_previous_call_missed(tmp_path, monkeypatch):
+    """V26: no call until the LAST game of the night is over; a game that was not over at the previous call (the
+    2026-11-30 case) is retried without waiting 12 hours. Times are relative to the real clock (the fetch log is)."""
+    now = datetime.now(timezone.utc).replace(microsecond=0)
+    d = tmp_path / "d"
+    os.makedirs(d / "live"); os.makedirs(d / "s2627"); os.makedirs(d / "odds")
+    with gzip.open(d / "s2627" / "nba_2026_27_pbp_box.jsonl.gz", "wt") as f:
+        f.write("")
+    s = Store(str(d / "live" / "prospective.db"))
+    early, late = now - timedelta(hours=5), now - timedelta(hours=3)
+    for gid, tip, h, a in (("G_EARLY", early, LAL, GSW), ("G_LATE", late, BOS, MIA)):
+        s.upsert_game({"game_id": gid, "season": "2026-27", "game_date_et": "2026-12-01", "tip_utc": tip.isoformat(),
+                       "home_team_id": h, "away_team_id": a, "status": 1})
+    s.commit()
+    st, calls = _run(d, monkeypatch, [], now=now)
+    assert st["state"] == "WAIT_GAMES_OVER" and calls == []                    # G_EARLY ready, G_LATE (same night) not over
+    # the old rule had already called while G_LATE was being played: emulate that call (recorded now)
+    st, calls = _run(d, monkeypatch, [_ev("e1", "Los Angeles Lakers", "Golden State Warriors", early, 112, 108)],
+                     now=late + timedelta(hours=3, minutes=40))
+    assert len(calls) == 1 and st["accepted"] == ["G_EARLY"]
+    s.x("UPDATE games SET tip_utc=? WHERE game_id='G_LATE'", ((now - timedelta(hours=1)).isoformat(),))   # it was not over at that call
+    s.commit()
+    st, calls = _run(d, monkeypatch, [_ev("e2", "Boston Celtics", "Miami Heat", now - timedelta(hours=1), 100, 98)],
+                     now=now + timedelta(hours=3))
+    assert len(calls) == 1 and st["accepted"] == ["G_LATE"]                   # within 12 h of the last call, but it was missed
