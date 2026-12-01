@@ -38,7 +38,7 @@ def outcome(side, actual, line):
 
 
 def boot(per_game, f=np.mean, n=2000):
-    gs = [g for g in per_game if per_game[g]]
+    gs = [g for g in per_game if len(per_game[g])]          # arrays: test length, never truthiness
     if len(gs) < 5:
         return [None, None]
     rng = np.random.default_rng(3)

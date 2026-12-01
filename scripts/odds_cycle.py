@@ -6,6 +6,7 @@ history DB. Without a key (repository secret) it records NO_KEY status and fetch
   python scripts/odds_cycle.py            (data dir from NBA_DATA_DIR)
 Writes: <data>/odds/odds.db (append-only) and <data>/odds/odds_status.json (public, no secrets)."""
 import json, os, sqlite3, sys, traceback
+from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -110,7 +111,8 @@ def toa_props(prov, store, pending, games, tidx, now):
     if not soon or not TOA_PROP_MARKETS:
         return [], None
     tips = [datetime.fromisoformat(g["tip_utc"].replace("Z", "+00:00")) for g in soon]
-    evs, err = prov.list_events((min(tips) - timedelta(minutes=5)).isoformat(), (max(tips) + timedelta(minutes=5)).isoformat())
+    evs, err = prov.list_events((min(tips) - timedelta(minutes=WINDOW_PAD_MIN)).isoformat(),
+                                (max(tips) + timedelta(minutes=WINDOW_PAD_MIN)).isoformat())
     out = []
     for eid, h, a, start in evs:
         gid, ms = match_event(h, a, start, games, tidx)
@@ -121,6 +123,39 @@ def toa_props(prov, store, pending, games, tidx, now):
         if not done:
             out.append(eid)
     return out, err
+
+
+COVER_BACK_H, COVER_AHEAD_H = 8, HORIZON_H + 6
+WINDOW_PAD_MIN = 90       # commence window padding: a provider listing the game a few minutes off our tip must still match
+
+
+def coverage(prov, games, tidx, now):
+    """Free /events list (0 credits): for every platform game around now, is the event listed, at what time, and does
+    it match? -> {game_id: {status, provider_commence, delta_min, provider_teams}} (event metadata only, no prices)."""
+    evs, err = prov.list_events((now - timedelta(hours=COVER_BACK_H)).isoformat(), (now + timedelta(hours=COVER_AHEAD_H)).isoformat())
+    out = {"error": err, "n_events": len(evs), "games": {}, "unmatched_events": []}
+    if err:
+        return out
+    by_gid = defaultdict(list)
+    for eid, h, a, start in evs:
+        gid, ms = match_event(h, a, start, games, tidx)
+        if gid:
+            by_gid[gid].append((eid, h, a, start, ms))
+        else:
+            out["unmatched_events"].append({"home": h, "away": a, "commence": start, "status": ms})
+    for g in games:
+        tip = datetime.fromisoformat(g["tip_utc"].replace("Z", "+00:00"))
+        if not (now - timedelta(hours=COVER_BACK_H) <= tip <= now + timedelta(hours=COVER_AHEAD_H)):
+            continue
+        hit = by_gid.get(g["game_id"])
+        if not hit:
+            out["games"][g["game_id"]] = {"status": "NOT_LISTED_BY_PROVIDER", "tip_utc": g["tip_utc"]}
+            continue
+        eid, h, a, start, ms = hit[0]
+        dt = (datetime.fromisoformat(start.replace("Z", "+00:00")) - tip).total_seconds() / 60
+        out["games"][g["game_id"]] = {"status": ms if len(hit) == 1 else "DUPLICATE_EVENTS", "tip_utc": g["tip_utc"],
+                                      "provider_commence": start, "delta_min": round(dt), "provider_teams": f"{a} @ {h}"}
+    return out
 
 
 def main():
@@ -153,6 +188,8 @@ def main():
             status["providers"][name] = st
             continue
         try:
+            if name == "the_odds_api":
+                st["coverage"] = coverage(prov, games, tidx, NOW)
             go, why, est, b = policy(prov, store, pending, NOW)
             prop_ids, prop_mk = [], []
             if name == "the_odds_api" and pending:
@@ -171,7 +208,8 @@ def main():
             if go or prop_ids:
                 tips = [datetime.fromisoformat(g["tip_utc"].replace("Z", "+00:00")) for g in pending]
                 kw = {"prop_event_ids": prop_ids, "prop_markets": prop_mk, "game_lines": go} if name == "the_odds_api" else {}
-                res = prov.fetch((min(tips) - timedelta(minutes=5)).isoformat(), (max(tips) + timedelta(minutes=5)).isoformat(), **kw)
+                res = prov.fetch((min(tips) - timedelta(minutes=WINDOW_PAD_MIN)).isoformat(),
+                                 (max(tips) + timedelta(minutes=WINDOW_PAD_MIN)).isoformat(), **kw)
                 events, ev_game = [], {}
                 for eid, h, a, start in res.events:
                     gid, ms = match_event(h, a, start, games, tidx)
