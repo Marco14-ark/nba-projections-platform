@@ -1300,10 +1300,12 @@ function bindSettlements() {
     const dt = $("#lq-date").value, mk = $("#lq-mk").value, oc = $("#lq-oc").value, pl = $("#lq-pl").value.trim().toLowerCase();
     const list = S.liq.rows.filter(r => (!dt || r.game_date_et === dt) && (!mk || r.market === mk) && (!oc || r.outcome === oc)
       && (!pl || (r.player_name || "").toLowerCase().includes(pl)));
-    const sc = list.filter(r => r.outcome !== "VOID");
-    const u = sc.reduce((a, r) => a + (r.return_per_unit || 0), 0);
+    // hypothetical: 1 unit on the side the model rated above the book's no-vig probability, at the first pregame price
+    const pick = list.filter(r => r.outcome !== "VOID" && r.p_side != null && r.p_novig_side != null && r.p_side > r.p_novig_side);
+    const u = pick.reduce((a, r) => a + (r.return_per_unit || 0), 0);
     const cnt = k => list.filter(r => r.outcome === k).length;
-    $("#lq-sum").textContent = `${list.length} liquidaciones · ${cnt("WIN")} ganan · ${cnt("LOSS")} pierden · ${cnt("PUSH")} push · ${cnt("VOID")} anuladas · rendimiento hipotético ${u >= 0 ? "+" : ""}${u.toFixed(1)} u (${sc.length ? (u / sc.length * 100).toFixed(1) : "0"}% por línea)`;
+    $("#lq-sum").textContent = `${list.length} liquidaciones · ${cnt("WIN")} ganan · ${cnt("LOSS")} pierden · ${cnt("PUSH")} push · ${cnt("VOID")} anuladas · `
+      + `lado preferido por el modelo: ${pick.length} líneas, ${u >= 0 ? "+" : ""}${u.toFixed(1)} u hipotéticas (${pick.length ? (u / pick.length * 100).toFixed(1) : "0"}% por línea)`;
     const sideTxt = r => r.kind === "PLAYER" ? (r.side === "over" ? "Más de" : "Menos de") : ({ home: r.home, away: r.away, over: "Más de", under: "Menos de" }[r.side] || r.side);
     $("#lq-body").innerHTML = list.slice(0, 300).map(r => `<tr><td>${esc(r.away)} @ ${esc(r.home)}</td>
       <td>${r.player_name ? `<b>${esc(r.player_name)}</b> · ` : ""}${esc(r.market)} ${esc(sideTxt(r))}${r.team && !r.player_name ? ` ${esc(r.team)}` : ""}<div class="small muted">${esc(r.book)}</div></td>

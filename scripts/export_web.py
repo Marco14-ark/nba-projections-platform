@@ -760,8 +760,9 @@ if os.path.exists(_lp):
                  "units_hypothetical": round(sum(r["return_per_unit"] or 0 for r in _sc), 2),
                  "roi_hypothetical": round(sum(r["return_per_unit"] or 0 for r in _sc) / len(_sc), 4) if _sc else None,
                  "revisions": _L.execute("SELECT COUNT(*) FROM ledger WHERE revision > 1").fetchone()[0],
-                 "note": "Every book line of every side is listed, not bets placed: the hypothetical return is 1 unit on that side at "
-                         "the first pregame price. It does not show profitability."}
+                 "note": "Cada línea de cada casa aparece con sus dos lados; no son apuestas realizadas. El rendimiento es hipotético: "
+                         "1 unidad al lado que el modelo valora por encima de la probabilidad no-vig, a la primera cuota pregame. "
+                         "Una probabilidad alta no significa que la apuesta sea rentable."}
         json.dump({"generated_at": NOW.isoformat(timespec="seconds"), "summary": _summ, "rows": _rows},
                   open(os.path.join(OUT, "results", "settlements.json"), "w"), separators=(",", ":"), default=float)
     finally:

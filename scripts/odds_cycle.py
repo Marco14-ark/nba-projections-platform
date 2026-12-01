@@ -101,7 +101,9 @@ def policy(prov, store, pending, now):
 
 # priority order; each extra market costs 1 credit per game, so the cycle buys as many as today's share allows
 TOA_PROP_MARKETS = [m for m in os.environ.get("TOA_PROP_MARKETS", "player_points,player_points_rebounds_assists,player_rebounds,"
-                    "player_assists,player_threes,player_points_rebounds,player_points_assists,player_rebounds_assists").split(",") if m]
+                    "player_assists,player_threes,team_totals,player_points_rebounds,player_points_assists,player_rebounds_assists").split(",") if m]
+# team_totals (V22): real Team Total lines for Game Markets; bought in the same per-event call, only when today's share
+# leaves room for a 6th market (never raises the daily credit allowance)
 PROP_WINDOW_MIN = 150     # props for a game are bought once, inside its last 150 min before tip (closest to the real line)
 
 
