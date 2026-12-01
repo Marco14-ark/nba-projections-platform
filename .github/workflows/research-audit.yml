@@ -31,4 +31,7 @@ jobs:
         if: inputs.audit == 'over_under'
         run: python scripts/eval/over_under_audit.py "$RUNNER_TEMP/research/over_under_audit.json"
       - uses: actions/upload-artifact@v4
-        with: { name: research-${{ inputs.audit }}, path: "${{ runner.temp }}/research/", retention-days: 14 }
+        with:
+          name: research-${{ inputs.audit }}
+          path: ${{ runner.temp }}/research/
+          retention-days: 14
