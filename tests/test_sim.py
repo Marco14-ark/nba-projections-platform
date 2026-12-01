@@ -180,3 +180,14 @@ def test_final_without_possessions_does_not_poison_pace(setup):
     h = [f"T0P{k:02d}" for k in range(13)]
     a = [f"T1P{k:02d}" for k in range(13)]
     GameSimulator(eng, r).simulate(TeamInput(teams[0], h, h[:5]), TeamInput(teams[1], a, a[:5]), n=500, seed=3)
+
+
+def test_totals_challenger_env_uses_only_recent_league_games():
+    from nba_platform.sim.rates import RatesConfig
+    logs, games, pos, roster, teams = make_league()
+    L, G = add_box_stats(logs, games)
+    d = "2026-12-01"
+    base = OpportunityRates(L[L.game_date_et < d], G, d)
+    ch = OpportunityRates(L[L.game_date_et < d], G, d, RatesConfig(env_recent_games=10, k_env_games=10.0))
+    assert np.isfinite(ch.env_pace) and np.isfinite(ch.env_eff)
+    assert ch.env_n == 10 and base.env_n > 10                       # last 10 league games vs the whole season

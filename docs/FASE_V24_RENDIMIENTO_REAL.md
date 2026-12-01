@@ -79,3 +79,30 @@
 
 - **Protección:** activa desde 2026-12-01 04:30Z. La última escritura fue a las 04:02Z, antes de la protección.
 - **Estado de la verificación:** PENDING. El paso `ledger_save` ahora verifica en cada ciclo que el remoto apunte al commit, que el archivo se descifre, que las filas sean idénticas y que no haya duplicados (`data/live/ledger_checks.jsonl`). El monitor de salud alerta si falla.
+
+## Challenger de totales `STACK_V13_TOTALS` (solo shadow)
+
+- **Diagnóstico (101 partidos con box oficial):** la suma de los PTS proyectados de los jugadores coincide exactamente con el total del equipo, así que el sesgo no viene de las props. Viene del nivel general de anotación:
+
+  | Periodo | Partidos | Total proyectado | Total real | Puntos reales por posesión | Posesiones |
+  |---|---|---|---|---|---|
+  | 13–20 nov | 46 | 228.5 | 228.6 | 1.144 | 100.0 |
+  | 20–24 nov | 32 | 227.8 | 223.7 | 1.130 | 98.8 |
+  | 24–27 nov | 23 | 227.0 | 214.4 | 1.091 | 98.3 |
+
+  La anotación real bajó y el modelo se quedó atrás: su ajuste de entorno usa toda la temporada, encogido con un peso de 60 partidos.
+- **Cambio:** el entorno de anotación se mide con los **últimos 50 partidos de la liga**, encogido con un peso de 10 partidos (`RatesConfig(env_recent_games=50, k_env_games=10)`). Las fórmulas son las mismas.
+- **Backtest:** con el mismo pronóstico publicado, ajustado por el cambio de entorno y usando solo fechas previas:
+
+  | | Champion | Challenger |
+  |---|---|---|
+  | Error medio del total | 16.27 | 16.02 |
+  | Sesgo | +4.13 | +3.95 |
+  | Sesgo desde el 20 nov | +7.7 | +6.3 |
+  | Sesgo del 13 al 20 nov | −0.1 | +1.2 |
+
+  Antes del 20 de noviembre empeora un poco el sesgo.
+- **Elección de la variante:** las variantes más reactivas bajan algo más el sesgo reciente, pero se eligió una intermedia para no sobreajustar a 101 partidos.
+- **Conclusión:** la mejora es modesta y **no elimina el sesgo**. La evaluación prospectiva, comparada contra el Champion en los mismos partidos (sección `stack_comparison.game_total` del reporte), decide.
+- **Otros shadows:** ninguno de los existentes corrige el sesgo. V3 a V9 tienen el mismo error del total que el Champion, ±0.3.
+- **Champion:** su configuración de tasas tiene la misma huella (`9de0a484995c0a49`) y su simulación da el mismo resultado byte a byte.

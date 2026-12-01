@@ -61,6 +61,10 @@ class RatesConfig:
     # V10 SHOT_V2_USAGE: separate (shorter) recency half-life for usage and its FGA/TOV/FT-trip split;
     # 0 = champion (same half-life as every other rate)
     hl_use_games: float = 0.0
+    # V24 TOTALS challenger (shadow only): measure the current scoring environment on the league's LAST N games instead
+    # of the whole season-to-date (late-November 2026 scoring fell: real totals 228.6 -> 214.4 while projections stayed
+    # ~227). 0 = champion (season-to-date).
+    env_recent_games: int = 0
 
     def digest(self) -> str:
         d = asdict(self)
@@ -68,6 +72,8 @@ class RatesConfig:
             del d["pace_norm"]
         if d["hl_use_games"] == 0.0:
             del d["hl_use_games"]
+        if d["env_recent_games"] == 0:          # champion fingerprint stays byte-identical
+            del d["env_recent_games"]
         return sha(d)
 
 
@@ -289,6 +295,8 @@ class OpportunityRates:
         if not self.cfg.league_env or not len(tg):
             return
         cur = tg[np.array([_season_start(d) == season for d in tg["game_date_et"]])]
+        if self.cfg.env_recent_games > 0:                    # challenger: the league's last N games only
+            cur = cur.sort_values(["game_date_et", "game_id"]).tail(2 * self.cfg.env_recent_games)
         n = len(cur) / 2.0                                   # team-games -> games
         self.env_n = int(n)
         if n == 0:

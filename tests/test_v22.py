@@ -174,3 +174,9 @@ def test_starter_challenger_flag_keeps_champion_fingerprint():
     from nba_platform.minutes.engine import MinutesConfig
     assert MinutesConfig().digest() == MinutesConfig(start_recent_games=0).digest()
     assert MinutesConfig(start_recent_games=5).digest() != MinutesConfig().digest()
+
+
+def test_totals_challenger_keeps_champion_rates_fingerprint_and_uses_recent_games():
+    from nba_platform.sim.rates import RatesConfig
+    assert RatesConfig().digest() == RatesConfig(env_recent_games=0).digest()
+    assert RatesConfig(env_recent_games=50, k_env_games=10.0).digest() != RatesConfig().digest()

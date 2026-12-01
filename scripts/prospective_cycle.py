@@ -70,9 +70,14 @@ SHADOWS = {"STACK_V3_SIGMA": {"sigma_dof_correct": True, "sigma_dof_scope": "sta
            "STACK_V12_LINEUPS": {},
            # V23 STARTER_V2 challenger (shadow only): start score blended with the start share of the last 5 games
            # active for the team; minutes model otherwise identical to the Champion
-           "STACK_V11_STARTERS": {"start_recent_games": 5}}
+           "STACK_V11_STARTERS": {"start_recent_games": 5},
+           # V24 TOTALS challenger (shadow only): scoring environment from the league's last 50 games, shrunk with
+           # 10 games (champion: season-to-date, 60). Backtest on 101 prospective games: total MAE 16.27 -> 16.02,
+           # bias +4.1 -> +4.0 (late Nov +7.7 -> +6.3). Modest; prospective evaluation decides.
+           "STACK_V13_TOTALS": {}}
 SHADOW_ARGS = {"STACK_V12_LINEUPS": ["--reported-lineups", os.path.join(D, "live", "lineups_reported.json")]}
-SHADOW_RATES = {"STACK_V5_PACE": {"pace_norm": "team_mean"}}     # V9: pace without double-counted environment
+SHADOW_RATES = {"STACK_V5_PACE": {"pace_norm": "team_mean"},
+                "STACK_V13_TOTALS": {"env_recent_games": 50, "k_env_games": 10.0}}     # V9: pace without double-counted environment
 SHADOW_JOINT = {"STACK_V9_COHERENT": {"script_coherent_sd": 8.0},
                 "STACK_V8_TEAMVAR": {"team_use_sd": 0.0415, "team_tov_sd": 0.0612, "team_trip_sd": 0.0686}}
 if "--no-shadow" not in sys.argv:

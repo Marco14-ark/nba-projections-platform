@@ -397,9 +397,9 @@ def stack_compare(X, stacks=None):
         if os.path.exists(p_):
             c_ = sqlite3.connect(f"file:{p_}?mode=ro", uri=True); c_.row_factory = sqlite3.Row
             dbs[st] = c_
-    proj = {}
+    proj, tots = {}, {}
     for name, c_ in dbs.items():
-        d_ = {}
+        d_, t_ = {}, {}
         for g in X.games:
             if g["game_id"] not in X.boxes:
                 continue
@@ -407,11 +407,16 @@ def stack_compare(X, stacks=None):
                             (g["game_id"], g["tip_utc"])).fetchone()
             if not s_:
                 continue
+            gm_ = c_.execute("SELECT payload FROM game_market_forecasts WHERE snapshot_id=?", (s_[0],)).fetchone()
+            if gm_ and g["game_id"] in X.scores:
+                pay_ = json.loads(gm_[0]); mk_ = pay_[published_label(c_, s_[0], "GAME") or sorted(pay_)[0]]["markets"]
+                t_[g["game_id"]] = mk_["projected_home"] + mk_["projected_away"]
             lab = published_label(c_, s_[0], "PROPS") or (sorted({r[0] for r in c_.execute("SELECT DISTINCT scenario FROM prop_forecasts WHERE snapshot_id=?", (s_[0],))}) or [None])[0]
             for r in c_.execute("SELECT player_id, market, mean, minutes_mean FROM prop_forecasts WHERE snapshot_id=? AND scenario=? AND market IN ('PTS','REB','AST')",
                                 (s_[0], lab)):
                 d_[(g["game_id"], r["player_id"], r["market"])] = (r["mean"], r["minutes_mean"])
         proj[name] = d_
+        tots[name] = t_
     champ = "STACK_V2_ENV (Champion)"
 
     def errs(d_, keys):
@@ -432,7 +437,12 @@ def stack_compare(X, stacks=None):
             continue
         common = set(d_) & set(proj[champ])
         ng = len({k[0] for k in common})
+        cg = sorted(set(tots[name]) & set(tots[champ]))
+        real_t = {gid: X.scores[gid]["home"] + X.scores[gid]["away"] for gid in cg}
+        tot_cmp = {k_: {"n": len(cg), "mae": round(float(np.mean([abs(tots[k_][gid] - real_t[gid]) for gid in cg])), 2),
+                        "bias": round(float(np.mean([tots[k_][gid] - real_t[gid] for gid in cg])), 2)} if cg else None for k_ in (champ, name)}
         out["pairs"][name] = {"games": ng, "observations": len(common), "champion": errs(proj[champ], common), "shadow": errs(d_, common),
+                              "game_total": {"champion": tot_cmp[champ], "shadow": tot_cmp[name]},
                               "status": "OK" if ng >= 30 else ("NO GAMES YET" if ng == 0 else "INSUFFICIENT SAMPLE")}
     for name, c_ in dbs.items():
         if c_ is not X.P:
