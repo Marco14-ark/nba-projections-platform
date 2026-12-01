@@ -139,6 +139,14 @@ def check(D=D, cycle_log=None, steps=None, now=None):
         champ_alt = _alt(pp) if os.path.exists(pp) else set()
         for f_ in sorted(os.listdir(os.path.join(D, "live"))):
             if f_.startswith("shadow_") and f_.endswith(".db"):
+                c_ = sqlite3.connect(f"file:{os.path.join(D, 'live', f_)}?mode=ro", uri=True)
+                try:
+                    recent = c_.execute("SELECT MAX(created_at) FROM forecast_snapshots").fetchone()[0] or ""
+                except sqlite3.Error:
+                    recent = ""
+                c_.close()
+                if recent < (now - timedelta(days=2)).isoformat():
+                    continue                                  # retired shadow (no snapshot in 2 days): not compared
                 diff = champ_alt ^ _alt(os.path.join(D, "live", f_))
                 if diff:
                     add("DATA_PARITY", "WARN", f"{f_[7:-3]} differs from the Champion on {len(diff)} verified recent game(s)")
