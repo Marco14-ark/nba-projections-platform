@@ -238,6 +238,33 @@ def bands(ds, key, edges, fmt):
     return out
 
 
+def high_prob(ds, thresholds=(0.65, 0.70)):
+    """Selections whose model probability (picked side) is >= threshold: projected vs real frequency vs the book's
+    no-vig, Brier of both on the picked side, hypothetical ROI with a game-clustered interval, independent games."""
+    out = {}
+    for t in thresholds:
+        x = [d for d in ds if d["result"] in ("WIN", "LOSS") and d["p_pick"] >= t]
+        if not x:
+            out[f">={int(t * 100)}%"] = {"n": 0, "status": "NO DATA"}
+            continue
+        y = np.array([1.0 if d["result"] == "WIN" else 0.0 for d in x])
+        p = np.array([d["p_pick"] for d in x]); q = np.array([d["q_pick"] for d in x])
+        pg = defaultdict(list)
+        for d in x:
+            if d["ret"] is not None:
+                pg[d["game_id"]].append(d["ret"])
+        hit_g = defaultdict(list)
+        for d in x:
+            hit_g[d["game_id"]].append(1.0 if d["result"] == "WIN" else 0.0)
+        out[f">={int(t * 100)}%"] = {"n": len(x), "games": len(pg), "mean_p_model": round(float(p.mean()), 3), "hit_rate": round(float(y.mean()), 3),
+                                     "hit_rate_ci95": boot(hit_g, lambda v: float(np.mean(v))), "mean_p_novig": round(float(q.mean()), 3),
+                                     "brier_model": round(float(np.mean((p - y) ** 2)), 4), "brier_novig": round(float(np.mean((q - y) ** 2)), 4),
+                                     "roi": round(float(np.mean([d["ret"] for d in x if d["ret"] is not None])), 3),
+                                     "roi_ci95": boot(pg, lambda v: float(np.mean(v))),
+                                     "status": "OK" if len(x) >= MIN_N and len(pg) >= 10 else "INSUFFICIENT SAMPLE"}
+    return out
+
+
 # ------------------------------------------------------------------ game markets
 def game_rows(X):
     out = []
@@ -461,6 +488,8 @@ def main(out_path, d0=None, d1=None):
     if d0:
         windows = {"custom": (date.fromisoformat(d0), date.fromisoformat(d1))}
     report = {"generated_at": now.isoformat(timespec="seconds"), "rules": __doc__.split("\n\n", 1)[1].strip(), "windows": {}}
+    from nba_platform.results.prospective_eval import evaluate as _prospective
+    report["prospective_challengers"] = _prospective(D)         # V25 pairwise, prospective period only
     for name, (a, b) in windows.items():
         X = Data(D, a.isoformat(), b.isoformat())
         rows = props_rows(X)
@@ -477,6 +506,7 @@ def main(out_path, d0=None, d1=None):
              "ou_all_props": ou_metrics([d for d in ds if d["kind"] == "PLAYER"]),
              "ou_by_probability": bands(ds, "p_pick", [0.5, 0.55, 0.6, 0.65, 0.7, 1.01], lambda a_, b_: f"{a_:.0%}-{min(b_, 1):.0%}"),
              "ou_by_edge": bands(ds, "edge", [0, 0.02, 0.05, 0.1, 1.0], lambda a_, b_: f"{a_:.0%}-{b_:.0%}"),
+             "ou_high_probability": high_prob([d for d in ds if d["kind"] == "PLAYER"]),
              "game_markets": game_metrics(gr),
              "stack_comparison": stack_compare(X),
              "updates": {"games": sum(v["games"] for v in rel.values()), "with_prediction": sum(v["with_prediction"] for v in rel.values()),

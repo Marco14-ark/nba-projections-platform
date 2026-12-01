@@ -191,3 +191,12 @@ def test_totals_challenger_env_uses_only_recent_league_games():
     ch = OpportunityRates(L[L.game_date_et < d], G, d, RatesConfig(env_recent_games=10, k_env_games=10.0))
     assert np.isfinite(ch.env_pace) and np.isfinite(ch.env_eff)
     assert ch.env_n == 10 and base.env_n > 10                       # last 10 league games vs the whole season
+
+
+def test_snapshot_meta_carries_pace_and_efficiency_split(setup):
+    sim, g, teams, h, a, r = setup
+    pe = g.meta["pace_eff"]
+    assert pe["poss_mean"] > 60 and pe["poss_sd"] >= 0
+    # total = possessions x (ppp home + ppp away), per simulation: the means agree within simulation noise
+    assert abs(pe["points_total_mean"] - float(g.total.mean())) < 1e-6
+    assert abs(pe["poss_mean"] * (pe["ppp_home_mean"] + pe["ppp_away_mean"]) - pe["points_total_mean"]) < 0.05 * pe["points_total_mean"]

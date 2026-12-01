@@ -1138,6 +1138,30 @@ function mktTable(bm) {
   return `<div class="table-wrap"><table><thead><tr><th>Mercado</th><th class="n">n</th><th class="n">Error medio</th><th class="n">Cobertura P10–P90</th></tr></thead><tbody>
     ${(bm || []).map(r => `<tr><td>${esc(r.market)}</td><td class="n">${r.n}</td><td class="n">${f1(r.mae)}</td><td class="n">${pct(r.cov80)}</td></tr>`).join("")}</tbody></table></div>`;
 }
+// V25 prospective challengers vs Champion (pairwise, prospective period only; nothing is promoted automatically)
+async function challengersCard() {
+  let R, Lc; try { R = (await getJSON("data/performance_report.json")).prospective_challengers; } catch (e) { return ""; }
+  try { Lc = await getJSON("data/ledger_checks.json"); } catch (e) { Lc = null; }
+  if (!R) return "";
+  const ST = { "NO GAMES YET": "sin partidos aún", "INSUFFICIENT SAMPLE": "muestra insuficiente", IMPROVES: "mejora", WORSENS: "empeora", "NO CLEAR DIFFERENCE": "sin diferencia clara", "NOT RUNNING": "no activo" };
+  const LB = { STACK_V10_MINUTES: "V10 minutos", STACK_V11_STARTERS: "V11 titulares", STACK_V12_LINEUPS: "V12 alineaciones reportadas", STACK_V13_TOTALS: "V13 totales" };
+  const cell = x => !x || !x.games ? `<span class="muted">—</span>` : `${x.diff_mean > 0 ? "+" : ""}${x.diff_mean.toFixed(2)}<div class="small muted">${x.games} p · ${esc(ST[x.status] || x.status)}</div>`;
+  const rows = Object.entries(R.challengers).map(([k, v]) => {
+    const m = v.metrics || {};
+    const g = Math.max(0, ...Object.values(m).map(x => x.games || 0));
+    const need = Math.max(0, ...Object.values(m).map(x => x.games_needed ?? 0));
+    return `<tr><td>${esc(LB[k] || k)}<div class="small muted">desde ${v.prospective_since ? esc(v.prospective_since.slice(0, 10)) : "—"}</div></td><td class="n">${g}</td>
+      <td class="n">${cell(m.MIN)}</td><td class="n">${cell(m.PTS)}</td><td class="n">${cell(m.TOTAL)}</td><td class="n">${cell(m.MARGIN)}</td>
+      <td class="n">${v.starters?.team_games ? `${pc1(v.starters.challenger)} <span class="muted">vs ${pc1(v.starters.champion)}</span>` : "—"}</td><td class="n">${v.status === "NOT RUNNING" ? "—" : need}</td></tr>`; }).join("");
+  const pe = R.pace_vs_efficiency || {};
+  const lc = Lc ? (Lc.all_ok ? `verificado en ${Lc.n} escritura(s) bajo protección` : "FALLÓ una verificación (ver alerta)") : "PENDING: aún no hay una liquidación nueva escrita bajo la protección; se verifica sola";
+  return `<div class="card"><h3>Challengers vs Champion (prospectivo)</h3>
+    <div class="small muted">Solo partidos posteriores al inicio de cada challenger, comparados por parejas con el Champion en los mismos partidos, jugadores y mercados. Δ = error del challenger − error del Champion (negativo = mejor). Se requieren ${R.min_games} partidos; nada se promueve automáticamente.</div>
+    <div class="table-wrap" style="border:0"><table><thead><tr><th>Challenger</th><th class="n">Partidos</th><th class="n">Δ min</th><th class="n">Δ PTS</th><th class="n">Δ total</th><th class="n">Δ margen</th><th class="n">Titulares</th><th class="n">Faltan</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="small">Ritmo vs eficiencia del total: ${pe.games ? `${pe.games} partidos · error medio ${pe.mean_total_err} = ritmo ${pe.mean_pace_part} + eficiencia ${pe.mean_eff_part}` : "sin partidos aún (se guarda desde el 1 dic)"}</div>
+    <div class="small">Ledger protegido: ${esc(lc)}</div></div>`;
+}
+const pc1 = x => x == null ? "—" : (100 * x).toFixed(1) + "%";
 // V24 compact real performance (from the ledger and frozen snapshots; computed in the cloud cycle)
 async function perfSummary() {
   try { S.perf7 = await getJSON("data/performance_report.json"); } catch (e) { return ""; }
@@ -1326,6 +1350,7 @@ async function viewResults() {
     <div class="two">${sh || `<div class="empty">Sin challengers liquidados.</div>`}</div>
     <h3>Validación histórica (walk-forward, sin fugas)</h3>
     ${gmVal(H.game_markets_v8)}
+    ${await challengersCard()}
     ${quoteEvalCard()}
     ${await startersCard()}
     ${prospCard(R)}

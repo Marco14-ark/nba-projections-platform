@@ -368,6 +368,16 @@ class GameSimulator:
                 "corr_latent_final": float(np.corrcoef(latent, mg)[0, 1]),
                 "minutes_engine": self.m.fingerprint(), "rates": self.r.fingerprint(), "joint": self.j.tag(),
                 "flags": list(self.r.score_flags) + ([] if tilt_ok else ["SIM_SPREAD_BELOW_TARGET"])}
+        # V25 diagnostics only (stored with NEW snapshots; never read by any calculation): projected possessions and
+        # points per possession of the published simulations, to split total errors into pace and efficiency
+        pk, hk, ak = P[idx].astype(float), hs[idx], as_[idx]
+        meta["pace_eff"] = {"poss_mean": float(pk.mean()), "poss_sd": float(pk.std()),
+                            "ppp_home_mean": float(np.mean(hk / pk)), "ppp_home_sd": float(np.std(hk / pk)),
+                            "ppp_away_mean": float(np.mean(ak / pk)), "ppp_away_sd": float(np.std(ak / pk)),
+                            "points_total_mean": float((hk + ak).mean()),
+                            "expected_pace48": float(self.r.expected_pace(home.team_id, away.team_id)),
+                            "env_pace": float(getattr(self.r, "env_pace", 1.0)), "env_eff": float(getattr(self.r, "env_eff", 1.0)),
+                            "note": "possessions per team per game (incl. overtime); diagnostics, not a model input"}
         return GameSim(pack(H, home), pack(A, away), n_ot[idx], latent[idx], P[idx], meta)
 
 

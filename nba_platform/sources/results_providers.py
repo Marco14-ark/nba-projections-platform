@@ -21,7 +21,11 @@ HL_BASE = "https://nba.highlightly.net"
 DK_BASE = "https://mcp.dunkapi.com/v1"
 HL_STATS = {"minutes": "Total Minutes Played", "pts": "Total Points Scored", "reb": "Total Rebounds", "ast": "Total Assists",
             "fg3m": "Successful 3PT Field Goals", "fg3a": "Total 3PT Field Goals", "fgm": "Successful Field Goals",
-            "fga": "Total Field Goals"}
+            "fga": "Total Field Goals",
+            # V25: possession estimate fields (validated estimator); not part of the verification comparison, so the parser
+            # version is unchanged and older parses simply lack them (None, never 0)
+            "fta": "Total Free Throws", "ftm": "Successful Free Throws", "tov": "Total Turnovers",
+            "oreb": "Total Offensive Rebounds", "dreb": "Total Defensive Rebounds"}
 HL_FINAL = {"finished", "final", "ended", "after over time", "after overtime", "ft", "aot"}
 
 
