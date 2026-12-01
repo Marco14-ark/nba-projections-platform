@@ -18,7 +18,7 @@ from zoneinfo import ZoneInfo
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 from nba_platform.odds.match import match_event, team_index
-from nba_platform.sources.identity import identify
+from nba_platform.lineups.reported import five_from_report
 from nba_platform.sources.results_providers import Highlightly, hl_match_fields
 from nba_platform.sources.teams import TEAMS
 
@@ -128,17 +128,16 @@ def main():
                 phase = "PREGAME" if NOW < _dt(g["tip_utc"]) else "POSTGAME"
                 for side, tid in (("home", g["home_team_id"]), ("away", g["away_team_id"])):
                     rows = lu.get(side) or []
-                    st_names = [n for n, s, _ in rows if s is True]
-                    pids = [identify(n, roster, directory) for n in st_names]
-                    ok = [p for p in pids if p and team_of.get(p, tid) == tid]
+                    f5 = five_from_report(rows, roster, team_of, tid, directory)
+                    ok = f5["starters"]
                     L.execute("INSERT OR IGNORE INTO obs VALUES (?,?,?,?,?,?,?,?,?,?,?)",
                               (gid, tid, side, NOW.isoformat(), phase, round((_dt(g["tip_utc"]) - NOW).total_seconds() / 60, 1),
-                               len(rows), len(st_names), json.dumps(sorted(ok)), len(st_names) - len(ok), eid))
+                               len(rows), f5["n_reported"], json.dumps(ok), f5["n_unidentified"], eid))
                     if phase == "POSTGAME" and gid in off and tid in off[gid]:
                         real = off[gid][tid]
                         L.execute("INSERT OR IGNORE INTO verify VALUES (?,?,?,?,?,?)",
                                   (gid, tid, NOW.isoformat(), len(set(ok) & real), int(set(ok) == real and len(real) == 5),
-                                   int(len(ok) == len(st_names))))
+                                   int(f5["n_unidentified"] == 0)))
         L.execute("INSERT OR REPLACE INTO usage VALUES (?,?)", (NOW.isoformat(), api.calls))
         L.commit()
     # ---------------------------------------------------------------- latest pregame report per game/team (identified fives only)

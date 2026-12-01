@@ -168,3 +168,9 @@ def test_same_teams_on_another_date_is_not_matched():
     games = [{"game_id": "G", "home_team_id": tri["SAC"], "away_team_id": tri["NOP"], "tip_utc": "2026-12-01T03:00:00+00:00"}]
     assert match_event("Sacramento Kings", "New Orleans Pelicans", "2026-12-01T03:10:00Z", games, tidx) == ("G", "MATCHED")
     assert match_event("Sacramento Kings", "New Orleans Pelicans", "2026-12-09T03:00:00Z", games, tidx)[1] == "UNMATCHED_GAME"
+
+
+def test_starter_challenger_flag_keeps_champion_fingerprint():
+    from nba_platform.minutes.engine import MinutesConfig
+    assert MinutesConfig().digest() == MinutesConfig(start_recent_games=0).digest()
+    assert MinutesConfig(start_recent_games=5).digest() != MinutesConfig().digest()

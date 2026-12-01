@@ -17,7 +17,7 @@ def _evals(D, rows):
     for r in rows:
         base = {"game_id": "G1", "tip_utc": TIP, "provider": "the_odds_api", "book": "fanduel", "kind": "PLAYER", "market": "PTS",
                 "team_side": "", "player_id": "P1", "side": "over", "line": 20.5, "price": -110, "price_other": -110,
-                "captured_at": "2026-11-29T21:00:00+00:00", "snapshot_id": None, "snapshot_created_at": None, "p_model": 0.55,
+                "captured_at": "2026-11-29T21:00:00+00:00", "snapshot_id": "S1", "snapshot_created_at": "2026-11-29T19:00:00+00:00", "p_model": 0.55,
                 "p_push": 0.0, "p_model_other": 0.45, "reliability": "VALID", "codes": "[]", "recorded_at": "x"}
         base.update(r)
         E.execute(f"INSERT INTO evals ({','.join(base)}) VALUES ({','.join('?' * len(base))})", tuple(base.values()))
@@ -142,3 +142,35 @@ def test_branch_copy_survives_state_loss(tmp_path, monkeypatch):
     assert b["restored_into_state"] == 2 and b["exported"] == 0 and len(_rows(D)) == 2
     raw = open(os.path.join(B, a["file"]), "rb").read()
     assert b"fanduel" not in raw                                                 # encrypted at rest
+
+
+def test_quote_is_paired_with_the_snapshot_in_force_at_capture(tmp_path):
+    D = str(tmp_path)
+    # the same capture recorded twice by the page: once with the snapshot in force, once with a later (pre-tip) one
+    _evals(D, [{"snapshot_id": "LATER", "snapshot_created_at": "2026-11-29T22:00:00+00:00", "p_model": 0.70},
+               {"snapshot_id": "S1", "snapshot_created_at": "2026-11-29T19:00:00+00:00", "p_model": 0.55}])
+    LG.update(D, boxes=_box(25), scores=_scores())
+    r = _rows(D)[0]
+    assert r["snapshot_id"] == "S1" and r["p_model"] == 0.55
+
+
+def test_snapshot_only_after_capture_keeps_result_without_model_probability(tmp_path):
+    D = str(tmp_path)
+    _evals(D, [{"snapshot_id": "LATER", "snapshot_created_at": "2026-11-29T22:00:00+00:00", "p_model": 0.70}])
+    LG.update(D, boxes=_box(25), scores=_scores())
+    r = _rows(D)[0]
+    assert r["outcome"] == "WIN" and r["p_model"] is None and r["brier"] is None and r["revision_reason"] == "NO_SNAPSHOT_AT_CAPTURE"
+
+
+def test_existing_row_with_later_snapshot_gets_an_auditable_revision(tmp_path, monkeypatch):
+    D = str(tmp_path)
+    _evals(D, [{"snapshot_id": "LATER", "snapshot_created_at": "2026-11-29T22:00:00+00:00", "p_model": 0.70}])
+    # simulate the V22 row (paired with the later snapshot) written before the fix
+    monkeypatch.setattr(LG, "decision_row", lambda rs: {**rs[0], "_snapshot_at_capture": True})
+    LG.update(D, boxes=_box(25), scores=_scores())
+    monkeypatch.undo()
+    out = LG.update(D, boxes=_box(25), scores=_scores())
+    r = _rows(D)
+    assert out["revised"] == 1 and [x["revision"] for x in r] == [1, 2]
+    assert r[0]["p_model"] == 0.70 and r[1]["p_model"] is None and r[1]["revision_reason"] == "NO_SNAPSHOT_AT_CAPTURE"
+    assert r[1]["outcome"] == r[0]["outcome"] == "WIN"                        # the result itself is untouched

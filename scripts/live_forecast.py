@@ -140,10 +140,12 @@ for gid, box in (B.get("pregame_box") or {}).items():
         if ina:
             mon.record_inactives(gid, int(t["teamId"]), ina, "nba_cdn_pregame_box", B["captured_at"])
 if a.reported_lineups and os.path.exists(a.reported_lineups):
+    from nba_platform.lineups.reported import usable as _usable_rep
+    _tips = {r[0]: r[1] for r in s.q("SELECT game_id, tip_utc FROM games")}
     for gid_r, sides in (json.load(open(a.reported_lineups)).get("games") or {}).items():
         for side_r, e_r in sides.items():
-            # complete identified five, captured before this run's `now` (no look-ahead in replays)
-            if e_r.get("complete") and parse_utc(e_r["observed_at"]) <= now:
+            # complete identified five, captured before tip and before this run's `now` (no look-ahead in replays)
+            if _usable_rep(e_r, now, _tips.get(gid_r)):
                 s.insert_lineup(gid_r, int(e_r["team_id"]), "CONFIRMED", e_r["starters"], "highlightly_reported", e_r["first_observed_at"])
 s.commit()
 # 6) champion anchor: NBA_TEAM_RATING_V2 blend

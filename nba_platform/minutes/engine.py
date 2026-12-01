@@ -89,7 +89,14 @@ class MinutesConfig:
     position_similarity: tuple = (("G", "G", 1.0), ("F", "F", 1.0), ("C", "C", 1.0),
                                   ("G", "F", 0.5), ("F", "C", 0.5), ("G", "C", 0.15))
 
-    _V10_DEFAULTS = {"start_mix": False, "start_mix_power": 2.0, "proj_weight": "var", "return_model": "ramp"}
+    # V23 STARTER_V2 challenger (shadow only): blend the start score with the player's start share in his last N games
+    # ACTIVE for this team (current coach rotation; one game never decides). 0 = champion.
+    # Walk-forward backtest (engine fitted strictly before each date; availability = official actives):
+    #   2025-26: 89.5% -> 90.6% starters correct (2,300 team-games); 2026-27 Nov: 86.1% -> 90.5% (490).
+    start_recent_games: int = 0
+    start_recent_weight: float = 0.5
+    _V10_DEFAULTS = {"start_mix": False, "start_mix_power": 2.0, "proj_weight": "var", "return_model": "ramp",
+                     "start_recent_games": 0, "start_recent_weight": 0.5}
 
     def digest(self) -> str:
         d = asdict(self)
@@ -394,6 +401,11 @@ class MinutesEngine:
             if base < 0.5:
                 for j in unseen:
                     base += 0.3 * self._similarity(pid, j) * min(1.0, rot.get(pid, 0.0) / 20.0)
+            if self.cfg.start_recent_games > 0 and g is not None:
+                a = g[(g["team_id"] == team_id) & g["active"]].sort_values("game_date_et").tail(self.cfg.start_recent_games)
+                if len(a):
+                    w_ = self.cfg.start_recent_weight
+                    base = (1 - w_) * base + w_ * float(a["started"].mean())
             out[pid] = base
         return out
 

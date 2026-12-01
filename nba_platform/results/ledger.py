@@ -98,6 +98,20 @@ def grade(kind, market, side, line, team_side, player_id, box, score):
     return actual, _ou(side, actual, line), score["source"]
 
 
+def decision_row(rs: list[dict]) -> dict:
+    """The decision is the FIRST pregame capture of the line, paired with the snapshot that was in force at that capture
+    (latest snapshot created at or before the capture). The page records a quote once per published snapshot, so
+    the same capture can appear with several snapshots; one created after the capture is never used (V23 audit:
+    pairing with a later snapshot gave the model information the quoted price did not have). If no snapshot in force
+    at the capture was recorded, the quote is still settled but has no model probability (excluded from evaluation)."""
+    t0 = rs[0]["captured_at"]
+    same = [r for r in rs if r["captured_at"] == t0]
+    ok = [r for r in same if r.get("snapshot_created_at") and r["snapshot_created_at"] <= t0]
+    if ok:
+        return {**max(ok, key=lambda r: r["snapshot_created_at"]), "_snapshot_at_capture": True}
+    return {**same[0], "_snapshot_at_capture": False}
+
+
 def _src(box):
     from .finals import source_text
     return source_text(box)
@@ -177,7 +191,7 @@ def update(D, now: str | None = None, boxes=None, scores=None) -> dict:
     latest = {r["settlement_id"]: dict(r) for r in L.execute("SELECT * FROM ledger_current")}
     rows = []
     for (gid, prov, book, mk, ts, pid, side), rs in groups.items():
-        d, c = rs[0], rs[-1]
+        d, c = decision_row(rs), rs[-1]
         sid = settlement_id(gid, prov, book, mk, ts, pid, side, d["line"], d["captured_at"])
         g = grade(d["kind"], mk, side, d["line"], ts, pid, boxes.get(gid), scores.get(gid))
         if g is None:
@@ -186,25 +200,31 @@ def update(D, now: str | None = None, boxes=None, scores=None) -> dict:
             continue
         actual, oc, src = g
         prev = latest.get(sid)
-        if prev and (prev["outcome"], prev["actual"], prev["result_source"]) == (oc, actual, src):
-            continue
-        if prev and prev["outcome"] == oc and prev["actual"] == actual:
-            continue                                     # same result, only the source label differs: no revision
-        p_side = d["p_model"] / max(1e-9, 1 - (d["p_push"] or 0)) if d["p_model"] is not None else None
+        snap_ok = d["_snapshot_at_capture"]
+        model_fields = (d.get("snapshot_id") if snap_ok else None)
+        same_model = prev is not None and prev["snapshot_id"] == model_fields
+        if prev and same_model and prev["outcome"] == oc and prev["actual"] == actual:
+            continue                                     # nothing changed (a different source label alone is no revision)
+        reason = None
+        if prev:
+            reason = "RESULT_CORRECTED" if (prev["outcome"] != oc or prev["actual"] != actual) else (
+                "DECISION_SNAPSHOT_CORRECTED" if snap_ok else "NO_SNAPSHOT_AT_CAPTURE")
+        p_model = d["p_model"] if snap_ok else None     # a snapshot created after the quote's capture is never paired
+        p_side = p_model / max(1e-9, 1 - (d["p_push"] or 0)) if p_model is not None else None
         q = _novig(d["price"], d["price_other"]) if d["price"] is not None and d["price_other"] is not None else None
-        proj, scen = _projection(P, d.get("snapshot_id"), d["kind"], mk, pid, ts)
+        proj, scen = _projection(P, model_fields, d["kind"], mk, pid, ts)
         y = 1.0 if oc == "WIN" else 0.0 if oc == "LOSS" else None
         gd, home, away = meta.get(gid, (None, None, None))
         team = (home if ts == "home" else away) if ts else None
         row = {"settlement_id": sid, "revision": (prev["revision"] + 1) if prev else 1,
-               "supersedes": prev["revision"] if prev else None, "revision_reason": "RESULT_CORRECTED" if prev else None,
+               "supersedes": prev["revision"] if prev else None, "revision_reason": reason if prev else (None if snap_ok else "NO_SNAPSHOT_AT_CAPTURE"),
                "game_id": gid, "game_date_et": gd, "tip_utc": d["tip_utc"], "home": home, "away": away, "kind": d["kind"],
                "market": mk, "player_id": pid or None, "player_name": names.get(pid) if pid else None, "team": team,
                "team_side": ts or None, "side": side, "line": d["line"], "provider": prov, "book": book, "price": d["price"],
                "price_other": d["price_other"], "decision_captured_at": d["captured_at"], "n_captures": len(rs),
                "quote_validation": json.dumps({"state": d["reliability"], "codes": json.loads(d["codes"] or "[]")}),
-               "model": CHAMPION, "snapshot_id": d.get("snapshot_id"), "snapshot_created_at": d.get("snapshot_created_at"),
-               "projection": proj, "projection_scenario": scen, "p_model": d["p_model"], "p_push": d["p_push"],
+               "model": CHAMPION, "snapshot_id": model_fields, "snapshot_created_at": d.get("snapshot_created_at") if snap_ok else None,
+               "projection": proj, "projection_scenario": scen, "p_model": p_model, "p_push": d["p_push"],
                "p_side": p_side, "p_novig_side": q, "closing_line": c["line"], "closing_price": c["price"],
                "closing_captured_at": c["captured_at"], "actual": actual, "outcome": oc, "result_source": src, "settled_at": now,
                "proj_error": (actual - proj) if (actual is not None and proj is not None and d["kind"] == "PLAYER") or

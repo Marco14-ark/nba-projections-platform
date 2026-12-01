@@ -69,6 +69,9 @@ def audit(D=D, branch=None):
         chk("stable_id", sid == settlement_id(*key[:4], r["team_side"] or "", r["player_id"] or "", r["side"], r["line"], r["decision_captured_at"]), sid)
         chk("captured_before_tip", g is not None and r["decision_captured_at"] < (r["tip_utc"] or "") and r["decision_captured_at"] < g["tip_utc"], sid)
         s = snaps.get(r["snapshot_id"])
+        if r["snapshot_id"] is None and r["p_model"] is None:
+            ok["excluded_no_snapshot_at_capture"] += 1   # settled, but no model probability (no snapshot in force at capture)
+            s = {"game_id": r["game_id"], "created_at": ""}
         chk("snapshot_exists_and_before_tip", s is not None and s["game_id"] == r["game_id"] and g is not None and s["created_at"] < g["tip_utc"], sid)
         # informational: the evaluation pairs the quote with the snapshot published when the page showed it; a snapshot
         # created after the quote's capture (but before tip) is not look-ahead on the result, yet it is reported
@@ -97,7 +100,9 @@ def audit(D=D, branch=None):
         if r["outcome"] in ("WIN", "LOSS"):
             first.setdefault((r["game_id"], r["player_id"] or r["team_side"] or "", r["market"]), r)
     out = {"rows_total": len(allrows), "settlements_current": len(cur), "revisions": sum(1 for r in allrows if r["revision"] > 1),
-           "checks": {k: {"checked": ok[k], "failed": len(fails.get(k, [])), "examples": fails.get(k, [])[:5]} for k in sorted(ok)},
+           "checks": {k: {"checked": ok[k], "failed": len(fails.get(k, [])), "examples": fails.get(k, [])[:5]} for k in sorted(ok)
+                      if k != "excluded_no_snapshot_at_capture"},
+           "excluded_from_model_evaluation": ok["excluded_no_snapshot_at_capture"],
            "duplicates_natural_key": len(dup), "broken_revision_chains": len(bad_chain),
            "independent_decisions": len(first), "quote_sides": len(cur),
            "by_market_independent": dict(Counter(k[2] for k in first))}

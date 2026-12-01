@@ -123,6 +123,17 @@ def summarize(D=D):
         return out
     S = sqlite3.connect(sp); S.row_factory = sqlite3.Row
     rows = [dict(r) for r in S.execute("SELECT * FROM settled")]
+    # V23: evaluate from the permanent ledger (current revision), where each quote is paired with the snapshot in force
+    # at its capture; quotes without such a snapshot keep their result but carry no model probability
+    lp = os.path.join(D, "odds", "settlement_ledger.db")
+    if os.path.exists(lp):
+        Lc = sqlite3.connect(f"file:{lp}?mode=ro", uri=True); Lc.row_factory = sqlite3.Row
+        try:
+            rows = [{**dict(r), "outcome": r["outcome"].lower(), "team_side": r["team_side"] or "", "player_id": r["player_id"] or ""}
+                    for r in Lc.execute("SELECT * FROM ledger_current")]
+        except sqlite3.Error:
+            pass
+        Lc.close()
     out["n_total"] = len(rows)
     out["counts"] = {"quote_sides_settled": len(rows),
                      "markets_settled": len({(r["game_id"], r["book"], r["market"], r["team_side"], r["player_id"]) for r in rows}),
@@ -136,7 +147,7 @@ def summarize(D=D):
     for r in rows:
         grp[f"{'PROPS' if r['player_id'] else 'GAME'}:{r['side']}"].append(r)
     for k, rs in grp.items():
-        live = [r for r in rs if r["outcome"] in ("win", "loss") and r["price_other"] is not None]
+        live = [r for r in rs if r["outcome"] in ("win", "loss") and r["price_other"] is not None and r["p_model"] is not None]
         m = {"n": len(rs), "n_scored": len(live), "voids": sum(1 for r in rs if r["outcome"] == "void"), "pushes": sum(1 for r in rs if r["outcome"] == "push")}
         if live:
             y = np.array([1.0 if r["outcome"] == "win" else 0.0 for r in live])

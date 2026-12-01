@@ -67,7 +67,10 @@ SHADOWS = {"STACK_V3_SIGMA": {"sigma_dof_correct": True, "sigma_dof_scope": "sta
                                  "proj_weight": "var_role", "return_model": "role_decay", "dnp_context_buckets": True},
            # V23 challenger (shadow only): Champion model + provider-REPORTED pregame fives (Highlightly /lineups)
            # as the lineup input; measures whether reported lineups reduce minutes/opportunity errors
-           "STACK_V12_LINEUPS": {}}
+           "STACK_V12_LINEUPS": {},
+           # V23 STARTER_V2 challenger (shadow only): start score blended with the start share of the last 5 games
+           # active for the team; minutes model otherwise identical to the Champion
+           "STACK_V11_STARTERS": {"start_recent_games": 5}}
 SHADOW_ARGS = {"STACK_V12_LINEUPS": ["--reported-lineups", os.path.join(D, "live", "lineups_reported.json")]}
 SHADOW_RATES = {"STACK_V5_PACE": {"pace_norm": "team_mean"}}     # V9: pace without double-counted environment
 SHADOW_JOINT = {"STACK_V9_COHERENT": {"script_coherent_sd": 8.0},
