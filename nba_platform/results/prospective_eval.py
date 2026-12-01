@@ -121,7 +121,7 @@ def _status(n_games, ci):
     return "NO CLEAR DIFFERENCE"
 
 
-def evaluate(D):
+def evaluate(D, only_dates=None):
     P = _db(D, CHAMP)
     boxes, scores = final_boxes(D), final_scores(D)
     real_st = _real_starters(D, boxes)
@@ -135,7 +135,8 @@ def evaluate(D):
             out["challengers"][name] = {"status": "NOT RUNNING"}
             continue
         start = c.execute("SELECT MIN(created_at) FROM forecast_snapshots").fetchone()[0]
-        gs = [g for g in games if start and g["tip_utc"] > start and (g["game_id"] in boxes or g["game_id"] in scores)]
+        gs = [g for g in games if start and g["tip_utc"] > start and (g["game_id"] in boxes or g["game_id"] in scores)
+              and (not only_dates or g["game_date_et"] in only_dates)]
         diffs = defaultdict(lambda: defaultdict(list))        # metric -> game -> [|e_ch| - |e_champ|]
         acc = defaultdict(lambda: {"ch": [], "cp": []})       # metric -> signed errors (for MAE/bias)
         cover = defaultdict(lambda: {"ch": [], "cp": []})
@@ -222,6 +223,9 @@ def evaluate(D):
         c.close()
     # ---------------------------------------------------------------- pace vs efficiency (only snapshots that stored them)
     rows = []
+    tri = {r[0]: r[1] for r in P.execute("SELECT team_id, tricode FROM teams")}
+    teams_of = {r[0]: (r[1], r[2]) for r in P.execute("SELECT game_id, home_team_id, away_team_id FROM games")}
+    team_err = defaultdict(list)
     for g in games:
         gid = g["game_id"]
         v = champ_cache.get(gid) or model_view(P, g)
@@ -238,6 +242,9 @@ def evaluate(D):
         ppp_p = pe["ppp_home_mean"] + pe["ppp_away_mean"]
         rt = sc["home"] + sc["away"]
         ppp_r = rt / rp
+        h_id, a_id = teams_of.get(gid, (None, None))
+        team_err[tri.get(h_id, str(h_id))].append(v["game"]["home"] - sc["home"])
+        team_err[tri.get(a_id, str(a_id))].append(v["game"]["away"] - sc["away"])
         rows.append({"game_id": gid, "date": g["game_date_et"], "total_err": pe["points_total_mean"] - rt,
                      "pace_part": (pe["poss_mean"] - rp) * ppp_p, "eff_part": rp * (ppp_p - ppp_r),
                      "poss_proj": pe["poss_mean"], "poss_real": rp, "ppp_proj": ppp_p, "ppp_real": ppp_r, "poss_source": src})
@@ -246,6 +253,7 @@ def evaluate(D):
                                  "mean_pace_part": round(float(np.mean([r["pace_part"] for r in rows])), 2) if rows else None,
                                  "mean_eff_part": round(float(np.mean([r["eff_part"] for r in rows])), 2) if rows else None,
                                  "rows": rows[-20:],
+                                 "team_points_bias": {t: {"games": len(v_), "bias": round(float(np.mean(v_)), 2)} for t, v_ in sorted(team_err.items())},
                                  "note": "total error ~ pace part (poss_proj - poss_real) x ppp_proj + efficiency part poss_real x (ppp_proj - ppp_real); "
                                          "only snapshots created after this was stored (no historical reconstruction)"}
     P.close()

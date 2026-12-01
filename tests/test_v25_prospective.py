@@ -24,16 +24,17 @@ def _model(path, gid, tip, created, minutes, pts, total, pace_eff=None):
         (sid, "P1", H, "BASE", minutes, minutes - 6, minutes + 6))
     meta = {"pace_eff": pace_eff} if pace_eff else {}
     pay = {"BASE": {"markets": {"projected_home": total / 2 + 2, "projected_away": total / 2 - 2, "p_home_win": 0.6,
-                                "margin": {"p10": -10, "p90": 14}, "total": {"p10": total - 20, "p90": total + 20}}, "sim_meta": meta}}
+                                "margin": {"p10": -10, "p25": -3, "p75": 8, "p90": 14}, "total": {"p10": total - 20, "p25": total - 9, "p75": total + 9, "p90": total + 20}}, "sim_meta": meta}}
     s.x("INSERT INTO game_market_forecasts VALUES (?,?)", (sid, json.dumps(pay)))
     s.commit()
 
 
-def _setup(tmp_path, n_games, ch_total, ch_minutes, champ_created="2026-12-01T20:00:00+00:00", ch_created="2026-12-01T20:00:00+00:00"):
+def _setup(tmp_path, n_games, ch_total, ch_minutes, champ_created="2026-12-01T20:00:00+00:00", ch_created="2026-12-01T20:00:00+00:00",
+           month_day=("12", 2)):
     D = tmp_path / "data"; (D / "live").mkdir(parents=True); (D / "s2627").mkdir()
     lines = []
     for i in range(n_games):
-        gid, tip = f"G{i:02d}", f"2026-12-{2 + i // 10:02d}T0{i % 10}:00:00+00:00"
+        gid, tip = f"G{i:02d}", f"2026-{month_day[0]}-{month_day[1] + i // 10:02d}T0{i % 10}:00:00+00:00"
         _model(str(D / "live" / "prospective.db"), gid, tip, champ_created, 30.0, 20.0, 230.0,
                {"poss_mean": 100.0, "ppp_home_mean": 1.15, "ppp_away_mean": 1.15, "points_total_mean": 230.0})
         _model(str(D / "live" / "shadow_STACK_V13_TOTALS.db"), gid, tip, ch_created, ch_minutes, 20.0, ch_total)
@@ -72,3 +73,28 @@ def test_pace_vs_efficiency_uses_stored_projection_and_validated_estimate(tmp_pa
     r = pe["rows"][0]
     assert r["poss_source"] == "estimación box (validada)" and r["poss_real"] == 80 + 0.44 * 25 - 10 + 13
     assert abs(r["pace_part"] + r["eff_part"] - r["total_err"]) < 1e-6           # exact split when total = poss x ppp
+
+
+def test_daily_reports_are_never_overwritten(tmp_path, monkeypatch):
+    import importlib.util, glob
+    D = _setup(tmp_path, 3, ch_total=218.0, ch_minutes=31.0, champ_created="2026-11-20T20:00:00+00:00",
+               ch_created="2026-11-20T20:00:00+00:00", month_day=("11", 25))
+    monkeypatch.setenv("NBA_DATA_DIR", D)
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    import sys
+    sys.path.insert(0, os.path.join(root, "scripts", "eval"))
+    spec = importlib.util.spec_from_file_location("dr", os.path.join(root, "scripts", "eval", "daily_report.py"))
+    dr = importlib.util.module_from_spec(spec); spec.loader.exec_module(dr)
+    dr.D = D
+    for mod in ("performance_report", "starters_audit"):
+        if mod in sys.modules:
+            sys.modules[mod].D = D
+    out = str(tmp_path / "reports")
+    first = dr.main(out, days=40)
+    assert first and dr.main(out, days=40) == []                       # unchanged facts: no new file
+    f = os.path.join(out, first[0])
+    before = open(f).read()
+    rep = json.load(open(f)); rep["content_sha256"] = "changed-facts"; json.dump(rep, open(f, "w"))   # pretend the date got new data
+    again = dr.main(out, days=40)
+    assert any(x.endswith(".r2.json") for x in again)                  # a revision file, the original stays
+    assert json.load(open(f))["content_sha256"] == "changed-facts" and len(glob.glob(os.path.join(out, "2*.json"))) == len(first) + len(again)

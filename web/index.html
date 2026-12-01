@@ -823,8 +823,15 @@ function gameSide(gd, market, side, line) {
   return lineProbs(d, line);
 }
 function oddsRows(d) { return d.forecast?.odds?.rows || []; }
+// V26: extreme model probabilities (>= 70%) are not validated: prospective selections at 70%+ hit far less than projected
+const EXTREME_P = 0.70;
+function extremeNote(po, pu) {
+  const p = Math.max(po || 0, pu || 0);
+  return p >= EXTREME_P ? `<div class="relnote" title="Las selecciones del modelo con 70% o más acertaron bastante menos de lo proyectado en los partidos evaluados. No es una apuesta recomendada.">Probabilidad extrema sin validar</div>` : "";
+}
 function decisionTag(o) {
   if (!o) return `<span class="tag">NO MARKET DATA</span>`;
+  if ((o.p_model || 0) >= EXTREME_P) return `<span class="tag" title="Probabilidad del modelo de 70% o más: sin validación prospectiva suficiente. No es recomendación.">NO BET · prob. extrema</span>`;
   const why = esc((o.blockers || []).map(b => BLOCK_ES[b] || b).join(" · "));
   if (o.decision === "VALUE") return `<span class="tag final">VALOR</span>`;
   if (o.research) return `<span class="tag res" title="Modo investigación: EV conservador positivo, pero el mercado aún no supera la validación contra líneas de cierre. No es recomendación.">NO BET · investigación</span>`;
@@ -1154,7 +1161,8 @@ async function challengersCard() {
       <td class="n">${cell(m.MIN)}</td><td class="n">${cell(m.PTS)}</td><td class="n">${cell(m.TOTAL)}</td><td class="n">${cell(m.MARGIN)}</td>
       <td class="n">${v.starters?.team_games ? `${pc1(v.starters.challenger)} <span class="muted">vs ${pc1(v.starters.champion)}</span>` : "—"}</td><td class="n">${v.status === "NOT RUNNING" ? "—" : need}</td></tr>`; }).join("");
   const pe = R.pace_vs_efficiency || {};
-  const lc = Lc ? (Lc.all_ok ? `verificado en ${Lc.n} escritura(s) bajo protección` : "FALLÓ una verificación (ver alerta)") : "PENDING: aún no hay una liquidación nueva escrita bajo la protección; se verifica sola";
+  let Ls; try { Ls = await getJSON("data/ledger_status.json"); } catch (e) { Ls = null; }
+  const lc = Ls?.state === "VERIFIED" ? `verificado: ${Ls.writes_under_protection} escritura(s) real(es) bajo protección` : Ls?.state === "FAILED" ? "FALLÓ la última verificación (ver alerta)" : "PENDING: aún no hay una liquidación nueva escrita bajo la protección; se verifica sola";
   return `<div class="card"><h3>Challengers vs Champion (prospectivo)</h3>
     <div class="small muted">Solo partidos posteriores al inicio de cada challenger, comparados por parejas con el Champion en los mismos partidos, jugadores y mercados. Δ = error del challenger − error del Champion (negativo = mejor). Se requieren ${R.min_games} partidos; nada se promueve automáticamente.</div>
     <div class="table-wrap" style="border:0"><table><thead><tr><th>Challenger</th><th class="n">Partidos</th><th class="n">Δ min</th><th class="n">Δ PTS</th><th class="n">Δ total</th><th class="n">Δ margen</th><th class="n">Titulares</th><th class="n">Faltan</th></tr></thead><tbody>${rows}</tbody></table></div>
@@ -1162,6 +1170,33 @@ async function challengersCard() {
     <div class="small">Ledger protegido: ${esc(lc)}</div></div>`;
 }
 const pc1 = x => x == null ? "—" : (100 * x).toFixed(1) + "%";
+// V26 operational status: updates, data availability, protected ledger, real quotes, per-date reports
+async function opsCard() {
+  const get = async p => { try { return await getJSON(p); } catch (e) { return null; } };
+  const [H, A, Ls, Lu, R, I] = await Promise.all([get("data/health.json"), get("data/actions_audit.json"), get("data/ledger_status.json"),
+    get("data/lineups_status.json"), get("data/performance_report.json"), get("data/reports/index.json")]);
+  const w = R?.windows?.["7d"], g = w?.games, u = w?.updates;
+  const LS = { VERIFIED: "verificado (escritura real bajo protección)", PENDING: "PENDING: aún sin escritura real bajo protección", FAILED: "FALLÓ la última verificación (alerta abierta)" };
+  const files = (I?.files || []).slice(-8).reverse();
+  return `<div class="card"><h3>Estado operativo</h3>
+    <div class="small">Salud del último ciclo: <b>${esc(H?.status || "—")}</b>${H?.issues?.length ? " · " + H.issues.map(i => esc(i.code)).join(", ") : ""}${A ? ` · ciclos exitosos (30 días) ${pc1(A.totals.success_rate)}, GitHub omitió ${A.totals.scheduled_missed} de ${A.totals.cron_slots} programados` : ""}</div>
+    ${u ? `<div class="small">Actualizaciones (7 días): ${u.refresh_ok} correctas · ${u.refresh_failed} fallidas · ventanas perdidas 90/30/15: ${u.windows_missed["90M"]}/${u.windows_missed["30M"]}/${u.windows_missed["15M"]}</div>` : ""}
+    ${g ? `<div class="small">Datos (7 días): ${g.with_pregame_prediction}/${g.scheduled} con pronóstico · ${g.with_verified_result} con resultado verificado · ${g.with_player_box} con box de jugadores · <b>${g.with_real_quotes_before_tip}</b> con cuotas reales antes del inicio</div>` : ""}
+    ${Lu ? `<div class="small">Alineaciones reportadas (Highlightly, no oficiales): ${Lu.pregame?.games_with_full_five_before_tip || 0} partidos con quinteto antes del inicio · cuota usada hoy ${Lu.used_today_calls ?? "—"}</div>` : ""}
+    <div class="small">Ledger protegido: ${esc(LS[Ls?.state] || "PENDING")}</div>
+    ${files.length ? `<div class="small">Reportes por jornada: ${files.map(f => `<a href="data/reports/${esc(f)}" target="_blank" rel="noopener">${esc(f.replace(".json", ""))}</a>`).join(" · ")}</div>` : ""}</div>`;
+}
+// V26 Over/Under by model-probability band (props): projected vs real vs book no-vig; warns, never adjusts
+async function probBandsCard() {
+  let R; try { R = await getJSON("data/performance_report.json"); } catch (e) { return ""; }
+  const b = R.windows?.all?.ou_probability_bands || R.windows?.["7d"]?.ou_probability_bands;
+  if (!b?.length) return "";
+  const ci = x => x ? ` <span class="muted">[${(x[0] * 100).toFixed(0)}, ${(x[1] * 100).toFixed(0)}]</span>` : "";
+  return `<div class="card"><h3>Probabilidades Over/Under por rango (props, todo el historial)</h3>
+    <div class="small muted">Decisiones únicas contra la primera cuota pregame. Si la probabilidad del modelo supera con claridad el acierto real, el modelo se confía de más. Nada se ajusta sin validación prospectiva suficiente.</div>
+    <div class="table-wrap" style="border:0"><table><thead><tr><th>Rango</th><th class="n">n (partidos)</th><th class="n">Modelo</th><th class="n">Acierto real</th><th class="n">No-vig casa</th><th class="n">Brier modelo / casa</th><th class="n">ROI hip.</th><th>Estado</th></tr></thead><tbody>
+    ${b.map(x => x.n ? `<tr><td>${esc(x.band)}</td><td class="n">${x.n} (${x.games})</td><td class="n">${pc1(x.mean_p_model)}</td><td class="n">${pc1(x.hit_rate)}${ci(x.hit_rate_ci95)}</td><td class="n">${pc1(x.mean_p_novig)}</td><td class="n">${x.brier_model} / ${x.brier_novig}</td><td class="n">${(x.roi * 100).toFixed(1)}%${ci(x.roi_ci95)}</td><td class="small">${x.overconfident ? "sobreconfiado · " : ""}${x.status === "OK" ? "muestra suficiente" : "muestra insuficiente"}</td></tr>` : `<tr><td>${esc(x.band)}</td><td class="n" colspan="7"><span class="muted">sin decisiones</span></td></tr>`).join("")}</tbody></table></div></div>`;
+}
 // V24 compact real performance (from the ledger and frozen snapshots; computed in the cloud cycle)
 async function perfSummary() {
   try { S.perf7 = await getJSON("data/performance_report.json"); } catch (e) { return ""; }
@@ -1350,7 +1385,9 @@ async function viewResults() {
     <div class="two">${sh || `<div class="empty">Sin challengers liquidados.</div>`}</div>
     <h3>Validación histórica (walk-forward, sin fugas)</h3>
     ${gmVal(H.game_markets_v8)}
+    ${await opsCard()}
     ${await challengersCard()}
+    ${await probBandsCard()}
     ${quoteEvalCard()}
     ${await startersCard()}
     ${prospCard(R)}
@@ -1649,7 +1686,7 @@ function propCard(x, p) {
       <div><div class="k">Over</div><div class="v o">${po == null ? "—" : (100 * po).toFixed(0) + "%"}</div></div><div><div class="k">Under</div><div class="v u">${pu == null ? "—" : (100 * pu).toFixed(0) + "%"}</div></div></div>
     <div class="bar3">${x.model_only ? `<div class="foot3"><span class="tag">NO MARKET DATA</span></div>`
       : `<div class="oubar"><span class="o" style="width:${(100 * (po || 0)).toFixed(1)}%"></span><span class="u" style="width:${(100 * (pu || 0)).toFixed(1)}%"></span></div>
-         <div class="foot3 ${rel?.market === "STALE" ? "stale" : ""}"><span>O ${odds(o?.price)} · U ${odds(u?.price)}</span><span>${esc(BOOK_ES(x.book))}</span></div>`}</div>${relNote(rel, o)}</button>`;
+         <div class="foot3 ${rel?.market === "STALE" ? "stale" : ""}"><span>O ${odds(o?.price)} · U ${odds(u?.price)}</span><span>${esc(BOOK_ES(x.book))}</span></div>`}</div>${relNote(rel, o)}${extremeNote(po, pu)}</button>`;
 }
 function gmSimple(d) {
   const x = d.forecast.game_markets[0], m = x.markets, H = d.home, A = d.away, gd = x.dist;

@@ -141,13 +141,16 @@ def prop_metrics(rows):
     if not pl:
         return {"n": 0, "status": "NO DATA"}
     e = np.array([r["proj"] - r["actual"] for r in pl])
-    c50 = np.mean([r["p25"] <= r["actual"] <= r["p75"] for r in pl])
-    c80 = np.mean([r["p10"] <= r["actual"] <= r["p90"] for r in pl])
+    q50 = [r for r in pl if r["p25"] is not None and r["p75"] is not None]
+    q80 = [r for r in pl if r["p10"] is not None and r["p90"] is not None]
+    c50 = np.mean([r["p25"] <= r["actual"] <= r["p75"] for r in q50]) if q50 else float("nan")
+    c80 = np.mean([r["p10"] <= r["actual"] <= r["p90"] for r in q80]) if q80 else float("nan")
     per_game = defaultdict(list)
     for r in pl:
         per_game[r["game_id"]].append(abs(r["proj"] - r["actual"]))
     return {"n": len(pl), "games": len(per_game), "mae": round(float(np.mean(np.abs(e))), 3), "bias_proj_minus_real": round(float(np.mean(e)), 3),
-            "cover50": round(float(c50), 3), "cover80": round(float(c80), 3), "mae_ci95": boot(per_game, lambda x: float(np.mean(x))),
+            "cover50": round(float(c50), 3) if q50 else None, "cover80": round(float(c80), 3) if q80 else None,
+            "mae_ci95": boot(per_game, lambda x: float(np.mean(x))),
             "dnp": sum(1 for r in rows if not r["played"]), "status": "OK" if len(pl) >= MIN_N else "INSUFFICIENT SAMPLE"}
 
 
@@ -235,6 +238,34 @@ def bands(ds, key, edges, fmt):
                         "mean_p": round(float(np.mean([d["p_pick"] for d in x])), 3),
                         "roi": round(float(np.mean([d["ret"] for d in x if d["ret"] is not None])), 3),
                         "status": "OK" if len(x) >= MIN_N else "INSUFFICIENT SAMPLE"})
+    return out
+
+
+def prob_bands(ds, edges=(0.60, 0.65, 0.70, 0.75, 1.01)):
+    """V26: model probability of the picked side by band: projected vs real frequency vs the book's no-vig, Brier of
+    both, hypothetical ROI with game-clustered intervals, independent games. Never used to adjust probabilities."""
+    out = []
+    sc = [d for d in ds if d["result"] in ("WIN", "LOSS")]
+    for a, b in zip(edges[:-1], edges[1:]):
+        x = [d for d in sc if a <= d["p_pick"] < b]
+        lab = f"{int(a * 100)}-{int(b * 100)}%" if b <= 1 else f">={int(a * 100)}%"
+        if not x:
+            out.append({"band": lab, "n": 0, "status": "NO DATA"})
+            continue
+        y = np.array([1.0 if d["result"] == "WIN" else 0.0 for d in x])
+        p = np.array([d["p_pick"] for d in x]); q = np.array([d["q_pick"] for d in x])
+        pg, hg = defaultdict(list), defaultdict(list)
+        for d in x:
+            hg[d["game_id"]].append(1.0 if d["result"] == "WIN" else 0.0)
+            if d["ret"] is not None:
+                pg[d["game_id"]].append(d["ret"])
+        out.append({"band": lab, "n": len(x), "games": len(hg), "mean_p_model": round(float(p.mean()), 3), "hit_rate": round(float(y.mean()), 3),
+                    "hit_rate_ci95": boot(hg, lambda v: float(np.mean(v))), "mean_p_novig": round(float(q.mean()), 3),
+                    "brier_model": round(float(np.mean((p - y) ** 2)), 4), "brier_novig": round(float(np.mean((q - y) ** 2)), 4),
+                    "roi": round(float(np.mean([d["ret"] for d in x if d["ret"] is not None])), 3) if pg else None,
+                    "roi_ci95": boot(pg, lambda v: float(np.mean(v))),
+                    "overconfident": bool(p.mean() - y.mean() > 0.05),
+                    "status": "OK" if len(x) >= MIN_N and len(hg) >= 10 else "INSUFFICIENT SAMPLE"})
     return out
 
 
@@ -507,6 +538,7 @@ def main(out_path, d0=None, d1=None):
              "ou_by_probability": bands(ds, "p_pick", [0.5, 0.55, 0.6, 0.65, 0.7, 1.01], lambda a_, b_: f"{a_:.0%}-{min(b_, 1):.0%}"),
              "ou_by_edge": bands(ds, "edge", [0, 0.02, 0.05, 0.1, 1.0], lambda a_, b_: f"{a_:.0%}-{b_:.0%}"),
              "ou_high_probability": high_prob([d for d in ds if d["kind"] == "PLAYER"]),
+             "ou_probability_bands": prob_bands([d for d in ds if d["kind"] == "PLAYER"]),
              "game_markets": game_metrics(gr),
              "stack_comparison": stack_compare(X),
              "updates": {"games": sum(v["games"] for v in rel.values()), "with_prediction": sum(v["with_prediction"] for v in rel.values()),

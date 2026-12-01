@@ -926,10 +926,22 @@ for _f in ("starters_audit.json", "starters_audit_v12.json", "performance_report
            "actions_audit.json"):          # V23/V24 aggregates (no licensed prices: top errors carry projections and box stats only)
     if os.path.exists(os.path.join(D, "live", _f)):
         _sh0 = __import__("shutil"); _sh0.copyfile(os.path.join(D, "live", _f), os.path.join(OUT, _f))
+_rdir = os.path.join(D, "live", "reports")                               # V26 per-date reports (never overwritten)
+if os.path.isdir(_rdir):
+    __import__("shutil").copytree(_rdir, os.path.join(OUT, "reports"), dirs_exist_ok=True)
 _lck = os.path.join(D, "live", "ledger_checks.jsonl")
 if os.path.exists(_lck):                                                  # V24 ledger write checks under the branch ruleset
     _ls = [json.loads(l) for l in open(_lck) if l.strip()]
     json.dump({"checks": _ls[-20:], "n": len(_ls), "all_ok": all(x.get("ok") for x in _ls)}, open(os.path.join(OUT, "ledger_checks.json"), "w"), indent=1)
+# V26 status of the protected ledger: VERIFIED only after a REAL write made under the branch ruleset (active since
+# 2026-12-01T04:30:15Z) passed every check; FAILED if the latest such check failed; PENDING otherwise
+LEDGER_PROTECTED_SINCE = "2026-12-01T04:30:15+00:00"
+_lc_all = [json.loads(l) for l in open(_lck) if l.strip()] if os.path.exists(_lck) else []
+_lc_prot = [x for x in _lc_all if x.get("at", "") >= LEDGER_PROTECTED_SINCE]
+LEDGER_STATUS = {"protected_since": LEDGER_PROTECTED_SINCE, "writes_under_protection": len(_lc_prot),
+                 "state": ("FAILED" if _lc_prot and not _lc_prot[-1].get("ok") else "VERIFIED" if any(x.get("ok") for x in _lc_prot) else "PENDING"),
+                 "last": _lc_prot[-1] if _lc_prot else None}
+json.dump(LEDGER_STATUS, open(os.path.join(OUT, "ledger_status.json"), "w"), indent=1)
 _lst = os.path.join(D, "odds", "lineups_status.json")
 if os.path.exists(_lst):
     __import__("shutil").copyfile(_lst, os.path.join(OUT, "lineups_status.json"))

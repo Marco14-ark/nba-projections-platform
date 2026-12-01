@@ -173,6 +173,7 @@ jobs:
           python scripts/eval/performance_report.py state/data/live/performance_report.json
           python scripts/eval/performance_report.py state/data/live/performance_nov24_30.json --from 2026-11-24 --to 2026-11-30
           python scripts/ci/actions_audit.py state/data/live/actions_audit.json 30
+          python scripts/eval/daily_report.py state/data/live/reports --days 4
       - name: Market gate (model vs closing no-vig lines on settled games)
         id: market_gate
         if: always()
