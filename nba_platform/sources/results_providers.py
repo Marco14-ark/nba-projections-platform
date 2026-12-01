@@ -25,7 +25,9 @@ HL_STATS = {"minutes": "Total Minutes Played", "pts": "Total Points Scored", "re
             # V25: possession estimate fields (validated estimator); not part of the verification comparison, so the parser
             # version is unchanged and older parses simply lack them (None, never 0)
             "fta": "Total Free Throws", "ftm": "Successful Free Throws", "tov": "Total Turnovers",
-            "oreb": "Total Offensive Rebounds", "dreb": "Total Defensive Rebounds"}
+            "oreb": "Total Offensive Rebounds", "dreb": "Total Defensive Rebounds",
+            # V27: the rest of the box (complete record; not used by the verification comparison)
+            "stl": "Total Steals", "blk": "Total Blocks", "pf": "Total Fouls", "plus_minus": "Plus Minus"}
 HL_FINAL = {"finished", "final", "ended", "after over time", "after overtime", "ft", "aot"}
 
 

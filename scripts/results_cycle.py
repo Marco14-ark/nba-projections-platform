@@ -110,7 +110,7 @@ def map_rows(p, roster, directory, team_ids):
         rows.append({"player_id": pid, "team_id": team_ids[pl["side"]], "side": pl["side"], "played": int(played), "ambiguous": ambiguous,
                      "available": int(played), "starter": pl.get("starter"), "minutes": pl["minutes"] or 0.0,
                      **{x: pl[x] or 0 for x in ("pts", "reb", "ast", "fg3m", "fgm", "fga", "fg3a")},
-                     **{x: pl.get(x) for x in ("fta", "ftm", "tov", "oreb", "dreb")}})     # None when absent (never 0)
+                     **{x: pl.get(x) for x in ("fta", "ftm", "tov", "oreb", "dreb", "stl", "blk", "pf", "plus_minus")}})     # None when absent (never 0)
     if len({r["player_id"] for r in rows}) != len(rows):
         problems.append("one NBA player matched twice")
     return (None, problems) if problems else (rows, [])
@@ -203,7 +203,9 @@ def to_nba_box(gid, g, rows, home_pts, away_pts, names, provider):
                                        "threePointersMade": r["fg3m"], "fieldGoalsMade": r["fgm"], "fieldGoalsAttempted": r["fga"],
                                        "threePointersAttempted": r["fg3a"],
                                        **{k: r.get(x) for k, x in (("freeThrowsAttempted", "fta"), ("freeThrowsMade", "ftm"), ("turnovers", "tov"),
-                                                                   ("reboundsOffensive", "oreb"), ("reboundsDefensive", "dreb")) if r.get(x) is not None}}})
+                                                                   ("reboundsOffensive", "oreb"), ("reboundsDefensive", "dreb"), ("steals", "stl"),
+                                                                   ("blocks", "blk"), ("foulsPersonal", "pf"), ("plusMinusPoints", "plus_minus"))
+                                          if r.get(x) is not None}}})
         box[key] = {"teamId": g[f"{side}_team_id"], "score": pts, "players": pls}
     return box
 

@@ -27,7 +27,7 @@ ET = ZoneInfo("America/New_York")
 TXT = {
     "A_FORECAST_OUTDATED": "pronóstico sin evaluar en la ventana actual o con más de 24 h",
     "A_INJURY_NOT_INCORPORATED": "lesión oficial posterior que el modelo aún no incorporó",
-    "A_STATS_INCOMPLETE": "faltan partidos recientes del equipo en las estadísticas",
+    "A_STATS_INCOMPLETE": "tasas de tiro y uso sin los partidos recientes del equipo (no hay jugada por jugada oficial)",
     "A_SCHEDULE_STALE": "calendario guardado con más de 72 h",
     "A_ROSTER_STALE": "plantillas oficiales con más de 7 días",
     "B_ROSTER_CONFLICT": "el jugador aparece en otro equipo o sin registro oficial",

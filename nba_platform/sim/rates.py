@@ -98,6 +98,9 @@ class OpportunityRates:
         games = games[games["game_date_et"] < as_of]
         season = _season_start(as_of)
         p = logs[logs["played"] == 1].copy()
+        # V27: rates need play-by-play fields (shot zones, on-court context); rows from verified alternate boxes do not
+        # carry them and are left to the minutes model (identical on official-only data)
+        p = p.dropna(subset=[c for c in ("team_poss_on", "rim_fga", "ft_trips") if c in p.columns])
         p["mid_fgm"] = p["fgm"] - p["fg3m"] - p["rim_fgm"]
         p["fg2a"] = p["fga"] - p["fg3a"]
         p["uses"] = p["fga"] + p["tov"] + p["ft_trips"]

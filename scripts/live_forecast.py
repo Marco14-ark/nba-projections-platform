@@ -46,11 +46,19 @@ t0 = time.time()
 # 1) history (finished games only, strictly before `now`) — incremental: only games not yet in the store
 G = pd.read_pickle(f"{D}/real_games_v3.pkl"); L = pd.read_pickle(f"{D}/real_logs_v3.pkl")
 G = G[pd.to_datetime(G.tip_utc, utc=True, format="ISO8601") < pd.Timestamp(now)]
-have = {r[0] for r in s.q("SELECT DISTINCT game_id FROM player_game_logs")}
+if "source" not in {r[1] for r in s.q("PRAGMA table_info(player_game_logs)")}:
+    s.x("ALTER TABLE player_game_logs ADD COLUMN source TEXT")          # V27: NULL = official; 'verified:<provider>' otherwise
+have = {r[0] for r in s.q("SELECT DISTINCT game_id FROM player_game_logs WHERE source IS NULL")}
 newg = G[~G.game_id.isin(have)]
+for gid_ in set(newg.game_id):                                          # an official box replaces verified alternate rows
+    s.x("DELETE FROM player_game_logs WHERE game_id=? AND source IS NOT NULL", (gid_,))
 for r in newg.to_dict("records"): s.upsert_game(r)
 for r in L[L.game_id.isin(set(newg.game_id))].to_dict("records"): s.upsert_log(r)
 s.commit()
+# V27: recent games from VERIFIED alternate boxes (minutes, starters, inactives observed; no play-by-play fields) -
+# identical call for the Champion and every shadow DB, so pairwise comparisons keep the same data
+from nba_platform.results.alt_logs import ingest as _alt_ingest
+ALT_LOGS = _alt_ingest(s, D, now.isoformat())
 # 2) players with full names + effective-dated rosters from each team's latest official boxscore
 latest = {}
 with gzip.open(f"{D}/s2627/nba_2026_27_pbp_box.jsonl.gz", "rt") as f:
@@ -215,4 +223,4 @@ out = []
 for d in dates:
     for r in pilot.tick(now, d):
         out.append(r.__dict__)
-print(json.dumps({"now": now.isoformat(), "injury": inj, "results": out, "seconds": round(time.time() - t0)}, default=str, indent=1))
+print(json.dumps({"now": now.isoformat(), "injury": inj, "alt_logs": ALT_LOGS, "results": out, "seconds": round(time.time() - t0)}, default=str, indent=1))

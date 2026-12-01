@@ -136,7 +136,22 @@ def freshness(g, snap, injury_captured, odds_last):
             missing[TEAM[tid]["tri"]] = n
     state = (q or {}).get("state") or "NOT_RECORDED"          # snapshots made before the quality log existed
     quality = "STALE_STATS" if missing else ("DEGRADED_INPUTS" if state == "DEGRADED" else "COMPLETE")
-    return {"stats_through_utc": st_utc, "missing_games": missing, "injury_report_captured_at": injury_captured,
+    # V27: the minutes / rotation model may have more recent games than the opportunity rates (verified alternate
+    # boxes feed minutes, starters and inactives, not the play-by-play rates). Stated separately; the rule above is
+    # unchanged: rates without the team's recent games keep the props in CAUTION.
+    missing_min = {}
+    for side in ("home", "away"):
+        tid = g[f"{side}_team_id"]
+        last_log = c.execute("""SELECT MAX(g2.tip_utc) FROM player_game_logs l JOIN games g2 ON g2.game_id=l.game_id
+                                WHERE l.team_id=? AND g2.tip_utc < ?""", (tid, made)).fetchone()[0]
+        n = c.execute("""SELECT COUNT(*) FROM games WHERE (home_team_id=? OR away_team_id=?) AND tip_utc > ? AND tip_utc < ?
+                         AND game_id != ?""", (tid, tid, last_log or "", ref, g["game_id"])).fetchone()[0]
+        if n:
+            missing_min[TEAM[tid]["tri"]] = n
+    return {"stats_through_utc": st_utc, "missing_games": missing, "missing_games_minutes_model": missing_min,
+            "minutes_model_through_utc": c.execute("SELECT MAX(g2.tip_utc) FROM player_game_logs l JOIN games g2 ON g2.game_id=l.game_id "
+                                                   "WHERE g2.tip_utc < ?", (made,)).fetchone()[0],
+            "injury_report_captured_at": injury_captured,
             "forecast_at": made, "odds_updated_at": odds_last, "data_state": state, "quality": quality,
             "schedule_captured_at": (q or {}).get("schedule_captured_at")}
 

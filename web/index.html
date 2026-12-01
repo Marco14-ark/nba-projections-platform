@@ -440,7 +440,7 @@ function freshLine(d) {
   const newer = li?.captured_at && f.injury_report?.captured_at && new Date(li.captured_at) - new Date(f.injury_report.captured_at) > 20 * 60000 && gameState(d) === "PREGAME"
     && !(f.revalidated && new Date(f.revalidated.at) >= new Date(li.captured_at));
   const rv = f.revalidated ? ` · revisado de nuevo en la ventana ${esc(WINDOW[f.revalidated.window] || f.revalidated.window)} hace ${ago(f.revalidated.at)}: sin cambios en lesiones ni quintetos, se mantiene este pronóstico` : "";
-  return `<div class="small muted">Información usada en este pronóstico: snapshot congelado hace ${ago(f.created_at)} (${esc(WINDOW[f.window] || f.window)})${rv}${f.injury_report?.captured_at ? ` · reporte de lesiones capturado hace ${ago(f.injury_report.captured_at)}` : " · sin reporte oficial de lesiones aún"} · titulares ${f.starters.away.state === "CONFIRMED" && f.starters.home.state === "CONFIRMED" ? "confirmados" : "esperados por el modelo"}.</div>
+  return `<div class="small muted">Información usada en este pronóstico: snapshot congelado hace ${ago(f.created_at)} (${esc(WINDOW[f.window] || f.window)})${rv}${f.injury_report?.captured_at ? ` · reporte de lesiones capturado hace ${ago(f.injury_report.captured_at)}` : " · sin reporte oficial de lesiones aún"} · titulares ${f.starters.away.state === "CONFIRMED" && f.starters.home.state === "CONFIRMED" ? "confirmados" : "esperados por el modelo"}${dataCut(f)}.</div>
     ${newer ? `<div class="small warnline">Hay un reporte oficial de lesiones más reciente (${tfmt(li.captured_at)}) que el usado por este snapshot. El pronóstico congelado no cambia; la siguiente ventana lo incorpora.</div>` : ""}`;
 }
 const QUAL = { COMPLETE: ["final", "Datos completos"], STALE_STATS: ["out", "Estadísticas incompletas"], DEGRADED_INPUTS: ["cond", "Datos parciales"] };
@@ -1144,6 +1144,14 @@ async function viewPlayer(pid) {
 function mktTable(bm) {
   return `<div class="table-wrap"><table><thead><tr><th>Mercado</th><th class="n">n</th><th class="n">Error medio</th><th class="n">Cobertura P10–P90</th></tr></thead><tbody>
     ${(bm || []).map(r => `<tr><td>${esc(r.market)}</td><td class="n">${r.n}</td><td class="n">${f1(r.mae)}</td><td class="n">${pct(r.cov80)}</td></tr>`).join("")}</tbody></table></div>`;
+}
+// V27: what each part of the model knew (minutes/rotation vs shooting and usage rates), stated separately
+function dataCut(f) {
+  const fr = f.freshness || {};
+  const d = x => x ? new Date(x).toLocaleDateString("es-MX", { timeZone: tz, day: "numeric", month: "short" }) : "—";
+  const mm = Object.entries(fr.missing_games_minutes_model || {}), mr = Object.entries(fr.missing_games || {});
+  return ` · minutos y rotación con partidos hasta el ${d(fr.minutes_model_through_utc)}${mm.length ? ` (faltan ${mm.map(([t, n]) => `${t} ${n}`).join(", ")})` : ""}`
+    + ` · tiro y uso hasta el ${d(fr.stats_through_utc)}${mr.length ? ` (faltan ${mr.map(([t, n]) => `${t} ${n}`).join(", ")}: sin jugada por jugada oficial)` : ""}`;
 }
 // V25 prospective challengers vs Champion (pairwise, prospective period only; nothing is promoted automatically)
 async function challengersCard() {
