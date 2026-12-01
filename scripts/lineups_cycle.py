@@ -28,6 +28,7 @@ ET = ZoneInfo("America/New_York")
 LINEUP_DAILY = 40          # Highlightly free plan 100/day: results cycle keeps <= 55, lineups <= 40
 PREGAME_MIN = 100          # start polling 100 min before tip
 REPOLL_MIN = 35            # then at most every 35 min until tip: ~3 captures per game (about 90, 55 and 20 min before)
+HL_SHARED_DAILY = 95       # V25: one free-plan quota (100/day) shared by results + lineups, 5 kept as margin
 PREGAME_PER_GAME = 3       # V25: quota reserved per remaining game of the UTC day (verification/post-game never eat it)
 VERIFY_TARGET, VERIFY_PER_RUN = 20, 4
 POST_PER_RUN = 6           # post-game fives of finished games without an official box (scoring only)
@@ -111,6 +112,21 @@ def main():
     ver = [] if len(done_v) >= VERIFY_TARGET else sorted([g for g in games if g["game_id"] in off and g["game_id"] not in done_v],
                                                          key=lambda g: g["tip_utc"], reverse=True)[:VERIFY_PER_RUN]
     used = L.execute("SELECT COALESCE(SUM(calls),0) FROM usage WHERE substr(at,1,10)=?", (NOW.date().isoformat(),)).fetchone()[0]
+    # V25: the free plan is ONE 100/day quota shared with the results cycle. Lineups may use what results has not used
+    # today (keeping 10 for it and 5 of margin), never less than its own 40.
+    global LINEUP_DAILY
+    res_used = 0
+    ap = os.path.join(D, "odds", "alt_results.db")
+    if os.path.exists(ap):
+        A_ = sqlite3.connect(f"file:{ap}?mode=ro", uri=True)
+        try:
+            res_used = A_.execute("SELECT COALESCE(SUM(calls),0) FROM alt_usage WHERE provider='highlightly' AND substr(at,1,10)=?",
+                                  (NOW.date().isoformat(),)).fetchone()[0]
+        except sqlite3.Error:
+            pass
+        A_.close()
+    LINEUP_DAILY = max(40, HL_SHARED_DAILY - 10 - res_used)       # leave the results cycle at least 10 more today
+    st["results_used_today_calls"] = res_used
     # V25: quota reserved for the pregame captures still to come today (the UTC day resets at midnight); verification and
     # post-game scoring only use what is left, and every match id is cached so a capture costs one request
     midnight = datetime(NOW.year, NOW.month, NOW.day, tzinfo=timezone.utc) + timedelta(days=1)
