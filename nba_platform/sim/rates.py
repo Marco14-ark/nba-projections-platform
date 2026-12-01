@@ -28,6 +28,8 @@ from dataclasses import asdict, dataclass
 import numpy as np
 import pandas as pd
 
+from ..core.completeness import usable
+
 from ..core.hashing import sha
 
 RATES_NAME = "NBA_OPPORTUNITY_RATES_V1"
@@ -180,7 +182,8 @@ class OpportunityRates:
         agg = ["uses", "fga", "fgm", "fg3a", "fg3m", "fg2a", "rim_fga", "rim_fgm", "mid_fga", "mid_fgm",
                "fta", "ftm", "ft_trips", "tov", "oreb", "dreb", "ast", "pts"]
         tg = p.groupby(["game_id", "team_id"])[agg].sum().reset_index()
-        g = games[["game_id", "game_date_et", "home_team_id", "away_team_id", "home_poss", "away_poss", "periods"]]
+        # pace / efficiency need measured possessions and periods: GAME_STATS_COMPLETE games only (V22)
+        g = usable(games, "team_efficiency")[["game_id", "game_date_et", "home_team_id", "away_team_id", "home_poss", "away_poss", "periods"]]
         tg = tg.merge(g, on="game_id", how="inner")
         home = tg["team_id"] == tg["home_team_id"]
         tg["poss"] = np.where(home, tg["home_poss"], tg["away_poss"])
@@ -240,7 +243,7 @@ class OpportunityRates:
             self.home_eff = 1.0
         # residual SD of game pace around the multiplicative pace model. Only games with measured possessions:
         # a final settled from an alternate source (score only, no possessions/periods) must not turn the SD into NaN
-        g = g.dropna(subset=["home_poss", "away_poss", "periods"])
+        g = usable(g, "pace")
         pred = np.array([self.expected_pace(int(h), int(a)) for h, a in zip(g["home_team_id"], g["away_team_id"])]) \
             if len(g) else np.array([])
         if len(g):

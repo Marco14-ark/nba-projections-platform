@@ -83,6 +83,35 @@ def _norm_rows(w: np.ndarray) -> np.ndarray:
     return p
 
 
+class SimInputError(ValueError):
+    """Invalid simulation input (NaN/inf/negative minutes, possessions or probabilities). Raised BEFORE sampling so the
+    failure names the input instead of surfacing as an opaque numpy error."""
+
+
+def check_inputs(exp_pace, pace_sd, home_minutes, away_minutes, gm) -> None:
+    bad = []
+    if not np.isfinite(exp_pace) or exp_pace <= 0:
+        bad.append(f"expected_pace={exp_pace}")
+    if not np.isfinite(pace_sd) or pace_sd < 0:
+        bad.append(f"pace_sd={pace_sd}")
+    gm = np.asarray(gm, dtype=float)
+    if not np.isfinite(gm).all() or (gm <= 0).any():
+        bad.append("game_minutes")
+    for side, M in (("home", home_minutes), ("away", away_minutes)):
+        M = np.asarray(M, dtype=float)
+        if not np.isfinite(M).all():
+            bad.append(f"{side}_minutes_nonfinite={int((~np.isfinite(M)).sum())}")
+        elif (M < 0).any():
+            bad.append(f"{side}_minutes_negative={int((M < 0).sum())}")
+        elif M.ndim == 2 and len(M):
+            tot = M.sum(1)
+            want = 5 * np.asarray(gm, dtype=float)
+            if np.abs(tot - want).max() > 5.0:          # projection guarantees the total; 5 min = broken input
+                bad.append(f"{side}_minutes_total_off={float(np.abs(tot - want).max()):.2f}")
+    if bad:
+        raise SimInputError("invalid simulation inputs: " + ", ".join(bad))
+
+
 def _multinomial(rng: np.random.Generator, n: np.ndarray, p: np.ndarray) -> np.ndarray:
     return rng.multinomial(n.astype(np.int64), _norm_rows(p))
 
@@ -247,7 +276,9 @@ class GameSimulator:
         ma = self.m.simulate_team(away.team_id, away.available, away.starters, away.caps, bx, n_ot, seed + 1,
                                   margin=None if mg is None else -mg, starters_confirmed=away.confirmed)
         gm = 48.0 + 5.0 * n_ot
-        pace = r_pace.normal(self.r.expected_pace(home.team_id, away.team_id), self.r.pace_sd, n)
+        exp_pace = self.r.expected_pace(home.team_id, away.team_id)
+        check_inputs(exp_pace=exp_pace, pace_sd=self.r.pace_sd, home_minutes=mh.samples, away_minutes=ma.samples, gm=gm)
+        pace = r_pace.normal(exp_pace, self.r.pace_sd, n)
         P = np.maximum(60, np.round(pace * gm / 48.0)).astype(int)
         H = self._team(r_h, home, away.team_id, mh.samples, P, gm, 1.0 + shock, True)
         A = self._team(r_a, away, home.team_id, ma.samples, P, gm, 1.0 - shock, False)

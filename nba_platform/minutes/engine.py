@@ -33,6 +33,8 @@ from dataclasses import asdict, dataclass, field
 
 import numpy as np
 import pandas as pd
+
+from ..core.completeness import usable
 from scipy.stats import norm
 
 from ..core.hashing import sha
@@ -198,7 +200,8 @@ class MinutesEngine:
             m = float(r.home_score) - float(r.away_score)
             self.margin[(r.game_id, int(r.home_team_id))] = m
             self.margin[(r.game_id, int(r.away_team_id))] = -m
-            self.periods[r.game_id] = int(r.periods) if not pd.isna(r.periods) else 4
+            if not pd.isna(r.periods):           # unknown periods are not assumed to be 4 (V22: no imputation)
+                self.periods[r.game_id] = int(r.periods)
         thr = self.cfg.blowout_threshold
         self.garbage_sampler = None
         gmap = {}
@@ -356,7 +359,7 @@ class MinutesEngine:
             pred = np.array([ratings.get(int(h), 0) - ratings.get(int(a), 0) + self.home_edge
                              for h, a in zip(g["home_team_id"], g["away_team_id"])])
             self.sd_margin = float(np.std(g["m"].to_numpy() - pred))
-        per = g["periods"].fillna(4).astype(int)
+        per = usable(g, "ot_prior")["periods"].astype(int)       # games with known periods only (V22)
         n = len(per)
         if n >= 100:
             self.p_ot = float((per > 4).mean())
