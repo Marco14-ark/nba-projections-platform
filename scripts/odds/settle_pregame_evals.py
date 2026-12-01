@@ -160,7 +160,7 @@ def summarize(D=D):
                 per[r["game_id"]].append((a, b, pr))
             pg = lambda i: {g: np.array([t[i] for t in v]) for g, v in per.items()}
             clv = [no_vig_pair(r["closing_price"], r["closing_price_other"])[0] - no_vig_pair(r["price"], r["price_other"])[0]
-                   for r in live if r["closing_price"] is not None and r["closing_price_other"] is not None and r["closing_line"] == r["line"]]
+                   for r in live if r.get("closing_price") is not None and r.get("closing_price_other") is not None and r.get("closing_line") == r["line"]]
             m.update({"brier": float(np.mean((p - y) ** 2)), "brier_ci95": boot(pg(1)),
                       "logloss_model": float(np.mean(ll(p, y))), "logloss_book_novig": float(np.mean(ll(q, y))), "logloss_diff_ci95": boot(pg(0)),
                       "hit_rate": float(y.mean()), "mean_p_model": float(p.mean()),

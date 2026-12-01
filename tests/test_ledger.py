@@ -174,3 +174,16 @@ def test_existing_row_with_later_snapshot_gets_an_auditable_revision(tmp_path, m
     assert out["revised"] == 1 and [x["revision"] for x in r] == [1, 2]
     assert r[0]["p_model"] == 0.70 and r[1]["p_model"] is None and r[1]["revision_reason"] == "NO_SNAPSHOT_AT_CAPTURE"
     assert r[1]["outcome"] == r[0]["outcome"] == "WIN"                        # the result itself is untouched
+
+
+def test_summary_runs_on_ledger_rows(tmp_path, monkeypatch):
+    import importlib.util
+    D = str(tmp_path); _evals(D, [{"player_id": f"P{i}", "game_id": f"G{i % 6}"} for i in range(12)])
+    boxes = {f"G{k}": _box(25)["G1"] for k in range(6)}
+    scores = {f"G{k}": _scores()["G1"] for k in range(6)}
+    LG.update(D, boxes=boxes, scores=scores)
+    spec = importlib.util.spec_from_file_location("spe2", os.path.join(os.path.dirname(__file__), "..", "scripts", "odds", "settle_pregame_evals.py"))
+    sp = importlib.util.module_from_spec(spec); spec.loader.exec_module(sp)
+    sqlite3.connect(os.path.join(D, "odds", "pregame_settled.db")).executescript(sp.SCHEMA)
+    out = sp.summarize(D)                                                         # ledger rows lack closing_price_other
+    assert out["n_total"] == len(_rows(D))
