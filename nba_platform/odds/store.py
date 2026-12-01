@@ -138,8 +138,12 @@ class OddsStore:
                        "ORDER BY requested_at DESC LIMIT 1", (provider, t_iso))
         return dict(r[0]) if r else None
 
-    def last_fetch(self, provider: str) -> dict | None:
-        # the daily results call (v4/scores) is not an odds capture: it must not delay the odds schedule
-        r = self.q("SELECT * FROM odds_fetches WHERE provider=? AND synthetic=0 AND COALESCE(endpoint,'') != 'v4/scores' "
-                   "ORDER BY requested_at DESC LIMIT 1", (provider,))
+    def last_fetch(self, provider: str, game_lines: bool = False) -> dict | None:
+        # the daily results call (v4/scores) is not an odds capture: it must not delay the odds schedule.
+        # game_lines=True: only fetches that actually returned game lines (a props-only call or an empty result, e.g. a
+        # commence window that missed the event, must not postpone the next game-lines capture) (V22)
+        sql = ("SELECT * FROM odds_fetches WHERE provider=? AND synthetic=0 AND COALESCE(endpoint,'') != 'v4/scores'"
+               + (" AND COALESCE(n_events,0) > 0 AND headers LIKE '%\"game_lines\"%'" if game_lines else "")
+               + " ORDER BY requested_at DESC LIMIT 1")
+        r = self.q(sql, (provider,))
         return dict(r[0]) if r else None

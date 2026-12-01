@@ -86,7 +86,7 @@ def policy(prov, store, pending, now):
     est = len(pending) if prov.unit == "objects" else len(prov.GAME_MARKETS)
     if not can_spend(b, est):
         return False, "BUDGET", est, b
-    last = store.last_fetch(prov.name)
+    last = store.last_fetch(prov.name, game_lines=True)
     first_tip = min(datetime.fromisoformat(g["tip_utc"].replace("Z", "+00:00")) for g in pending)
     mins_to_tip = (first_tip - now).total_seconds() / 60
     since = None if not last else (now - datetime.fromisoformat(last["requested_at"])).total_seconds() / 60
