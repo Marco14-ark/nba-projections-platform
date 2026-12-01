@@ -22,7 +22,7 @@ from .finals import final_boxes, final_scores
 from .possessions import game_possessions
 
 CHAMP = "STACK_V2_ENV"
-CHALLENGERS = ("STACK_V10_MINUTES", "STACK_V11_STARTERS", "STACK_V12_LINEUPS", "STACK_V13_TOTALS")
+CHALLENGERS = ("STACK_V10_MINUTES", "STACK_V11_STARTERS", "STACK_V12_LINEUPS", "STACK_V13_TOTALS", "STACK_V14_USAGE")
 MIN_GAMES = 30
 STAT = {"PTS": ("points",), "REB": ("reboundsTotal",), "AST": ("assists",)}
 

@@ -1159,7 +1159,7 @@ async function challengersCard() {
   try { Lc = await getJSON("data/ledger_checks.json"); } catch (e) { Lc = null; }
   if (!R) return "";
   const ST = { "NO GAMES YET": "sin partidos aún", "INSUFFICIENT SAMPLE": "muestra insuficiente", IMPROVES: "mejora", WORSENS: "empeora", "NO CLEAR DIFFERENCE": "sin diferencia clara", "NOT RUNNING": "no activo" };
-  const LB = { STACK_V10_MINUTES: "V10 minutos", STACK_V11_STARTERS: "V11 titulares", STACK_V12_LINEUPS: "V12 alineaciones reportadas", STACK_V13_TOTALS: "V13 totales" };
+  const LB = { STACK_V10_MINUTES: "V10 minutos", STACK_V11_STARTERS: "V11 titulares", STACK_V12_LINEUPS: "V12 alineaciones reportadas", STACK_V13_TOTALS: "V13 totales", STACK_V14_USAGE: "V14 uso ofensivo" };
   const cell = x => !x || !x.games ? `<span class="muted">—</span>` : `${x.diff_mean > 0 ? "+" : ""}${x.diff_mean.toFixed(2)}<div class="small muted">${x.games} p · ${esc(ST[x.status] || x.status)}</div>`;
   const rows = Object.entries(R.challengers).map(([k, v]) => {
     const m = v.metrics || {};

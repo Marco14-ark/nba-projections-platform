@@ -26,7 +26,8 @@ import nba_platform.sim.validate as V  # noqa: E402
 from nba_platform.sim.rates import OpportunityRates  # noqa: E402
 import v28_rates_estimation as V28  # noqa: E402
 
-MK = {"PTS": ["pts"], "FGA": ["fga"], "3PA": ["fg3a"], "FTA": ["fta"], "MIN": ["minutes"]}
+MK = {"PTS": ["pts"], "FGA": ["fga"], "3PA": ["fg3a"], "FTA": ["fta"], "MIN": ["minutes"], "REB": ["reb"], "AST": ["ast"],
+      "3PM": ["fg3m"], "PRA": ["pts", "reb", "ast"]}
 
 
 def tiers(logs: pd.DataFrame, dates: list[str]) -> dict:
@@ -42,20 +43,30 @@ def tiers(logs: pd.DataFrame, dates: list[str]) -> dict:
     return out
 
 
+CFGS = {"USAGE_V2": dict(k_use=50.0, hl_use_games=20.0)}     # V29 challenger candidate (usage prior only)
+
+
 def run(variant, logs, games, dates, sims):
-    if variant == "ORACLE":
+    cfg = None
+    if variant in CFGS:
+        from nba_platform.sim.rates import RatesConfig
+        cfg = RatesConfig(**CFGS[variant])
+        mode, lag = "ORACLE", 0
+    elif variant == "ORACLE":
         mode, lag = "ORACLE", 0
     else:
         mode, lag = variant.rstrip("0123456789"), int(variant[len(variant.rstrip("0123456789")):])
     V.OpportunityRates = V28.make_rates_factory(mode, lag, logs, games)
     try:
-        props, gms = V.walk_forward(logs, games, dates, n_sims=sims, seed=17, markets=MK)
+        props, gms = V.walk_forward(logs, games, dates, n_sims=sims, seed=17, markets=MK, rates_cfg=cfg)
     finally:
         V.OpportunityRates = OpportunityRates
-    w = props.pivot_table(index=["date", "game_id", "player_id"], columns="market", values=["mean", "actual"]).reset_index()
+    w = props.pivot_table(index=["date", "game_id", "player_id"], columns="market",
+                          values=["mean", "actual", "crps", "p_over", "over", "p10", "p90"]).reset_index()
     w.columns = ["_".join([c for c in col if c]).lower() for col in w.columns]
     extra = props[props.market == "PTS"][["game_id", "player_id", "minutes_pred", "minutes_actual", "exp_starter", "absent_rot_min",
-                                          "flag_return", "p_over", "over", "line"]]
+                                          "flag_return", "line"]].assign(p_over=props.loc[props.market == "PTS", "p_over"],
+                                                                         over=props.loc[props.market == "PTS", "over"])
     w = w.merge(extra, on=["game_id", "player_id"], how="left")
     w["variant"] = variant
     gms["variant"] = variant
@@ -109,13 +120,14 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("db"), ap.add_argument("out")
     ap.add_argument("--start", required=True), ap.add_argument("--end", required=True)
-    ap.add_argument("--every", type=int, default=1), ap.add_argument("--sims", type=int, default=2000)
+    ap.add_argument("--every", type=int, default=1), ap.add_argument("--offset", type=int, default=0)
+    ap.add_argument("--sims", type=int, default=2000)
     ap.add_argument("--variants", default="ORACLE")
     a = ap.parse_args()
     logs, games = V28.load(a.db)
     games = games[games.game_id.isin(logs.dropna(subset=["team_poss_on"]).game_id)]
     logs = logs[logs.game_id.isin(games.game_id)]
-    dates = sorted(d for d in games.game_date_et.unique() if a.start <= d <= a.end)[::a.every]
+    dates = sorted(d for d in games.game_date_et.unique() if a.start <= d <= a.end)[a.offset::a.every]
     T = tiers(logs, dates)
     team_of = logs.set_index(["game_id", "player_id"])["team_id"]
     allr, allg = [], []
