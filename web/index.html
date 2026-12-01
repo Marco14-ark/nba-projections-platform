@@ -734,7 +734,7 @@ function lineupBox(d) {
   const both = st.away.state === "CONFIRMED" && st.home.state === "CONFIRMED";
   return `<details class="adv" style="margin:8px 0"><summary>Quintetos ${both ? "confirmados" : "esperados"} · ${esc(d.away.tri)} ${st.away.state === "CONFIRMED" ? "confirmado" : "proyectado"} · ${esc(d.home.tri)} ${st.home.state === "CONFIRMED" ? "confirmado" : "proyectado"}</summary>
     ${row("away")}${row("home")}
-    <div class="small muted">Pronóstico de ${esc(hfmt(st.home.snapshot_at))}. Un quinteto proyectado es una predicción: no hay una fuente oficial de titulares disponible desde la nube antes del partido.</div></details>`;
+    <div class="small muted">Pronóstico de las ${esc(hfmt(st.home.snapshot_at))} · Un quinteto proyectado es una predicción: no hay una fuente oficial de titulares disponible desde la nube antes del partido.</div></details>`;
 }
 async function viewGame(gid) {
   $("#app").innerHTML = `<div class="empty">Cargando partido…</div>`;
