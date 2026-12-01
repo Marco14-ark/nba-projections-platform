@@ -90,7 +90,21 @@ def ingest(store, D: str, now_iso: str) -> dict:
         if gid in official or gid in done or box.get("_source", "NBA_OFFICIAL") == "NBA_OFFICIAL":
             continue
         g = store.q("SELECT * FROM games WHERE game_id=?", (gid,))
-        if not g or g[0]["tip_utc"] >= now_iso:
+        if not g:
+            # a shadow DB created recently may not hold the game: take it from the Champion DB, so every stack gets the
+            # SAME recent games (pairwise comparisons stay on equal data)
+            cp = os.path.join(D, "live", "prospective.db")
+            if os.path.exists(cp):
+                c_ = sqlite3.connect(f"file:{cp}?mode=ro", uri=True); c_.row_factory = sqlite3.Row
+                row = c_.execute("SELECT * FROM games WHERE game_id=?", (gid,)).fetchone()
+                c_.close()
+                if row is not None:
+                    store.upsert_game({k: row[k] for k in row.keys()})
+                    g = store.q("SELECT * FROM games WHERE game_id=?", (gid,))
+        if not g:
+            out["skipped"][gid] = "game unknown to the schedule"
+            continue
+        if g[0]["tip_utc"] >= now_iso:
             continue
         game = dict(g[0])
         outs = {r[0] for r in store.q("""SELECT player_id FROM injury_status WHERE game_id=? AND origin='OFFICIAL' AND status='OUT'

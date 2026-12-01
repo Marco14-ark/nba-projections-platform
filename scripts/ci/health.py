@@ -126,6 +126,24 @@ def check(D=D, cycle_log=None, steps=None, now=None):
                 if gap > 75:
                     add("CYCLES_MISSED", "CRITICAL" if gap > 180 else "WARN", f"{gap:.0f} min since the previous cycle (expected 30)")
         P.close()
+    # ------------------------------------------------ data parity: every stack must hold the same verified recent games
+    try:
+        def _alt(p_):
+            c_ = sqlite3.connect(f"file:{p_}?mode=ro", uri=True)
+            try:
+                return {r[0] for r in c_.execute("SELECT DISTINCT game_id FROM player_game_logs WHERE source IS NOT NULL")}
+            except sqlite3.Error:
+                return set()
+            finally:
+                c_.close()
+        champ_alt = _alt(pp) if os.path.exists(pp) else set()
+        for f_ in sorted(os.listdir(os.path.join(D, "live"))):
+            if f_.startswith("shadow_") and f_.endswith(".db"):
+                diff = champ_alt ^ _alt(os.path.join(D, "live", f_))
+                if diff:
+                    add("DATA_PARITY", "WARN", f"{f_[7:-3]} differs from the Champion on {len(diff)} verified recent game(s)")
+    except OSError:
+        pass
     # ------------------------------------------------ settlement stalled
     ep, lp = os.path.join(D, "odds", "pregame_evals.db"), os.path.join(D, "odds", "settlement_ledger.db")
     if os.path.exists(ep):

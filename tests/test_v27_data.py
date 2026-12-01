@@ -88,3 +88,23 @@ def test_rates_ignore_rows_without_play_by_play_fields():
     extra["game_id"] = "ALT"; extra["team_poss_on"] = float("nan"); extra["rim_fga"] = float("nan"); extra["ft_trips"] = float("nan")
     r = OpportunityRates(pd.concat([L_[L_.game_date_et < d], extra]), G_, d)
     pd.testing.assert_frame_equal(r.P, base.P, check_dtype=False)  # verified box rows do not change opportunity rates
+
+
+def test_shadow_without_the_game_gets_it_from_the_champion(tmp_path, monkeypatch):
+    D = tmp_path / "data"; (D / "live").mkdir(parents=True); (D / "odds").mkdir()
+    champ = Store(str(D / "live" / "prospective.db"))
+    for t in TEAMS:
+        champ.upsert_team(*t)
+    champ.upsert_game(G); champ.commit()
+    shadow = Store(str(D / "live" / "shadow_X.db"))
+    for t in TEAMS:
+        shadow.upsert_team(*t)
+    monkeypatch.setattr("nba_platform.results.finals.final_boxes", lambda D_: {"G1": _box()})
+    L = sqlite3.connect(str(D / "odds" / "lineups.db"))
+    L.execute("CREATE TABLE obs (game_id TEXT, team_id INTEGER, side TEXT, observed_at TEXT, phase TEXT, minutes_to_tip REAL, n_listed INTEGER, "
+              "n_starters INTEGER, starters TEXT, n_unidentified INTEGER, provider_match_id TEXT)")
+    for side in ("home", "away"):
+        L.execute("INSERT INTO obs VALUES ('G1', 0, ?, 'x', 'POSTGAME', -300, 13, 5, ?, 0, 'm')", (side, json.dumps(sorted(FIVES[side]))))
+    L.commit()
+    assert AL.ingest(champ, str(D), "2026-12-01T00:00:00+00:00")["ingested"] == ["G1"]
+    assert AL.ingest(shadow, str(D), "2026-12-01T00:00:00+00:00")["ingested"] == ["G1"]          # same data in every stack
