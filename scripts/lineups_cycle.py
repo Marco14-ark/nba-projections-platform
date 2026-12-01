@@ -26,8 +26,9 @@ D = os.environ.get("NBA_DATA_DIR", "/home/claude/data")
 NOW = datetime.fromisoformat(os.environ["LINEUPS_NOW"]) if os.environ.get("LINEUPS_NOW") else datetime.now(timezone.utc)
 ET = ZoneInfo("America/New_York")
 LINEUP_DAILY = 40          # Highlightly free plan 100/day: results cycle keeps <= 55, lineups <= 40
-PREGAME_MIN = 150          # start polling 150 min before tip
-REPOLL_MIN = 20            # then at most every 20 min until tip (covers the 90/30/15-minute windows)
+PREGAME_MIN = 100          # start polling 100 min before tip
+REPOLL_MIN = 35            # then at most every 35 min until tip: ~3 captures per game (about 90, 55 and 20 min before)
+PREGAME_PER_GAME = 3       # V25: quota reserved per remaining game of the UTC day (verification/post-game never eat it)
 VERIFY_TARGET, VERIFY_PER_RUN = 20, 4
 POST_PER_RUN = 6           # post-game fives of finished games without an official box (scoring only)
 SCHEMA = """
@@ -37,6 +38,7 @@ CREATE TABLE IF NOT EXISTS obs (game_id TEXT, team_id INTEGER, side TEXT, observ
 CREATE TABLE IF NOT EXISTS verify (game_id TEXT, team_id INTEGER, at TEXT, n_common INTEGER, exact INTEGER, identified INTEGER,
   PRIMARY KEY (game_id, team_id));
 CREATE TABLE IF NOT EXISTS usage (at TEXT PRIMARY KEY, calls INTEGER);
+CREATE TABLE IF NOT EXISTS match_ids (game_id TEXT PRIMARY KEY, match_id TEXT, found_at TEXT);
 CREATE TRIGGER IF NOT EXISTS trg_obs_upd BEFORE UPDATE ON obs BEGIN SELECT RAISE(ABORT,'obs is append-only'); END;
 CREATE TRIGGER IF NOT EXISTS trg_obs_del BEFORE DELETE ON obs BEGIN SELECT RAISE(ABORT,'obs is append-only'); END;
 """
@@ -109,8 +111,21 @@ def main():
     ver = [] if len(done_v) >= VERIFY_TARGET else sorted([g for g in games if g["game_id"] in off and g["game_id"] not in done_v],
                                                          key=lambda g: g["tip_utc"], reverse=True)[:VERIFY_PER_RUN]
     used = L.execute("SELECT COALESCE(SUM(calls),0) FROM usage WHERE substr(at,1,10)=?", (NOW.date().isoformat(),)).fetchone()[0]
-    st.update({"used_today_calls": used, "daily_cap": LINEUP_DAILY, "pregame_due": len(pre), "verification_due": len(ver),
-               "postgame_due": len(post)})
+    # V25: quota reserved for the pregame captures still to come today (the UTC day resets at midnight); verification and
+    # post-game scoring only use what is left, and every match id is cached so a capture costs one request
+    midnight = datetime(NOW.year, NOW.month, NOW.day, tzinfo=timezone.utc) + timedelta(days=1)
+    still = [r for r in P.execute("SELECT game_id, tip_utc FROM games WHERE status=1 AND tip_utc > ? AND tip_utc <= ?",
+                                  (NOW.isoformat(), (midnight + timedelta(minutes=PREGAME_MIN)).isoformat()))]
+    polled = {r[0]: r[1] for r in L.execute("SELECT game_id, COUNT(DISTINCT observed_at) FROM obs WHERE phase='PREGAME' GROUP BY game_id")}
+    reserve = sum(max(0, PREGAME_PER_GAME - polled.get(g, 0)) for g, _ in still) + 2
+    spare = max(0, LINEUP_DAILY - used - reserve)
+    if spare <= 0:
+        ver, post = [], []
+    else:
+        ver, post = ver[:max(0, spare // 2)], post[:max(0, spare - min(len(ver), spare // 2))]
+    st.update({"used_today_calls": used, "daily_cap": LINEUP_DAILY, "pregame_reserve": reserve, "pregame_due": len(pre),
+               "verification_due": len(ver), "postgame_due": len(post)})
+    cached = {r[0]: r[1] for r in L.execute("SELECT game_id, match_id FROM match_ids")}
     api = Highlightly(key)
     errors = []
     if pre or ver or post:
@@ -120,15 +135,23 @@ def main():
         for d, gs in sorted(by_date.items()):
             if used + api.calls >= LINEUP_DAILY - 1:
                 errors.append("DAILY_CAP"); break
-            ms, err = api.matches(d)
-            if err:
-                errors.append(f"{d}:{err}")
-                continue
-            for m in ms:
-                eid, hn, an, sa = hl_match_fields(m)
-                gid, _ = match_event(hn, an, sa, gs, tidx)
-                if gid is None or used + api.calls >= LINEUP_DAILY:
+            pairs = [(cached[g["game_id"]], g["game_id"]) for g in gs if g["game_id"] in cached]
+            if len(pairs) < len(gs):                  # some match ids unknown: one /matches call for the date, then cached
+                ms, err = api.matches(d)
+                if err:
+                    errors.append(f"{d}:{err}")
                     continue
+                for m in ms:
+                    eid, hn, an, sa = hl_match_fields(m)
+                    gid, _ = match_event(hn, an, sa, gs, tidx)
+                    if gid and gid not in cached:
+                        cached[gid] = eid
+                        L.execute("INSERT OR IGNORE INTO match_ids VALUES (?,?,?)", (gid, eid, NOW.isoformat()))
+                        pairs.append((eid, gid))
+            for eid, gid in pairs:
+                if used + api.calls >= LINEUP_DAILY:
+                    errors.append("DAILY_CAP")
+                    break
                 g = next(x for x in gs if x["game_id"] == gid)
                 lu, err = api.lineups(eid)
                 if err or lu is None:

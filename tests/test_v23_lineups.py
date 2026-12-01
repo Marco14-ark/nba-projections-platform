@@ -184,3 +184,42 @@ def test_audit_separates_late_confirmation_and_late_injury_from_model_errors(tmp
                              injury_after=True)
     e2 = [x for r in sa2.audit(D2) for x in r["errors"] if x["kind"] == "FALSE_STARTER"][0]
     assert e2["cause"] == "INJURY_NEWS_AFTER"
+
+
+def test_lineup_budget_reserves_pregame_and_caches_match_ids(tmp_path, monkeypatch):
+    """V25: verification/post-game work can never consume the quota still needed for today's pregame captures, and a
+    match id is looked up once (then one request per capture)."""
+    spec = importlib.util.spec_from_file_location("lc", os.path.join(ROOT, "scripts", "lineups_cycle.py"))
+    lc = importlib.util.module_from_spec(spec)
+    D = tmp_path / "data"; (D / "live").mkdir(parents=True); (D / "odds").mkdir()
+    s = Store(str(D / "live" / "prospective.db"))
+    for t in TEAMS:
+        s.upsert_team(*t)
+    now = datetime(2026, 12, 1, 22, 30, tzinfo=timezone.utc)
+    for i in range(8):                                    # 8 games tonight, tip 00:00Z (inside the reserve horizon)
+        s.upsert_game({"game_id": f"G{i}", "season": "2026-27", "game_date_et": "2026-12-01", "tip_utc": "2026-12-02T00:00:00+00:00",
+                       "home_team_id": TEAMS[2 * i][0], "away_team_id": TEAMS[2 * i + 1][0], "status": 1})
+    s.commit()
+    calls = {"matches": 0, "lineups": 0}
+
+    class FakeHL:
+        def __init__(self, key): self.calls = 0
+        def matches(self, d):
+            self.calls += 1; calls["matches"] += 1
+            return [{"id": f"M{i}", "homeTeam": {"displayName": TEAMS[2 * i][2] + " " + TEAMS[2 * i][3]},
+                     "awayTeam": {"displayName": TEAMS[2 * i + 1][2] + " " + TEAMS[2 * i + 1][3]}, "date": "2026-12-02T00:00:00Z"} for i in range(8)], None
+        def lineups(self, mid):
+            self.calls += 1; calls["lineups"] += 1
+            return {"teams": {}, "home": [], "away": []}, None
+    monkeypatch.setenv("NBA_DATA_DIR", str(D)); monkeypatch.setenv("HIGHLIGHTLY_API_KEY", "k"); monkeypatch.setenv("ODDS_STATE_KEY", "k")
+    monkeypatch.setenv("LINEUPS_NOW", now.isoformat())
+    spec.loader.exec_module(lc)
+    monkeypatch.setattr(lc, "Highlightly", FakeHL)
+    lc.main()
+    st = json.load(open(D / "odds" / "lineups_status.json"))
+    assert st["pregame_reserve"] >= 8 * lc.PREGAME_PER_GAME
+    assert calls["matches"] == 1 and calls["lineups"] == 8          # one list call, one capture per game
+    monkeypatch.setenv("LINEUPS_NOW", (now + __import__("datetime").timedelta(minutes=40)).isoformat())
+    spec.loader.exec_module(lc); monkeypatch.setattr(lc, "Highlightly", FakeHL)
+    lc.main()
+    assert calls["matches"] == 1 and calls["lineups"] == 16         # cached ids: no second /matches call
