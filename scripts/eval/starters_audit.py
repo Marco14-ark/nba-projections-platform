@@ -169,6 +169,6 @@ if __name__ == "__main__":
     s["generated_at"] = __import__("datetime").datetime.now(__import__("datetime").timezone.utc).isoformat(timespec="seconds")
     s["coverage_note"] = ("scored only where the OFFICIAL box (starter flag) exists; games after the last official box "
                           "(cdn.nba.com refuses the cloud runner) cannot be scored yet")
-    s["stack"] = os.path.basename(sys.argv[2]) if len(sys.argv) > 2 else "prospective.db"
+    s["stack"] = (os.path.basename(sys.argv[2]).removeprefix("shadow_").rsplit(".", 1)[0]) if len(sys.argv) > 2 else "STACK_V2_ENV (Champion)"
     json.dump(s, open(sys.argv[1], "w"), indent=1, default=str)
     print(json.dumps({k: s[k] for k in ("overall_last_snapshot", "projected_only", "confirmed_lineups")}, indent=1))
