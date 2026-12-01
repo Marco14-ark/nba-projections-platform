@@ -223,3 +223,25 @@ def test_lineup_budget_reserves_pregame_and_caches_match_ids(tmp_path, monkeypat
     spec.loader.exec_module(lc); monkeypatch.setattr(lc, "Highlightly", FakeHL)
     lc.main()
     assert calls["matches"] == 1 and calls["lineups"] == 16         # cached ids: no second /matches call
+
+
+def test_shared_highlightly_budget_priority(tmp_path):
+    """V26: pregame lineup captures keep their reserve; results and secondary work only use what is left."""
+    import sqlite3
+    from nba_platform.sources import hl_budget as HB
+    D = tmp_path / "data"; (D / "live").mkdir(parents=True); (D / "odds").mkdir()
+    s = Store(str(D / "live" / "prospective.db"))
+    for t in TEAMS:
+        s.upsert_team(*t)
+    now = datetime(2026, 12, 1, 20, 0, tzinfo=timezone.utc)
+    for i in range(8):
+        s.upsert_game({"game_id": f"G{i}", "season": "2026-27", "game_date_et": "2026-12-01", "tip_utc": "2026-12-02T00:00:00+00:00",
+                       "home_team_id": TEAMS[2 * i][0], "away_team_id": TEAMS[2 * i + 1][0], "status": 1})
+    s.commit()
+    L = sqlite3.connect(str(D / "odds" / "lineups.db")); L.execute("CREATE TABLE usage (at TEXT, calls INTEGER)")
+    L.execute("CREATE TABLE obs (game_id TEXT, observed_at TEXT, phase TEXT)"); L.execute("INSERT INTO usage VALUES (?,?)", (now.isoformat(), 40)); L.commit()
+    A = sqlite3.connect(str(D / "odds" / "alt_results.db")); A.execute("CREATE TABLE alt_usage (provider TEXT, at TEXT, calls INTEGER, credits INTEGER)")
+    A.execute("INSERT INTO alt_usage VALUES ('highlightly', ?, 30, 0)", (now.isoformat(),)); A.commit()
+    assert HB.pregame_reserve(str(D), now) == 24                      # 8 games x 3 captures
+    assert HB.available(str(D), now, "lineups_pregame") == 25         # 100 - 5 - 40 - 30
+    assert HB.available(str(D), now, "results") == 1                  # 25 left, 24 reserved for tonight's lineups

@@ -277,17 +277,9 @@ def main():
             continue
         used_day = rdb.execute("SELECT COALESCE(SUM(calls),0) FROM alt_usage WHERE provider=? AND substr(at,1,10)=?", (prov, NOW.date().isoformat())).fetchone()[0]
         used_month = rdb.execute("SELECT COALESCE(SUM(credits),0) FROM alt_usage WHERE provider=? AND substr(at,1,7)=?", (prov, month)).fetchone()[0]
-        if prov == "highlightly":                 # V25: shared 95/day with the lineups cycle
-            lu_used = 0
-            lp_ = os.path.join(D, "odds", "lineups.db")
-            if os.path.exists(lp_):
-                _lc = sqlite3.connect(f"file:{lp_}?mode=ro", uri=True)
-                try:
-                    lu_used = _lc.execute("SELECT COALESCE(SUM(calls),0) FROM usage WHERE substr(at,1,10)=?", (NOW.date().isoformat(),)).fetchone()[0]
-                except sqlite3.Error:
-                    pass
-                _lc.close()
-            budget = min(HL_DAILY, 95 - lu_used) - used_day
+        if prov == "highlightly":                 # V26: shared free plan; pregame lineups keep their reserve
+            from nba_platform.sources.hl_budget import available as _hl_available
+            budget = min(HL_DAILY - used_day, _hl_available(D, NOW, "results"))
         else:
             budget = (DK_MONTHLY - used_month) // 5
         ps.update({"used_today_calls": used_day, "used_month_credits": used_month})
