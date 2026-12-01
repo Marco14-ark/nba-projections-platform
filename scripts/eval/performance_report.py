@@ -217,7 +217,7 @@ def ou_metrics(ds):
         if d["ret"] is not None:
             pg[d["game_id"]].append(d["ret"])
     res.update({"hit_rate": round(float(hit), 4), "roi_hypothetical": round(float(np.mean(rets)), 4) if rets else None,
-                "roi_ci95": boot(pg, lambda x: float(np.mean(x))), "units": round(float(np.sum(rets)), 2) if rets else None,
+                "roi_ci95": boot(pg, lambda x: float(np.mean(x))), "games": len(pg), "units": round(float(np.sum(rets)), 2) if rets else None,
                 "brier_model": round(float(np.mean([(d["p_ref"] - d["y_ref"]) ** 2 for d in yb])), 4) if yb else None,
                 "brier_novig": round(float(np.mean([(d["q_ref"] - d["y_ref"]) ** 2 for d in yb])), 4) if yb else None,
                 "status": "OK" if len(sc) >= MIN_N else "INSUFFICIENT SAMPLE"})
@@ -371,10 +371,11 @@ def reliability(X):
     return out
 
 
-def stack_compare(X, stacks=("STACK_V10_MINUTES", "STACK_V11_STARTERS", "STACK_V12_LINEUPS")):
+def stack_compare(X, stacks=None):
     """Champion vs shadows on IDENTICAL observations: same games, same players, each stack's own last pregame snapshot
     (its published/primary scenario). Minutes and PTS/REB/AST absolute error. No stack is promoted from this."""
     dbs = {"STACK_V2_ENV (Champion)": X.P}
+    stacks = stacks or sorted(f[7:-3] for f in os.listdir(os.path.join(X.D, "live")) if f.startswith("shadow_") and f.endswith(".db"))
     for st in stacks:
         p_ = os.path.join(X.D, "live", f"shadow_{st}.db")
         if os.path.exists(p_):
@@ -395,11 +396,11 @@ def stack_compare(X, stacks=("STACK_V10_MINUTES", "STACK_V11_STARTERS", "STACK_V
                                 (s_[0], lab)):
                 d_[(g["game_id"], r["player_id"], r["market"])] = (r["mean"], r["minutes_mean"])
         proj[name] = d_
-    common = set.intersection(*[set(v) for v in proj.values()]) if len(proj) > 1 else set()
-    out = {"common_observations": len(common), "games": len({k[0] for k in common}), "stacks": {}}
-    for name, d_ in proj.items():
+    champ = "STACK_V2_ENV (Champion)"
+
+    def errs(d_, keys):
         err = defaultdict(list)
-        for (gid, pid, m) in common:
+        for (gid, pid, m) in keys:
             bp, _ = X.box_player(gid, pid)
             if bp is None or str(bp.get("played")) != "1":
                 continue
@@ -408,8 +409,15 @@ def stack_compare(X, stacks=("STACK_V10_MINUTES", "STACK_V11_STARTERS", "STACK_V
             err[m].append(abs(d_[(gid, pid, m)][0] - act))
             if m == "PTS":
                 err["MIN"].append(abs((d_[(gid, pid, m)][1] or 0) - (iso_duration_minutes(st_.get("minutes")) or 0)))
-        out["stacks"][name] = {k: {"n": len(v), "mae": round(float(np.mean(v)), 3)} for k, v in err.items() if v}
-    out["status"] = "OK" if out["games"] >= 30 else "INSUFFICIENT SAMPLE"
+        return {k: {"n": len(v), "mae": round(float(np.mean(v)), 3)} for k, v in err.items() if v}
+    out = {"rule": "each shadow vs the Champion on their COMMON observations (same games, same players)", "pairs": {}}
+    for name, d_ in proj.items():
+        if name == champ:
+            continue
+        common = set(d_) & set(proj[champ])
+        ng = len({k[0] for k in common})
+        out["pairs"][name] = {"games": ng, "observations": len(common), "champion": errs(proj[champ], common), "shadow": errs(d_, common),
+                              "status": "OK" if ng >= 30 else ("NO GAMES YET" if ng == 0 else "INSUFFICIENT SAMPLE")}
     for name, c_ in dbs.items():
         if c_ is not X.P:
             c_.close()
