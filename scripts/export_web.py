@@ -858,6 +858,7 @@ meta = {"generated_at": NOW.isoformat(timespec="seconds"), "champion": champ["na
                         "prop_codes": {k: {"n": v, "text": REL.TXT.get(k, k)} for k, v in sorted(REL_COUNT["prop_codes"].items(), key=lambda x: -x[1])},
                         "prop_uncertainty": {k: {"n": v, "text": REL.TXT.get(k, k)} for k, v in sorted(REL_COUNT["prop_uncertainty"].items(), key=lambda x: -x[1])},
                         "model_evidence": MODEL_EVIDENCE,
+                        "projection_error": (json.load(open(_pes)).get("projection_error") or {}) if os.path.exists(_pes) else {},
                         "root_causes": dict(REL_COUNT["root_causes"]),
                         "root_cause_note": "props counted once per cause they have; 'titulares anunciados pero no procesados' cannot occur: "
                                            "no authorized cloud source publishes starters (cdn.nba.com refuses GitHub runners)"},

@@ -227,3 +227,38 @@ def update(D, now: str | None = None, boxes=None, scores=None) -> dict:
 
 def _has_col(c, table, col):
     return any(r[1] == col for r in c.execute(f"PRAGMA table_info({table})"))
+
+
+def metrics(D, seed: int = 7, n_boot: int = 1000) -> dict:
+    """Per-market projection error from the ledger: one decision per (game, player/team side, market) = its first book
+    quote, so several books or captures of the same prop never inflate the sample. MAE and bias with game-clustered
+    bootstrap 95% intervals. Prospective only (quotes captured before tip)."""
+    import numpy as np
+    p = os.path.join(D, *LEDGER_DB)
+    if not os.path.exists(p):
+        return {}
+    L = sqlite3.connect(f"file:{p}?mode=ro", uri=True); L.row_factory = sqlite3.Row
+    first = {}
+    for r in L.execute("SELECT * FROM ledger_current WHERE proj_error IS NOT NULL ORDER BY decision_captured_at"):
+        k = (r["game_id"], r["player_id"] or r["team_side"] or "", r["market"])
+        first.setdefault(k, (r["game_id"], r["proj_error"]))
+    L.close()
+    by = defaultdict(lambda: defaultdict(list))
+    for (g, _, m), (gid, e) in first.items():
+        by[m][gid].append(e)
+    out = {}
+    rng = np.random.default_rng(seed)
+    for m, games in sorted(by.items()):
+        allv = np.array([e for v in games.values() for e in v])
+        res = {"n": int(len(allv)), "games": len(games), "mae": float(np.mean(np.abs(allv))), "bias": float(np.mean(allv)),
+               "group": "PROSPECTIVE (pregame quotes)"}
+        if len(games) >= 5:
+            keys = list(games)
+            mae, bias = [], []
+            for _ in range(n_boot):
+                pick = np.concatenate([games[keys[i]] for i in rng.integers(0, len(keys), len(keys))])
+                mae.append(np.mean(np.abs(pick))); bias.append(np.mean(pick))
+            res["mae_ci95"] = [float(np.percentile(mae, 2.5)), float(np.percentile(mae, 97.5))]
+            res["bias_ci95"] = [float(np.percentile(bias, 2.5)), float(np.percentile(bias, 97.5))]
+        out[m] = res
+    return out

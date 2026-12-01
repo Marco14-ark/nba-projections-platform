@@ -170,6 +170,7 @@ if __name__ == "__main__":
     from nba_platform.results.ledger import update as ledger_update
     led = ledger_update(D)
     s = summarize()
-    s.update({"added_this_run": a, "pending_groups": p, "ledger": led})
+    from nba_platform.results.ledger import metrics as ledger_metrics
+    s.update({"added_this_run": a, "pending_groups": p, "ledger": led, "projection_error": ledger_metrics(D)})
     json.dump(s, open(os.path.join(D, "odds", "pregame_eval_summary.json"), "w"), indent=1, default=float)
     print(json.dumps({"added": a, "pending": p, "n_total": s["n_total"], "ledger": led, "sides": {k: v["n"] for k, v in s["by_side"].items()}}))

@@ -1121,6 +1121,26 @@ function mktTable(bm) {
   return `<div class="table-wrap"><table><thead><tr><th>Mercado</th><th class="n">n</th><th class="n">Error medio</th><th class="n">Cobertura P10–P90</th></tr></thead><tbody>
     ${(bm || []).map(r => `<tr><td>${esc(r.market)}</td><td class="n">${r.n}</td><td class="n">${f1(r.mae)}</td><td class="n">${pct(r.cov80)}</td></tr>`).join("")}</tbody></table></div>`;
 }
+// V22 Model Performance vs real pregame quotes (one decision per game/player/market; hypothetical ROI never validates)
+function quoteEvalCard() {
+  const rel = S.meta?.reliability || {}, ME = rel.model_evidence || {}, PE = rel.projection_error || {};
+  const mks = [...new Set([...Object.keys(ME), ...Object.keys(PE)])].sort();
+  if (!mks.length) return `<div class="card"><h3>Evaluación contra cuotas reales</h3><div class="small muted">Todavía no hay cuotas pregame liquidadas.</div></div>`;
+  const ci = a => a && a[0] != null ? ` <span class="muted">[${a[0].toFixed(2)}, ${a[1].toFixed(2)}]</span>` : "";
+  const ST = { VALIDATED: "Validado", NOT_VALIDATED: "No validado", INSUFFICIENT_DATA: "Muestra insuficiente" };
+  const rows = mks.map(m => { const e = ME[m] || {}, p = PE[m] || {}, r = e.roi_hypothetical;
+    return `<tr><td>${esc(m)}</td><td class="n">${e.n ?? p.n ?? "—"}</td><td class="n">${e.games ?? p.games ?? "—"}</td>
+      <td class="n">${p.mae != null ? p.mae.toFixed(2) + ci(p.mae_ci95) : "—"}</td><td class="n">${p.bias != null ? (p.bias > 0 ? "+" : "") + p.bias.toFixed(2) + ci(p.bias_ci95) : "—"}</td>
+      <td class="n">${e.brier != null ? e.brier.toFixed(3) + ` <span class="muted">/ ${e.brier_novig.toFixed(3)}</span>` : "—"}</td>
+      <td class="n">${e.logloss != null ? (e.logloss - e.logloss_novig > 0 ? "+" : "") + (e.logloss - e.logloss_novig).toFixed(3) : "—"}</td>
+      <td class="n">${e.ece != null ? e.ece.toFixed(3) : "—"}</td>
+      <td class="n">${r ? (r.roi * 100).toFixed(1) + "%" + (r.ci95 ? ` <span class="muted">[${(r.ci95[0] * 100).toFixed(0)}, ${(r.ci95[1] * 100).toFixed(0)}]</span>` : "") : "—"}</td>
+      <td>${esc(ST[e.status] || e.status || "—")}</td></tr>`; }).join("");
+  return `<div class="card"><h3>Evaluación contra cuotas reales (prospectivo)</h3>
+    <div class="small muted">Una decisión por partido, jugador y mercado: la primera cuota pregame. Brier del modelo / Brier no-vig de la casa. ΔLogLoss &gt; 0 = peor que el mercado. ROI hipotético, no son apuestas reales. IC 95% por partido.</div>
+    <div class="table-wrap" style="border:0"><table><thead><tr><th>Mercado</th><th class="n">n</th><th class="n">Partidos</th><th class="n">MAE</th><th class="n">Sesgo</th><th class="n">Brier / no-vig</th><th class="n">ΔLogLoss</th><th class="n">ECE</th><th class="n">ROI hip.</th><th>Estado</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="small muted">VALIDADO exige n ≥ 300, ≥ 30 partidos, ECE ≤ 0.03 y no ser peor que el no-vig. STACK_V10_MINUTES sigue como challenger; nada se promueve automáticamente.</div></div>`;
+}
 function prospCard(R) {
   const PM = R.prospective_models, WA = R.window_age;
   if (!PM || PM.error) return "";
@@ -1233,6 +1253,7 @@ async function viewResults() {
     <div class="two">${sh || `<div class="empty">Sin challengers liquidados.</div>`}</div>
     <h3>Validación histórica (walk-forward, sin fugas)</h3>
     ${gmVal(H.game_markets_v8)}
+    ${quoteEvalCard()}
     ${prospCard(R)}
     ${v10Card(H.v10)}
     ${v9Card(H.v9_research)}
