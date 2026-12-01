@@ -32,7 +32,7 @@ from nba_platform.sources.teams import TEAMS
 D = os.environ.get("NBA_DATA_DIR", "/home/claude/data")
 NOW = datetime.fromisoformat(os.environ["ALT_NOW"]) if os.environ.get("ALT_NOW") else datetime.now(timezone.utc)
 ET = ZoneInfo("America/New_York")
-HL_DAILY, DK_MONTHLY = 90, 450
+HL_DAILY, DK_MONTHLY = 55, 450         # V23: Highlightly 100/day shared with lineups_cycle (<= 40)
 RETRY_H, LOOKBACK_D, MIN_AFTER_TIP_H = 2, 21, 3
 GATED_MIN = 20              # GATED verification needs at least this many official games compared
 VERIFY_TARGET = 30          # official games compared before the verdict is final (status is recomputed on every run)

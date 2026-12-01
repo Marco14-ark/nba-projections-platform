@@ -53,6 +53,14 @@ jobs:
         if: steps.fetch.outputs.capture != 'full'
         continue-on-error: true
         run: python scripts/ci/inbox.py take inbox state/data "$RUNNER_TEMP/capture.json"
+      - name: Reported lineups (Highlightly /lineups; REPORTED, never CONFIRMED; used only by shadow STACK_V12_LINEUPS)
+        id: lineups
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 4
+        env:
+          HIGHLIGHTLY_API_KEY: ${{ secrets.HIGHLIGHTLY_API_KEY }}
+        run: python scripts/lineups_cycle.py
       - name: Model cycle (archive finals, settle published distributions, freeze due snapshots)
         id: cycle
         if: steps.fetch.outcome == 'success' || steps.inbox.outcome == 'success'
@@ -143,6 +151,14 @@ jobs:
         continue-on-error: true
         timeout-minutes: 8
         run: python scripts/eval/props_audit.py state/data/live/props_audit.json
+      - name: Starter audit (frozen starter predictions vs official box starters; read-only)
+        id: starters_audit
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 4
+        run: |
+          python scripts/eval/starters_audit.py state/data/live/starters_audit.json
+          python scripts/eval/starters_audit.py state/data/live/starters_audit_v12.json state/data/live/shadow_STACK_V12_LINEUPS.db || true
       - name: Market gate (model vs closing no-vig lines on settled games)
         id: market_gate
         if: always()

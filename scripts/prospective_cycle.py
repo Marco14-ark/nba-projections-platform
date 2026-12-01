@@ -64,7 +64,11 @@ SHADOWS = {"STACK_V3_SIGMA": {"sigma_dof_correct": True, "sigma_dof_scope": "sta
            # simulation, residual minutes follow expected role, return-from-absence by games missed,
            # contextual bench DNP risk
            "STACK_V10_MINUTES": {"half_life_games": 6.0, "absent_recent_games": 5, "start_mix": True,
-                                 "proj_weight": "var_role", "return_model": "role_decay", "dnp_context_buckets": True}}
+                                 "proj_weight": "var_role", "return_model": "role_decay", "dnp_context_buckets": True},
+           # V23 challenger (shadow only): Champion model + provider-REPORTED pregame fives (Highlightly /lineups)
+           # as the lineup input; measures whether reported lineups reduce minutes/opportunity errors
+           "STACK_V12_LINEUPS": {}}
+SHADOW_ARGS = {"STACK_V12_LINEUPS": ["--reported-lineups", os.path.join(D, "live", "lineups_reported.json")]}
 SHADOW_RATES = {"STACK_V5_PACE": {"pace_norm": "team_mean"}}     # V9: pace without double-counted environment
 SHADOW_JOINT = {"STACK_V9_COHERENT": {"script_coherent_sd": 8.0},
                 "STACK_V8_TEAMVAR": {"team_use_sd": 0.0415, "team_tov_sd": 0.0612, "team_trip_sd": 0.0686}}
@@ -88,7 +92,7 @@ if "--no-forecast" not in sys.argv:
             name = cat.split(":", 1)[1]
             runs[cat] = [bp, db, "--stack", name, "--minutes-cfg", json.dumps(SHADOWS[name]),
                          "--rates-cfg", json.dumps(SHADOW_RATES.get(name, {})),
-                         "--joint-cfg", json.dumps(SHADOW_JOINT.get(name, {}))]
+                         "--joint-cfg", json.dumps(SHADOW_JOINT.get(name, {}))] + SHADOW_ARGS.get(name, [])
     log["forecast"] = {}
     for cat, args in runs.items():
         r = subprocess.run([py, os.path.join(ROOT, "scripts/live_forecast.py"), *args], capture_output=True, text=True)

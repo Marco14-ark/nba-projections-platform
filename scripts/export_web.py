@@ -220,6 +220,8 @@ if PE is not None:
       CREATE TRIGGER IF NOT EXISTS trg_pe_del BEFORE DELETE ON evals BEGIN SELECT RAISE(ABORT,'evals are append-only'); END;""")
 
 
+_RP = os.path.join(D, "live", "lineups_reported.json")
+_REPORTED = (json.load(open(_RP)).get("games") or {}) if os.path.exists(_RP) else {}
 _OST = os.path.join(D, "odds", "odds_status.json")
 _COVER = ((json.load(open(_OST)).get("providers") or {}).get("the_odds_api") or {}).get("coverage") or {} if os.path.exists(_OST) else {}
 
@@ -405,10 +407,35 @@ for g in games:
     # repeats an absence the snapshot already used is not
     late = {k: v for k, v in late.items() if k in conflict_ids}
     starters = {}
+    # V23: CONFIRMED only from a verifiable official source used by this snapshot; REPORTED (provider, unverified) and
+    # PROJECTED (model) are kept apart and never promoted. Changes vs the previous snapshot's projection are listed.
+    _prev = c.execute("SELECT context, created_at, refresh_window FROM forecast_snapshots WHERE game_id=? AND created_at < ? "
+                      "ORDER BY created_at DESC LIMIT 1", (g["game_id"], snap["created_at"])).fetchone()
+    _pctx = json.loads(_prev[0]) if _prev else None
+    _rep = (_REPORTED.get(g["game_id"]) or {})
     for side in ("home", "away"):
         sc = ctx["scenarios"][side][0]
-        starters[side] = {"state": "CONFIRMED" if (ctx.get("confirmed_starters") or {}).get(side) else ctx[side]["lineup_state"],
-                          "players": [{"player_id": s, "player": pname(s)} for s in sc["starters"]]}
+        tid_ = g["home_team_id"] if side == "home" else g["away_team_id"]
+        conf = (ctx.get("confirmed_starters") or {}).get(side)
+        lu_ = c.execute("SELECT source, observed_at FROM lineup_snapshots WHERE game_id=? AND team_id=? AND state='CONFIRMED' "
+                        "AND observed_at <= ? ORDER BY observed_at DESC LIMIT 1", (g["game_id"], tid_, snap["created_at"])).fetchone() if conf else None
+        prev_five = set(((_pctx or {}).get("scenarios") or {}).get(side, [{}])[0].get("starters") or []) if _pctx else set()
+        cur_five = list(sc["starters"])
+        r_ = _rep.get(side)
+        rep_five = set(r_["starters"]) if r_ and r_.get("complete") else set()
+        starters[side] = {"state": "CONFIRMED" if conf else ctx[side]["lineup_state"],
+                          "source": ("NBA oficial (boxscore pregame)" if (lu_ and lu_[0] == "nba_cdn_pregame_box") else lu_[0]) if lu_ else None,
+                          "confirmed_at": lu_[1] if lu_ else None, "snapshot_at": snap["created_at"],
+                          "players": [{"player_id": s, "player": pname(s), "status": "CONFIRMED_STARTER" if conf and s in conf else "PROJECTED_STARTER",
+                                       "reported": (s in rep_five) if rep_five else None} for s in cur_five],
+                          "changes_vs_previous": ({"in": [pname(x) for x in cur_five if x not in prev_five],
+                                                   "out": [pname(x) for x in prev_five if x not in cur_five], "previous_window": _prev[2]}
+                                                  if prev_five and prev_five != set(cur_five) else None),
+                          "reported": ({"source": r_["source"], "observed_at": r_["observed_at"], "state": "REPORTED (no oficial)",
+                                        "players": [pname(x) for x in r_["starters"]],
+                                        "differs_from_projection": sorted(pname(x) for x in rep_five - set(cur_five)),
+                                        "projected_not_reported": sorted(pname(x) for x in set(cur_five) - rep_five)}
+                                       if rep_five and _dt(g["tip_utc"]) > NOW else None)}
     by_team = defaultdict(list)
     for pl in players.values():
         if pl["scenario"] == plabels[0]:
@@ -895,6 +922,12 @@ meta = {"generated_at": NOW.isoformat(timespec="seconds"), "champion": champ["na
                        if os.path.exists(os.path.join(D, "odds", "odds_audit.json")) else None)}
 json.dump(meta, open(os.path.join(OUT, "meta.json"), "w"), indent=1)
 # prospective props audit (aggregates only)
+for _f in ("starters_audit.json", "starters_audit_v12.json"):          # V23 starter accuracy (aggregates)
+    if os.path.exists(os.path.join(D, "live", _f)):
+        _sh0 = __import__("shutil"); _sh0.copyfile(os.path.join(D, "live", _f), os.path.join(OUT, _f))
+_lst = os.path.join(D, "odds", "lineups_status.json")
+if os.path.exists(_lst):
+    __import__("shutil").copyfile(_lst, os.path.join(OUT, "lineups_status.json"))
 if os.path.exists(os.path.join(D, "live", "props_audit.json")):
     import shutil as _sh0
     _sh0.copyfile(os.path.join(D, "live", "props_audit.json"), os.path.join(OUT, "performance.json"))

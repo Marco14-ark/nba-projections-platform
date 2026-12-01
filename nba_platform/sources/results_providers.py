@@ -98,6 +98,35 @@ class Highlightly:
             return None, err
         return (body.get("data") if isinstance(body, dict) else body), None
 
+    def lineups(self, match_id) -> tuple[dict | None, str | None]:
+        """GET /lineups/{matchId} (NBA API; documented 'query up to a few hours before the game starts').
+        -> ({'home': [(name, isStarter, position)], 'away': [...], 'teams': {side: name}} | None, error)."""
+        http, body, err = self._call(f"/lineups/{match_id}")
+        if err:
+            return None, err
+        return self.parse_lineups(body), None
+
+    @staticmethod
+    def parse_lineups(body) -> dict | None:
+        b = body.get("data", body) if isinstance(body, dict) else None
+        if isinstance(b, list):
+            b = b[0] if b else None
+        if not isinstance(b, dict):
+            return None
+        out = {"teams": {}}
+        for side in ("home", "away"):
+            t = b.get(side) or {}
+            team = t.get("team") or {}
+            out["teams"][side] = team.get("displayName") or team.get("name") or ""
+            rows = []
+            for e in t.get("lineup") or []:
+                pl = e.get("player")
+                name = pl.get("name") or pl.get("fullName") if isinstance(pl, dict) else pl
+                st = e.get("isStarter")
+                rows.append((str(name or "").strip(), st if isinstance(st, bool) else None, e.get("positionAbbreviation") or e.get("position")))
+            out[side] = rows
+        return out
+
     @staticmethod
     def is_final(m: dict) -> bool:
         return str(((m.get("state") or {}).get("description") or "")).strip().lower() in HL_FINAL

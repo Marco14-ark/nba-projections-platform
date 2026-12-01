@@ -721,6 +721,21 @@ async function viewMarkets() {
   document.querySelectorAll("tr[data-game]").forEach(r => r.onclick = () => location.hash = "game-" + r.dataset.game);
 }
 
+// V23 compact lineups: CONFIRMED only from an official source; REPORTED (provider, unverified) and PROJECTED (model) apart
+function lineupBox(d) {
+  const f = d.forecast, st = f?.starters;
+  if (!st || d.status === "FINAL") return "";
+  const lab = s => st[s].state === "CONFIRMED" ? `confirmados${st[s].source ? " · " + esc(st[s].source) : ""}${st[s].confirmed_at ? " " + esc(hfmt(st[s].confirmed_at)) : ""}` : "proyectados por el modelo (no oficiales)";
+  const chip = p => p.status === "CONFIRMED_STARTER" ? `<span class="chipx good">Confirmado</span>` : `<span class="chipx">Proyectado</span>`;
+  const row = s => `<div style="margin:6px 0"><div class="small muted">${badge(d[s].tri)} ${lab(s)}</div>
+    <div class="small">${st[s].players.map(p => `${esc(p.player)} ${chip(p)}`).join(" · ")}</div>
+    ${st[s].reported ? `<div class="small muted">Highlightly reporta (${esc(hfmt(st[s].reported.observed_at))}, no oficial)${st[s].reported.differs_from_projection.length ? `: entra ${st[s].reported.differs_from_projection.map(esc).join(", ")} · sale ${st[s].reported.projected_not_reported.map(esc).join(", ")}` : ": mismo quinteto que la proyección"}</div>` : ""}
+    ${st[s].changes_vs_previous ? `<div class="small muted">Cambio vs. pronóstico anterior: entra ${st[s].changes_vs_previous.in.map(esc).join(", ") || "—"} · sale ${st[s].changes_vs_previous.out.map(esc).join(", ") || "—"}</div>` : ""}</div>`;
+  const both = st.away.state === "CONFIRMED" && st.home.state === "CONFIRMED";
+  return `<details class="adv" style="margin:8px 0"><summary>Quintetos ${both ? "confirmados" : "esperados"} · ${esc(d.away.tri)} ${st.away.state === "CONFIRMED" ? "confirmado" : "proyectado"} · ${esc(d.home.tri)} ${st.home.state === "CONFIRMED" ? "confirmado" : "proyectado"}</summary>
+    ${row("away")}${row("home")}
+    <div class="small muted">Pronóstico de ${esc(hfmt(st.home.snapshot_at))}. Un quinteto proyectado es una predicción: no hay una fuente oficial de titulares disponible desde la nube antes del partido.</div></details>`;
+}
 async function viewGame(gid) {
   $("#app").innerHTML = `<div class="empty">Cargando partido…</div>`;
   let d; try { d = await game(gid); } catch (e) { $("#app").innerHTML = `<div class="empty">Este partido no tiene snapshot publicado.</div>`; return; }
@@ -744,7 +759,7 @@ async function viewGame(gid) {
       <div class="lbl">${d.status === "FINAL" ? `<span class="big" style="font-size:40px">${d.final.away}–${d.final.home}</span><br>Final` : `<b style="font:700 22px var(--font-display);color:var(--text)">${hfmt(d.tip_utc)}</b><br>CDMX`}</div>
       <div class="side">${badge(d.home.tri, "lg")}<div style="font:600 15px var(--font-display)">${esc(d.home.city)} ${esc(d.home.name)}</div></div></div>
       ${gameState(d) !== "PREGAME" ? `<div class="bar" style="justify-content:center">${stateBadge(d)}</div>` : ""}</div>
-    ${liveLine(d)}${critAlert(f)}
+    ${liveLine(d)}${critAlert(f)}${lineupBox(d)}
     <div class="gtabs" role="tablist">${[["pp", "Player Props"], ["gm", "Game Markets"]].map(([k, l]) => `<button role="tab" data-gtab="${k}" class="${k === S.gtab ? "on" : ""}">${l}</button>`).join("")}</div>
     <div data-pane="pp">${propsTab(d)}</div>
     <div data-pane="gm">${gmSimple(d)}
@@ -1123,6 +1138,26 @@ function mktTable(bm) {
   return `<div class="table-wrap"><table><thead><tr><th>Mercado</th><th class="n">n</th><th class="n">Error medio</th><th class="n">Cobertura P10–P90</th></tr></thead><tbody>
     ${(bm || []).map(r => `<tr><td>${esc(r.market)}</td><td class="n">${r.n}</td><td class="n">${f1(r.mae)}</td><td class="n">${pct(r.cov80)}</td></tr>`).join("")}</tbody></table></div>`;
 }
+// V23 starter accuracy: frozen predictions vs official box starters, one snapshot per game
+async function startersCard() {
+  let A, Lq; try { A = await getJSON("data/starters_audit.json"); } catch (e) { return ""; }
+  try { Lq = await getJSON("data/lineups_status.json"); } catch (e) { Lq = null; }
+  const o = A.overall_last_snapshot, pj = A.projected_only, cf = A.confirmed_lineups;
+  const pc = x => x == null ? "—" : (100 * x).toFixed(1) + "%";
+  const CA = { NO_NEW_INFORMATION: "sin información nueva (error del modelo)", INJURY_NEWS_AFTER: "lesión publicada después", CONFIRMED_AFTER_SNAPSHOT: "quinteto confirmado después", SOURCE_ERROR: "confirmado que cambió" };
+  const imp = A.impact_projected_minus_real || {};
+  const v = Lq?.verification_postgame;
+  return `<div class="card"><h3>Precisión de titulares</h3>
+    <div class="small muted">Último snapshot pregame de cada partido contra los titulares del box score oficial. ${esc(A.coverage_note || "")}</div>
+    <div class="table-wrap" style="border:0"><table><thead><tr><th></th><th class="n">Quintetos</th><th class="n">Titulares correctos</th><th class="n">Quintetos perfectos</th><th class="n">Falsos titulares</th></tr></thead><tbody>
+    <tr><td>Con quinteto oficial confirmado</td><td class="n">${cf.team_games}</td><td class="n">${pc(cf.accuracy)}</td><td class="n">${cf.perfect_lineups}</td><td class="n">${cf.false_starters}</td></tr>
+    <tr><td>Solo proyección del modelo</td><td class="n">${pj.team_games}</td><td class="n">${pc(pj.accuracy)}</td><td class="n">${pj.perfect_lineups}</td><td class="n">${pj.false_starters}</td></tr>
+    <tr><td><b>Total</b></td><td class="n">${o.team_games}</td><td class="n"><b>${pc(o.accuracy)}</b></td><td class="n">${o.perfect_lineups}</td><td class="n">${o.false_starters}</td></tr></tbody></table></div>
+    <div class="small">Causas de los falsos titulares: ${Object.entries(o.by_cause).filter(([, n]) => n).map(([k, n]) => `${esc(CA[k] || k)} ${n}`).join(" · ") || "—"}</div>
+    <div class="small">Por ventana: ${Object.entries(A.by_window).map(([w, x]) => `${esc(WINDOW[w] || w)} ${pc(x.accuracy)}`).join(" · ")}</div>
+    <div class="small">Impacto de un falso titular (proyectado − real): ${imp["FALSE_STARTER:MIN"] ? `${imp["FALSE_STARTER:MIN"].mean > 0 ? "+" : ""}${imp["FALSE_STARTER:MIN"].mean} min, ${imp["FALSE_STARTER:PTS"].mean > 0 ? "+" : ""}${imp["FALSE_STARTER:PTS"].mean} PTS, ${imp["FALSE_STARTER:REB"].mean > 0 ? "+" : ""}${imp["FALSE_STARTER:REB"].mean} REB` : "—"}</div>
+    ${v ? `<div class="small muted">Highlightly /lineups (no oficial): ${v.exact_five}/${v.team_games} quintetos idénticos al oficial tras el partido · ${Lq.pregame?.games_with_full_five_before_tip || 0} partidos con quinteto reportado antes del inicio.</div>` : ""}</div>`;
+}
 // V22 Model Performance vs real pregame quotes (one decision per game/player/market; hypothetical ROI never validates)
 function quoteEvalCard() {
   const rel = S.meta?.reliability || {}, ME = rel.model_evidence || {}, PE = rel.projection_error || {};
@@ -1256,6 +1291,7 @@ async function viewResults() {
     <h3>Validación histórica (walk-forward, sin fugas)</h3>
     ${gmVal(H.game_markets_v8)}
     ${quoteEvalCard()}
+    ${await startersCard()}
     ${prospCard(R)}
     ${v10Card(H.v10)}
     ${v9Card(H.v9_research)}

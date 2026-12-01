@@ -327,6 +327,18 @@ class Autopilot:
         # the league re-publishes the report every 15 min: only a different player/status set is news
         return statuses(now.isoformat()) != statuses(ref)
 
+    def lineup_news(self, game_id: str, now: datetime) -> bool:
+        """True when a lineup was recorded for this game after both the latest snapshot and the latest successful
+        refresh job (a FAILED attempt does not consume it)."""
+        last_lu = self.s.q("SELECT MAX(observed_at) FROM lineup_snapshots WHERE game_id=? AND observed_at <= ?",
+                           (game_id, now.isoformat()))[0][0]
+        if not last_lu:
+            return False
+        snap = self.s.latest_forecast(game_id)
+        last_job = self.s.q("SELECT MAX(started_at) FROM job_runs WHERE job=? AND status IN ('OK','SKIPPED')",
+                            (f"refresh:{game_id}",))[0][0] or ""
+        return last_lu > max(snap["created_at"] if snap else "", last_job)
+
     RECHECK_HOURS = 12
 
     def needs_recheck(self, game_id: str, now: datetime) -> bool:
@@ -359,6 +371,8 @@ class Autopilot:
                 w = due_window(tip, now, self.windows_done(g["game_id"]))
                 if w is None and self.event_refresh and now < tip and self.injury_news(g["game_id"], now):
                     w = W.EVENT          # new official injury report since the last snapshot/check: re-evaluate now
+                if w is None and self.event_refresh and now < tip and self.lineup_news(g["game_id"], now):
+                    w = W.EVENT          # V23: a new (confirmed or, in the lineup shadow, reported) five since the last evaluation
                 if w is None and self.event_refresh and now < tip and self.needs_recheck(g["game_id"], now):
                     w = W.RECHECK        # no window due and the last evaluation is old: re-check every input hash
                 if w is None:

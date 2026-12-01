@@ -33,6 +33,9 @@ ap.add_argument("--dates", nargs="*"); ap.add_argument("--sims", type=int, defau
 ap.add_argument("--horizon-days", type=int, default=3)
 ap.add_argument("--stack", default="STACK_V2_ENV"); ap.add_argument("--minutes-cfg", default="{}")
 ap.add_argument("--rates-cfg", default="{}"); ap.add_argument("--joint-cfg", default="{}")
+# V23 shadow only (STACK_V12_LINEUPS): treat provider-REPORTED fives (Highlightly /lineups, captured before tip) as the
+# lineup input. Never passed to the Champion: the reported five is not an official confirmation.
+ap.add_argument("--reported-lineups", default="")
 a = ap.parse_args()
 now = parse_utc(a.now) if a.now else utcnow()
 B = json.load(open(a.bundle))
@@ -136,6 +139,12 @@ for gid, box in (B.get("pregame_box") or {}).items():
         ina = [f"P{p['personId']}" for p in ps if p.get("status") == "INACTIVE"]
         if ina:
             mon.record_inactives(gid, int(t["teamId"]), ina, "nba_cdn_pregame_box", B["captured_at"])
+if a.reported_lineups and os.path.exists(a.reported_lineups):
+    for gid_r, sides in (json.load(open(a.reported_lineups)).get("games") or {}).items():
+        for side_r, e_r in sides.items():
+            # complete identified five, captured before this run's `now` (no look-ahead in replays)
+            if e_r.get("complete") and parse_utc(e_r["observed_at"]) <= now:
+                s.insert_lineup(gid_r, int(e_r["team_id"]), "CONFIRMED", e_r["starters"], "highlightly_reported", e_r["first_observed_at"])
 s.commit()
 # 6) champion anchor: NBA_TEAM_RATING_V2 blend
 seg = pd.concat([pd.read_pickle(f"{D}/cdnnba_{x}_segments.pkl") for x in ("2024", "2025", "2026")])
