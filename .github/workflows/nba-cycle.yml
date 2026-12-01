@@ -8,6 +8,7 @@ on:
 permissions:
   contents: write
   actions: write
+  issues: write
 concurrency:
   group: nba-cycle
   cancel-in-progress: false
@@ -107,11 +108,35 @@ jobs:
         if: always()
         continue-on-error: true
         run: python scripts/odds/prospective_ledger.py
-      - name: Settle pregame quote evaluations (official or verified boxes; append-only)
+      - name: Restore settlement ledger from the permanent branch (append-only `ledger` branch)
+        id: ledger_restore
+        if: always()
+        continue-on-error: true
+        run: |
+          if git ls-remote --exit-code --heads origin ledger >/dev/null; then
+            git clone -q --depth 1 -b ledger "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ledger_branch
+          else
+            mkdir -p ledger_branch && git -C ledger_branch init -q -b ledger
+          fi
+          python scripts/ci/ledger_branch.py sync ledger_branch "${{ github.run_id }}-pre" | tee "$RUNNER_TEMP/ledger_pre.json"
+      - name: Settle pregame quote evaluations + permanent ledger (official or verified boxes; append-only)
         id: settle_evals
         if: always()
         continue-on-error: true
         run: python scripts/odds/settle_pregame_evals.py
+      - name: Save settlement ledger to the permanent branch (new encrypted file per run; never force-pushed)
+        id: ledger_save
+        if: always() && steps.ledger_restore.outcome == 'success'
+        continue-on-error: true
+        run: |
+          python scripts/ci/ledger_branch.py sync ledger_branch "${{ github.run_id }}" | tee "$RUNNER_TEMP/ledger_save.json"
+          cd ledger_branch
+          git config user.name "nba-cycle-bot"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -qm "ledger run ${{ github.run_id }}"
+            git push -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:ledger
+          fi
       - name: Player props audit (frozen pregame snapshots vs official boxes; read-only)
         id: props_audit
         if: always()
@@ -140,8 +165,15 @@ jobs:
       - name: Public status
         if: always()
         env:
-          STEPS_JSON: '{"probe":"${{ steps.probe.outcome }}","fetch":"${{ steps.fetch.outcome }}","inbox":"${{ steps.inbox.outcome }}","cycle":"${{ steps.cycle.outcome }}","export":"${{ steps.export.outcome }}","odds":"${{ steps.odds.outcome }}","market_gate":"${{ steps.market_gate.outcome }}","alt_results":"${{ steps.alt_results.outcome }}","results_api":"${{ steps.results_api.outcome }}","scores":"${{ steps.scores.outcome }}","credits":"${{ steps.credits.outcome }}","odds_audit":"${{ steps.odds_audit.outcome }}","ledger":"${{ steps.ledger.outcome }}","photos":"${{ steps.photos.outcome }}","props_audit":"${{ steps.props_audit.outcome }}","settle_evals":"${{ steps.settle_evals.outcome }}"}'
+          STEPS_JSON: '{"probe":"${{ steps.probe.outcome }}","fetch":"${{ steps.fetch.outcome }}","inbox":"${{ steps.inbox.outcome }}","cycle":"${{ steps.cycle.outcome }}","export":"${{ steps.export.outcome }}","odds":"${{ steps.odds.outcome }}","market_gate":"${{ steps.market_gate.outcome }}","alt_results":"${{ steps.alt_results.outcome }}","results_api":"${{ steps.results_api.outcome }}","scores":"${{ steps.scores.outcome }}","credits":"${{ steps.credits.outcome }}","odds_audit":"${{ steps.odds_audit.outcome }}","ledger":"${{ steps.ledger.outcome }}","photos":"${{ steps.photos.outcome }}","props_audit":"${{ steps.props_audit.outcome }}","settle_evals":"${{ steps.settle_evals.outcome }}","ledger_restore":"${{ steps.ledger_restore.outcome }}","ledger_save":"${{ steps.ledger_save.outcome }}"}'
         run: mkdir -p state/web/data && python scripts/ci/status.py state/web/data/status.json "$RUNNER_TEMP/probe.json" "$RUNNER_TEMP/cycle.log"
+      - name: Health monitor (did this run really do its job? incidents are recorded append-only)
+        id: health
+        if: always()
+        continue-on-error: true
+        env:
+          STEPS_JSON: '{"cycle":"${{ steps.cycle.outcome }}","export":"${{ steps.export.outcome }}","settle_evals":"${{ steps.settle_evals.outcome }}","ledger_save":"${{ steps.ledger_save.outcome }}"}'
+        run: python scripts/ci/health.py state/web/data/health.json "$RUNNER_TEMP/cycle.log"
       - name: Persist state (append-only check, gzip chunks, single commit, force-pushed)
         id: persist
         if: always()
@@ -172,9 +204,18 @@ jobs:
           git config user.name "nba-cycle-bot"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A && git commit -qm "site $(date -u +%FT%TZ) run ${{ github.run_id }}"
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" gh-pages
+      - name: Alert issue (free GitHub notification; opened/updated on CRITICAL, closed when healthy)
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/ci/alert_issue.py state/web/data/health.json "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
       - name: Re-arm the precision window timer
         if: always()
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh api -X POST "repos/${{ github.repository }}/actions/workflows/window-timer.yml/dispatches" -f ref=main
+      - name: Fail the run when health is CRITICAL (a failed run never looks like a successful update)
+        if: always()
+        run: python -c "import json,sys; h=json.load(open('state/web/data/health.json')); print(h['status'], [i['code'] for i in h['issues']]); sys.exit(1 if h['status']=='CRITICAL' else 0)"

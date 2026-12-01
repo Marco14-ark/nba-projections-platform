@@ -746,6 +746,26 @@ if _FINALS:
                            "official": b.get("_source") == "NBA_OFFICIAL"})
 hist_index.sort(key=lambda x: x["tip_utc"] or "", reverse=True)
 json.dump({"generated_at": NOW.isoformat(timespec="seconds"), "games": hist_index}, open(os.path.join(OUT, "results", "index.json"), "w"), separators=(",", ":"))
+# V22 settlement history (permanent ledger, latest revision of each settlement). Hypothetical results only.
+_lp = os.path.join(D, "odds", "settlement_ledger.db")
+if os.path.exists(_lp):
+    _L = sqlite3.connect(f"file:{_lp}?mode=ro", uri=True); _L.row_factory = sqlite3.Row
+    try:
+        _keep = ("settlement_id", "revision", "game_id", "game_date_et", "tip_utc", "home", "away", "kind", "market", "player_id",
+                 "player_name", "team", "side", "line", "book", "price", "decision_captured_at", "n_captures", "projection",
+                 "p_side", "p_novig_side", "actual", "outcome", "result_source", "settled_at", "return_per_unit", "brier", "proj_error")
+        _rows = [{k: r[k] for k in _keep} for r in _L.execute("SELECT * FROM ledger_current ORDER BY tip_utc DESC, game_id, kind, market")]
+        _sc = [r for r in _rows if r["outcome"] in ("WIN", "LOSS", "PUSH")]
+        _summ = {"n": len(_rows), "by_outcome": {k: sum(1 for r in _rows if r["outcome"] == k) for k in ("WIN", "LOSS", "PUSH", "VOID")},
+                 "units_hypothetical": round(sum(r["return_per_unit"] or 0 for r in _sc), 2),
+                 "roi_hypothetical": round(sum(r["return_per_unit"] or 0 for r in _sc) / len(_sc), 4) if _sc else None,
+                 "revisions": _L.execute("SELECT COUNT(*) FROM ledger WHERE revision > 1").fetchone()[0],
+                 "note": "Every book line of every side is listed, not bets placed: the hypothetical return is 1 unit on that side at "
+                         "the first pregame price. It does not show profitability."}
+        json.dump({"generated_at": NOW.isoformat(timespec="seconds"), "summary": _summ, "rows": _rows},
+                  open(os.path.join(OUT, "results", "settlements.json"), "w"), separators=(",", ":"), default=float)
+    finally:
+        _L.close()
 json.dump({"generated_at": NOW.isoformat(timespec="seconds"),
            "note": "pregame props of the primary scenario; DATA state, MARKET state and root causes counted per prop",
            "games": sorted(({"game_id": k, **{kk: (dict(vv) if isinstance(vv, defaultdict) else vv) for kk, vv in v.items()}}

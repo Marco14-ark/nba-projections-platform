@@ -1204,6 +1204,7 @@ function gmVal(G) {
 async function viewResults() {
   const R = S.results, P = R.prospective, H = R.historical;
   const gal = await resultsGallery();
+  const liq = await settlementsHistory();
   const gr = (P.game_results || []).map(g => `<tr class="click" data-res="${esc(g.game_id)}" title="Ver estadísticas reales y pronóstico original"><td>${esc(g.away)} @ ${esc(g.home)}<div class="small muted">${esc(g.date_et)} · ver box score</div></td><td class="n">${g.final_away}–${g.final_home}</td>
     <td class="n">${sgn(g.pred_margin)} <span class="muted">(${f0(g.margin_p10)} a ${f0(g.margin_p90)})</span></td><td class="n">${sgn(g.final_home - g.final_away)}</td>
     <td class="n">${f1(g.pred_total)} <span class="muted">(${f0(g.total_p10)}–${f0(g.total_p90)})</span></td><td class="n">${g.final_home + g.final_away}</td>
@@ -1215,6 +1216,7 @@ async function viewResults() {
   $("#app").innerHTML = `
     <div class="section-title"><h2>Results</h2><span class="small muted">Marcadores reales vs. pronóstico congelado</span></div>
     ${gal}
+    ${liq}
     <details class="adv" style="margin-top:16px"><summary>Advanced Analysis · Champion vs shadows, calibración y métricas</summary>
     <div class="note warn">Muestra prospectiva pequeña: ${P.games || 0} partidos liquidados. No permite sacar conclusiones todavía.</div>
     ${S.sys ? `<div class="card"><h3>Estado del sistema automático</h3>
@@ -1249,6 +1251,50 @@ async function viewResults() {
         <div class="table-wrap" style="border:0"><table><thead><tr><th>Estado</th><th class="n">n ajuste</th><th class="n">P(juega)</th><th class="n">n 2026-27</th><th class="n">Observado</th></tr></thead><tbody>${pr}</tbody></table></div></div>
     </div></details>`;
   bindResultsGallery();
+  bindSettlements();
+}
+
+// V22 settlement history (permanent ledger). Every book line of every side, settled at its first pregame price:
+// hypothetical outcomes, not bets placed.
+const OUT_ES = { WIN: "Gana", LOSS: "Pierde", PUSH: "Push", VOID: "Anulada" };
+async function settlementsHistory() {
+  try { S.liq = await getJSON("data/results/settlements.json"); } catch (e) { S.liq = null; }
+  const L = S.liq;
+  if (!L || !L.rows.length) return `<div class="section-title"><h3>Historial de liquidaciones</h3></div><div class="empty">Todavía no hay cuotas pregame liquidadas.</div>`;
+  const dates = [...new Set(L.rows.map(r => r.game_date_et).filter(Boolean))].sort().reverse();
+  const mks = [...new Set(L.rows.map(r => r.market))].sort();
+  const sm = L.summary;
+  return `<div class="section-title"><h3>Historial de liquidaciones</h3><div class="bar">
+    <select id="lq-date" aria-label="Fecha"><option value="">Todas las fechas</option>${dates.map(d => `<option>${d}</option>`).join("")}</select>
+    <select id="lq-mk" aria-label="Mercado"><option value="">Todos los mercados</option>${mks.map(m => `<option>${esc(m)}</option>`).join("")}</select>
+    <select id="lq-oc" aria-label="Resultado"><option value="">Todos los resultados</option>${Object.entries(OUT_ES).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select>
+    <input id="lq-pl" type="search" placeholder="Jugador" aria-label="Jugador" style="max-width:140px"></div></div>
+    <div class="small muted" id="lq-sum"></div>
+    <div class="table-wrap"><table><thead><tr><th>Partido</th><th>Jugador / mercado</th><th class="n">Proy.</th><th class="n">Línea</th><th class="n">Cuota</th><th class="n">Prob.</th><th class="n">Real</th><th>Resultado</th><th>Fecha</th></tr></thead><tbody id="lq-body"></tbody></table></div>
+    <div class="small muted">${esc(sm.note)}</div>`;
+}
+function bindSettlements() {
+  if (!$("#lq-body")) return;
+  const run = () => {
+    const dt = $("#lq-date").value, mk = $("#lq-mk").value, oc = $("#lq-oc").value, pl = $("#lq-pl").value.trim().toLowerCase();
+    const list = S.liq.rows.filter(r => (!dt || r.game_date_et === dt) && (!mk || r.market === mk) && (!oc || r.outcome === oc)
+      && (!pl || (r.player_name || "").toLowerCase().includes(pl)));
+    const sc = list.filter(r => r.outcome !== "VOID");
+    const u = sc.reduce((a, r) => a + (r.return_per_unit || 0), 0);
+    const cnt = k => list.filter(r => r.outcome === k).length;
+    $("#lq-sum").textContent = `${list.length} liquidaciones · ${cnt("WIN")} ganan · ${cnt("LOSS")} pierden · ${cnt("PUSH")} push · ${cnt("VOID")} anuladas · rendimiento hipotético ${u >= 0 ? "+" : ""}${u.toFixed(1)} u (${sc.length ? (u / sc.length * 100).toFixed(1) : "0"}% por línea)`;
+    const sideTxt = r => r.kind === "PLAYER" ? (r.side === "over" ? "Más de" : "Menos de") : ({ home: r.home, away: r.away, over: "Más de", under: "Menos de" }[r.side] || r.side);
+    $("#lq-body").innerHTML = list.slice(0, 300).map(r => `<tr><td>${esc(r.away)} @ ${esc(r.home)}</td>
+      <td>${r.player_name ? `<b>${esc(r.player_name)}</b> · ` : ""}${esc(r.market)} ${esc(sideTxt(r))}${r.team && !r.player_name ? ` ${esc(r.team)}` : ""}<div class="small muted">${esc(r.book)}</div></td>
+      <td class="n">${r.projection == null ? "—" : f1(r.projection)}</td><td class="n">${r.line == null ? "—" : r.line}</td>
+      <td class="n">${r.price == null ? "—" : (r.price > 0 ? "+" : "") + r.price}</td><td class="n">${r.p_side == null ? "—" : pct(r.p_side)}</td>
+      <td class="n">${r.actual == null ? "—" : f1(r.actual)}</td>
+      <td><span class="chipx ${r.outcome === "WIN" ? "good" : r.outcome === "LOSS" ? "bad" : ""}">${OUT_ES[r.outcome] || esc(r.outcome)}</span>${r.revision > 1 ? ` <span class="small muted" title="Resultado corregido; el historial anterior se conserva">rev. ${r.revision}</span>` : ""}</td>
+      <td class="small">${esc(r.game_date_et || "")}</td></tr>`).join("") || `<tr><td colspan="9" class="muted">Sin liquidaciones para este filtro.</td></tr>`;
+  };
+  ["#lq-date", "#lq-mk", "#lq-oc"].forEach(id => $(id).addEventListener("change", run));
+  $("#lq-pl").addEventListener("input", run);
+  run();
 }
 
 // ===================================================================== V17 premium UI components (presentation only)

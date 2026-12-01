@@ -166,7 +166,10 @@ def summarize(D=D):
 
 if __name__ == "__main__":
     a, p = settle()
+    # V22 permanent ledger: stable ids, revisions, frozen projection, evaluation per settlement (one transaction)
+    from nba_platform.results.ledger import update as ledger_update
+    led = ledger_update(D)
     s = summarize()
-    s.update({"added_this_run": a, "pending_groups": p})
+    s.update({"added_this_run": a, "pending_groups": p, "ledger": led})
     json.dump(s, open(os.path.join(D, "odds", "pregame_eval_summary.json"), "w"), indent=1, default=float)
-    print(json.dumps({"added": a, "pending": p, "n_total": s["n_total"], "sides": {k: v["n"] for k, v in s["by_side"].items()}}))
+    print(json.dumps({"added": a, "pending": p, "n_total": s["n_total"], "ledger": led, "sides": {k: v["n"] for k, v in s["by_side"].items()}}))

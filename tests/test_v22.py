@@ -81,3 +81,68 @@ def test_sim_guard_names_nan_inf_and_bad_minutes():
         check_inputs(100.0, 5.0, ok, neg, np.full(4, 48.0))
     with pytest.raises(SimInputError, match="game_minutes"):
         check_inputs(100.0, 5.0, ok, ok, np.array([48.0, 0, 48, 48]))
+
+
+# ---------------------------------------------------------------- health monitor
+def _health_db(tmp_path):
+    from nba_platform.db.store import Store
+    D = tmp_path / "data"; (D / "live").mkdir(parents=True)
+    s = Store(str(D / "live" / "prospective.db"))
+    s.upsert_game({"game_id": "G1", "season": "2026-27", "game_date_et": "2026-11-30", "tip_utc": "2026-12-01T03:00:00+00:00",
+                   "home_team_id": 1, "away_team_id": 2, "status": 1})
+    s.commit()
+    return str(D), s
+
+
+def _cyclelog(tmp_path, prospective, shadow, errors=None):
+    mk = lambda st: json.dumps({"results": [{"game_id": "G1", "window": "30M", "status": st}]})
+    p = tmp_path / "cycle.log"
+    p.write_text(json.dumps({"forecast": {"PROSPECTIVE": mk(prospective), "SHADOW:STACK_V10_MINUTES": mk(shadow)},
+                             "refresh_errors": errors or {}}))
+    return str(p)
+
+
+import json
+
+
+def test_health_champion_failing_while_shadow_ok_is_critical(tmp_path):
+    hl = _load("scripts/ci/health.py", "hl")
+    D, s = _health_db(tmp_path)
+    for i, t in enumerate(("2026-12-01T01:00:00+00:00", "2026-12-01T02:00:00+00:00")):
+        s.x("INSERT INTO job_runs VALUES (?,?,?,?,?,?)", (f"G1:30M:{i}", "refresh:G1", t, t, "FAILED", "ValueError('pvals')"))
+    s.commit()
+    now = datetime(2026, 12, 1, 2, 10, tzinfo=timezone.utc)
+    h = hl.check(D, _cyclelog(tmp_path, "FAILED", "SKIPPED_NO_CHANGE", {"PROSPECTIVE": "ValueError: pvals < 0"}), {}, now)
+    codes = {i["code"]: i["severity"] for i in h["issues"]}
+    assert h["status"] == "CRITICAL"
+    assert codes["CHAMPION_REFRESH_FAILED"] == "CRITICAL" and codes["SHADOWS_OK_CHAMPION_FAILED"] == "CRITICAL"
+    assert codes["MONTE_CARLO_ERROR"] == "CRITICAL" and codes["NO_PREDICTION"] == "CRITICAL"
+
+
+def test_health_injury_not_incorporated_and_failed_run_is_not_success(tmp_path):
+    hl = _load("scripts/ci/health.py", "hl2")
+    D, s = _health_db(tmp_path)
+    s.x("INSERT INTO forecast_snapshots (snapshot_id, game_id, refresh_window, created_at, model_name, model_version, input_hash, hashes, flag, context, seed, n_sims) "
+        "VALUES ('S1','G1','6H','2026-11-30T21:00:00+00:00','m','v','h','{}','OK','{}',1,10)")
+    s.x("INSERT INTO injury_status(player_id, team_id, game_id, status, origin, source, observed_at) VALUES ('P1',1,'G1','OUT','OFFICIAL','nba','2026-12-01T00:30:00+00:00')")
+    s.x("INSERT INTO job_runs VALUES (?,?,?,?,?,?)", ("G1:EVENT:x", "refresh:G1", "2026-12-01T00:40:00+00:00", "2026-12-01T00:40:00+00:00", "FAILED", "x"))
+    s.commit()
+    h = hl.check(D, None, {"cycle": "success", "settle_evals": "failure"}, datetime(2026, 12, 1, 1, 40, tzinfo=timezone.utc))
+    codes = {i["code"] for i in h["issues"]}
+    assert "INJURY_NOT_INCORPORATED" in codes                     # a FAILED attempt never counts as processed
+    assert "STEP_FAILED" in codes and h["status"] == "CRITICAL"   # green GitHub tick but a required step failed
+
+
+def test_health_missed_window_after_tip_is_an_incident_not_a_rebuild(tmp_path):
+    hl = _load("scripts/ci/health.py", "hl3")
+    D, s = _health_db(tmp_path)
+    s.x("INSERT INTO forecast_snapshots (snapshot_id, game_id, refresh_window, created_at, model_name, model_version, input_hash, hashes, flag, context, seed, n_sims) "
+        "VALUES ('S1','G1','6H','2026-11-30T21:00:00+00:00','m','v','h','{}','OK','{}',1,10)")
+    s.commit()
+    (tmp_path / "data" / "live" / "data_quality_log.jsonl").write_text(
+        json.dumps({"cycle_at": "2026-12-01T00:00:00+00:00"}) + "\n" + json.dumps({"cycle_at": "2026-12-01T03:20:00+00:00"}) + "\n")
+    h = hl.check(D, None, {}, datetime(2026, 12, 1, 3, 20, tzinfo=timezone.utc))
+    keys = {i["key"] for i in h["incidents_new"]}
+    assert {"G1:90M", "G1:30M"} <= keys and all(i["kept"] == "2026-11-30T21:00:00+00:00" for i in h["incidents_new"])
+    assert any(i["code"] == "CYCLES_MISSED" and i["severity"] == "CRITICAL" for i in h["issues"])     # 200 min gap
+    assert hl.record_incidents(D, h["incidents_new"]) == 2 and hl.record_incidents(D, h["incidents_new"]) == 0

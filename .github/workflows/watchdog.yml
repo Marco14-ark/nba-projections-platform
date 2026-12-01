@@ -1,0 +1,46 @@
+# Independent watchdog (V22): GitHub's scheduler can silently skip cron runs. Every hour this job checks that the
+# cycle ran, the state was saved and the site was published recently; it re-dispatches the cycle when it is overdue
+# and records the problem in the alert issue (free e-mail notification). No personal computer involved.
+name: watchdog
+on:
+  schedule:
+    - cron: "51 * * * *"
+  workflow_dispatch: {}
+permissions:
+  contents: read
+  actions: write
+  issues: write
+concurrency:
+  group: watchdog
+  cancel-in-progress: true
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check cycle, state and site freshness
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          now=$(date -u +%s)
+          age() { echo $(( (now - $(date -d "$1" +%s)) / 60 )); }
+          last_run=$(gh run list -w nba-cycle.yml -L 1 --json createdAt -q '.[0].createdAt')
+          running=$(gh run list -w nba-cycle.yml -L 5 --json status -q '[.[]|select(.status!="completed")]|length')
+          state_at=$(gh api repos/${{ github.repository }}/commits/state -q .commit.committer.date)
+          site_at=$(gh api repos/${{ github.repository }}/commits/gh-pages -q .commit.committer.date)
+          a_run=$(age "$last_run"); a_state=$(age "$state_at"); a_site=$(age "$site_at")
+          echo "last cycle ${a_run} min ago (running: $running) · state saved ${a_state} min ago · site published ${a_site} min ago"
+          problems=""
+          if [ "$a_run" -gt 75 ] && [ "$running" = "0" ]; then
+            gh workflow run nba-cycle.yml --ref main && problems="$problems\n- **CYCLES_MISSED**: no cycle for ${a_run} min; re-dispatched by the watchdog"
+          fi
+          [ "$a_state" -gt 120 ] && problems="$problems\n- **STATE_NOT_SAVED**: state branch last saved ${a_state} min ago"
+          [ "$a_site" -gt 120 ] && problems="$problems\n- **SITE_NOT_PUBLISHED**: page last published ${a_site} min ago"
+          if [ -n "$problems" ]; then
+            gh label create nba-alert --color B60205 --description "Automatic NBA platform health alert" --force >/dev/null
+            num=$(gh issue list --label nba-alert --state open --json number -q '.[0].number')
+            body=$(printf "Watchdog $(date -u +%FT%TZ):%b\n\nRun: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" "$problems")
+            if [ -z "$num" ]; then gh issue create --title "NBA platform alert: watchdog" --label nba-alert --body "$body"
+            else gh issue comment "$num" --body "$body"; fi
+          fi
