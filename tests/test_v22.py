@@ -146,3 +146,25 @@ def test_health_missed_window_after_tip_is_an_incident_not_a_rebuild(tmp_path):
     assert {"G1:90M", "G1:30M"} <= keys and all(i["kept"] == "2026-11-30T21:00:00+00:00" for i in h["incidents_new"])
     assert any(i["code"] == "CYCLES_MISSED" and i["severity"] == "CRITICAL" for i in h["issues"])     # 200 min gap
     assert hl.record_incidents(D, h["incidents_new"]) == 2 and hl.record_incidents(D, h["incidents_new"]) == 0
+
+
+def test_wrong_market_and_event_without_markets_yield_no_quotes():
+    from nba_platform.odds.providers import TheOddsAPI
+    ev = {"id": "e", "home_team": "Sacramento Kings", "away_team": "New Orleans Pelicans", "commence_time": "2026-12-01T03:10:00Z",
+          "bookmakers": [{"key": "fanduel", "markets": [
+              {"key": "player_blocks_steals_turnovers_unknown", "outcomes": [{"name": "Over", "description": "A B", "price": -110, "point": 1.5}]},
+              {"key": "player_points", "outcomes": [{"name": "Over", "description": "Zion Williamson", "price": -110, "point": 24.5},
+                                                    {"name": "Sideways", "description": "Zion Williamson", "price": -110, "point": 24.5}]}]}]}
+    q = TheOddsAPI.parse_event(ev)
+    assert [(x.market, x.side) for x in q] == [("PTS", "over")]          # unknown market and invalid side dropped
+    assert TheOddsAPI.parse_event({**ev, "bookmakers": []}) == []        # listed event without markets -> NO_MARKET_DATA
+
+
+def test_same_teams_on_another_date_is_not_matched():
+    from nba_platform.odds.match import match_event, team_index
+    from nba_platform.sources.teams import TEAMS
+    tidx = team_index([{"team_id": t[0], "tricode": t[1], "city": t[2], "name": t[3]} for t in TEAMS])
+    tri = {t[1]: t[0] for t in TEAMS}
+    games = [{"game_id": "G", "home_team_id": tri["SAC"], "away_team_id": tri["NOP"], "tip_utc": "2026-12-01T03:00:00+00:00"}]
+    assert match_event("Sacramento Kings", "New Orleans Pelicans", "2026-12-01T03:10:00Z", games, tidx) == ("G", "MATCHED")
+    assert match_event("Sacramento Kings", "New Orleans Pelicans", "2026-12-09T03:00:00Z", games, tidx)[1] == "UNMATCHED_GAME"
