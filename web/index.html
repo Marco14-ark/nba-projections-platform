@@ -1163,8 +1163,8 @@ function perfBody() {
     ${tile("Ganador (Moneyline)", pc(gm.winner_accuracy), (gm.n ? `n ${gm.n}` : "") + ins(gm))}
     ${tile("Error de margen (Spread)", gm.margin_mae != null ? `±${gm.margin_mae}` : "—", gm.margin_bias != null ? `sesgo ${gm.margin_bias > 0 ? "+" : ""}${gm.margin_bias}` : "")}
     ${tile("Error del total", gm.total_mae != null ? `±${gm.total_mae}` : "—", gm.total_bias_proj_minus_real != null ? `sesgo ${gm.total_bias_proj_minus_real > 0 ? "+" : ""}${gm.total_bias_proj_minus_real} (proyectado − real)` : "")}
-    ${tile("Over/Under vs casas", ou.hit_rate != null ? pc(ou.hit_rate) : "—", `${ou.decisions || 0} decisiones únicas${ins(ou)}`)}
-    ${tile("ROI hipotético", ou.roi_hypothetical != null ? `${(ou.roi_hypothetical * 100).toFixed(1)}%` : "—", ou.roi_ci95 ? `IC95 ${(ou.roi_ci95[0] * 100).toFixed(0)}% a ${(ou.roi_ci95[1] * 100).toFixed(0)}% · no son apuestas reales` : "no son apuestas reales")}
+    ${tile("Over/Under vs casas", ou.hit_rate != null ? pc(ou.hit_rate) : "—", `${ou.decisions || 0} decisiones únicas en ${ou.games || 0} partidos${ins(ou)}`)}
+    ${tile("ROI hipotético", ou.roi_hypothetical != null ? `${(ou.roi_hypothetical * 100).toFixed(1)}%` : "—", ou.roi_ci95 ? `IC95 ${(ou.roi_ci95[0] * 100).toFixed(0)}% a ${(ou.roi_ci95[1] * 100).toFixed(0)}% · no son apuestas reales` : `${ou.games ? ou.games + " partidos · " : ""}muestra insuficiente · no son apuestas reales`)}
     ${tile("Titulares correctos", st ? pc(st.accuracy) : "—", st ? `${st.team_games} quintetos · todo el historial` : "")}
     ${tile("Actualizaciones exitosas", u.refresh_ok + u.refresh_failed ? pc(u.refresh_ok / (u.refresh_ok + u.refresh_failed)) : "—", `${u.refresh_failed} fallidas · ventanas perdidas 90/30/15: ${u.windows_missed["90M"]}/${u.windows_missed["30M"]}/${u.windows_missed["15M"]}`)}
     </div><div class="small muted">Una probabilidad alta o un ROI positivo con muestra pequeña no demuestran rentabilidad.</div></div>`;

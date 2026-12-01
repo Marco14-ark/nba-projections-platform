@@ -220,7 +220,8 @@ def ou_metrics(ds):
                 "roi_ci95": boot(pg, lambda x: float(np.mean(x))), "games": len(pg), "units": round(float(np.sum(rets)), 2) if rets else None,
                 "brier_model": round(float(np.mean([(d["p_ref"] - d["y_ref"]) ** 2 for d in yb])), 4) if yb else None,
                 "brier_novig": round(float(np.mean([(d["q_ref"] - d["y_ref"]) ** 2 for d in yb])), 4) if yb else None,
-                "status": "OK" if len(sc) >= MIN_N else "INSUFFICIENT SAMPLE"})
+                # decisions within one game are correlated: the sample is the number of GAMES as much as of decisions
+                "status": "OK" if len(sc) >= MIN_N and len(pg) >= 10 else "INSUFFICIENT SAMPLE"})
     return res
 
 
