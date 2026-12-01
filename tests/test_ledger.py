@@ -187,3 +187,21 @@ def test_summary_runs_on_ledger_rows(tmp_path, monkeypatch):
     sqlite3.connect(os.path.join(D, "odds", "pregame_settled.db")).executescript(sp.SCHEMA)
     out = sp.summarize(D)                                                         # ledger rows lack closing_price_other
     assert out["n_total"] == len(_rows(D))
+
+
+def test_branch_write_check_detects_identity_and_duplicates(tmp_path, monkeypatch):
+    import importlib.util
+    monkeypatch.setenv("ODDS_STATE_KEY", "test-only-key")
+    spec = importlib.util.spec_from_file_location("lb2", os.path.join(os.path.dirname(__file__), "..", "scripts", "ci", "ledger_branch.py"))
+    lb = importlib.util.module_from_spec(spec); spec.loader.exec_module(lb)
+    D = str(tmp_path / "state"); B = str(tmp_path / "branch")
+    os.makedirs(os.path.join(D, "live"))
+    _evals(D, [{}])
+    LG.update(D, boxes=_box(25), scores=_scores())
+    lb.sync(B, "r1", D)
+    ok = lb.check(B, "r1", "abc", "abc", D)
+    assert ok["ok"] and ok["rows_in_file"] == 1 and ok["duplicates"] == 0
+    assert not lb.check(B, "r1", "abc", "def", D)["ok"]                         # push not reflected on the remote
+    import shutil
+    shutil.copy(os.path.join(B, ok["file"]), os.path.join(B, ok["file"].replace("r1", "r1copy")))
+    assert lb.check(B, "r1", "abc", "abc", D)["duplicates"] == 1                 # a duplicated file is caught

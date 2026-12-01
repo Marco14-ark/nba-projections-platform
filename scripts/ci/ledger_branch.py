@@ -66,7 +66,40 @@ def sync(root, run_id, D=D):
     return out
 
 
+def check(root, run_id, remote_sha, local_sha, D=D):
+    """After a push under the branch protection: the remote branch points to our commit, this run's file decrypts,
+    every row exists in production with identical content and no (settlement_id, revision) is duplicated.
+    Appends the result to data/live/ledger_checks.jsonl (append-only)."""
+    import glob as _g
+    from datetime import datetime, timezone
+    files = _g.glob(os.path.join(root, "entries", "*", f"{run_id}.jsonl.gz.enc"))
+    out = {"at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "run_id": run_id, "remote_matches_push": remote_sha == local_sha,
+           "file": os.path.relpath(files[0], root) if files else None, "decrypt_ok": False, "rows_in_file": 0, "rows_identical": 0, "duplicates": None}
+    if files:
+        with tempfile.NamedTemporaryFile(suffix=".gz") as t:
+            _ssl(["-d"], files[0], t.name)
+            with gzip.open(t.name, "rt") as g:
+                rows = [json.loads(l) for l in g if l.strip()]
+        out["decrypt_ok"] = True
+        out["rows_in_file"] = len(rows)
+        L = open_ledger(D)
+        prod = {(r["settlement_id"], r["revision"]): dict(r) for r in L.execute("SELECT * FROM ledger")}
+        L.close()
+        out["rows_identical"] = sum(1 for r in rows if all(prod.get((r["settlement_id"], r["revision"]), {}).get(k) == r.get(k) for k in COLS))
+        allb = read_branch(root)
+        keys = [(r["settlement_id"], r["revision"]) for r in allb]
+        out["duplicates"] = len(keys) - len(set(keys))
+    out["ok"] = bool(out["remote_matches_push"] and out["decrypt_ok"] and out["rows_identical"] == out["rows_in_file"] and out["duplicates"] == 0)
+    with open(os.path.join(D, "live", "ledger_checks.jsonl"), "a") as f:
+        f.write(json.dumps(out) + "\n")
+    return out
+
+
 if __name__ == "__main__":
+    if len(sys.argv) == 6 and sys.argv[1] == "check":
+        r = check(sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5])
+        print(json.dumps(r))
+        raise SystemExit(0 if r["ok"] else 1)
     if len(sys.argv) != 4 or sys.argv[1] != "sync":
         raise SystemExit(__doc__)
     print(json.dumps(sync(sys.argv[2], sys.argv[3])))

@@ -29,6 +29,7 @@ LINEUP_DAILY = 40          # Highlightly free plan 100/day: results cycle keeps 
 PREGAME_MIN = 150          # start polling 150 min before tip
 REPOLL_MIN = 20            # then at most every 20 min until tip (covers the 90/30/15-minute windows)
 VERIFY_TARGET, VERIFY_PER_RUN = 20, 4
+POST_PER_RUN = 6           # post-game fives of finished games without an official box (scoring only)
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS obs (game_id TEXT, team_id INTEGER, side TEXT, observed_at TEXT, phase TEXT, minutes_to_tip REAL,
   n_listed INTEGER, n_starters INTEGER, starters TEXT, n_unidentified INTEGER, provider_match_id TEXT,
@@ -96,16 +97,25 @@ def main():
     pre = [g for g in games if g["status"] == 1 and NOW < _dt(g["tip_utc"]) <= NOW + timedelta(minutes=PREGAME_MIN)
            and (last_obs(g["game_id"]) is None or NOW - last_obs(g["game_id"]) >= timedelta(minutes=REPOLL_MIN))]
     off = official_starters(D)
+    # V24: real starters of finished games WITHOUT an official box (cdn.nba.com refuses the runner): the provider's
+    # post-game five (verified identical to the official five on every official game compared) - used only to SCORE
+    # starter predictions afterwards, never as a pregame input
+    from nba_platform.results.finals import final_scores
+    fin = final_scores(D)
+    have_post = {r[0] for r in L.execute("SELECT DISTINCT game_id FROM obs WHERE phase='POSTGAME'")}
+    post = sorted([g for g in games if g["game_id"] in fin and g["game_id"] not in off and g["game_id"] not in have_post
+                   and _dt(g["tip_utc"]) < NOW - timedelta(hours=3)], key=lambda g: g["tip_utc"], reverse=True)[:POST_PER_RUN]
     done_v = {r[0] for r in L.execute("SELECT DISTINCT game_id FROM verify")}
     ver = [] if len(done_v) >= VERIFY_TARGET else sorted([g for g in games if g["game_id"] in off and g["game_id"] not in done_v],
                                                          key=lambda g: g["tip_utc"], reverse=True)[:VERIFY_PER_RUN]
     used = L.execute("SELECT COALESCE(SUM(calls),0) FROM usage WHERE substr(at,1,10)=?", (NOW.date().isoformat(),)).fetchone()[0]
-    st.update({"used_today_calls": used, "daily_cap": LINEUP_DAILY, "pregame_due": len(pre), "verification_due": len(ver)})
+    st.update({"used_today_calls": used, "daily_cap": LINEUP_DAILY, "pregame_due": len(pre), "verification_due": len(ver),
+               "postgame_due": len(post)})
     api = Highlightly(key)
     errors = []
-    if pre or ver:
+    if pre or ver or post:
         by_date = {}
-        for g in pre + ver:
+        for g in pre + ver + post:
             by_date.setdefault(_dt(g["tip_utc"]).astimezone(ET).date().isoformat(), []).append(g)
         for d, gs in sorted(by_date.items()):
             if used + api.calls >= LINEUP_DAILY - 1:

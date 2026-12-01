@@ -1138,6 +1138,40 @@ function mktTable(bm) {
   return `<div class="table-wrap"><table><thead><tr><th>Mercado</th><th class="n">n</th><th class="n">Error medio</th><th class="n">Cobertura P10–P90</th></tr></thead><tbody>
     ${(bm || []).map(r => `<tr><td>${esc(r.market)}</td><td class="n">${r.n}</td><td class="n">${f1(r.mae)}</td><td class="n">${pct(r.cov80)}</td></tr>`).join("")}</tbody></table></div>`;
 }
+// V24 compact real performance (from the ledger and frozen snapshots; computed in the cloud cycle)
+async function perfSummary() {
+  try { S.perf7 = await getJSON("data/performance_report.json"); } catch (e) { return ""; }
+  try { S.st7 = await getJSON("data/starters_audit.json"); } catch (e) { S.st7 = null; }
+  try { S.act = await getJSON("data/actions_audit.json"); } catch (e) { S.act = null; }
+  S.pwin = S.pwin || "7d";
+  return `<div class="section-title"><h3>Rendimiento real</h3><div class="seg" role="group" aria-label="Periodo">${[["7d", "7 días"], ["30d", "30 días"], ["all", "Todo"]].map(([k, l]) =>
+    `<button data-pw="${k}" class="${S.pwin === k ? "on" : ""}">${l}</button>`).join("")}</div></div><div id="pw-body">${perfBody()}</div>`;
+}
+function perfBody() {
+  const w = S.perf7.windows[S.pwin];
+  if (!w) return `<div class="empty">Sin datos.</div>`;
+  const ins = x => x && x.status && x.status !== "OK" ? ` <span class="small muted">(muestra insuficiente)</span>` : "";
+  const pc = x => x == null ? "—" : (100 * x).toFixed(1) + "%";
+  const gm = w.game_markets, ou = w.ou_all_props, u = w.updates;
+  const pr = m => w.props[m]?.n ? `${m} ±${w.props[m].mae.toFixed(2)} · ${pc(w.props[m].cover80)}` : `${m} —`;
+  const tile = (k, v, sub) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div>${sub ? `<div class="small muted">${sub}</div>` : ""}</div>`;
+  const st = S.st7?.overall_last_snapshot;
+  return `<div class="card"><div class="small muted">${esc(w.from)} a ${esc(w.to)} · último pronóstico publicado antes de cada partido contra resultados verificados</div>
+    <div class="stats3" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
+    ${tile("Partidos evaluados", `${gm.n ?? 0}`, `${w.games.with_pregame_prediction} con pronóstico de ${w.games.scheduled}`)}
+    ${tile("Player Props (error medio · cobertura 80%)", `<span class="small">${["PTS", "REB", "AST"].map(pr).join("<br>")}</span>`, ins(w.props.PTS).replace(/<[^>]+>/g, ""))}
+    ${tile("Ganador (Moneyline)", pc(gm.winner_accuracy), (gm.n ? `n ${gm.n}` : "") + ins(gm))}
+    ${tile("Error de margen (Spread)", gm.margin_mae != null ? `±${gm.margin_mae}` : "—", gm.margin_bias != null ? `sesgo ${gm.margin_bias > 0 ? "+" : ""}${gm.margin_bias}` : "")}
+    ${tile("Error del total", gm.total_mae != null ? `±${gm.total_mae}` : "—", gm.total_bias_proj_minus_real != null ? `sesgo ${gm.total_bias_proj_minus_real > 0 ? "+" : ""}${gm.total_bias_proj_minus_real} (proyectado − real)` : "")}
+    ${tile("Over/Under vs casas", ou.hit_rate != null ? pc(ou.hit_rate) : "—", `${ou.decisions || 0} decisiones únicas${ins(ou)}`)}
+    ${tile("ROI hipotético", ou.roi_hypothetical != null ? `${(ou.roi_hypothetical * 100).toFixed(1)}%` : "—", ou.roi_ci95 ? `IC95 ${(ou.roi_ci95[0] * 100).toFixed(0)}% a ${(ou.roi_ci95[1] * 100).toFixed(0)}% · no son apuestas reales` : "no son apuestas reales")}
+    ${tile("Titulares correctos", st ? pc(st.accuracy) : "—", st ? `${st.team_games} quintetos · todo el historial` : "")}
+    ${tile("Actualizaciones exitosas", u.refresh_ok + u.refresh_failed ? pc(u.refresh_ok / (u.refresh_ok + u.refresh_failed)) : "—", `${u.refresh_failed} fallidas · ventanas perdidas 90/30/15: ${u.windows_missed["90M"]}/${u.windows_missed["30M"]}/${u.windows_missed["15M"]}`)}
+    </div><div class="small muted">Una probabilidad alta o un ROI positivo con muestra pequeña no demuestran rentabilidad.</div></div>`;
+}
+function bindPerf() {
+  document.querySelectorAll("[data-pw]").forEach(b => b.onclick = () => { S.pwin = b.dataset.pw; document.querySelectorAll("[data-pw]").forEach(x => x.classList.toggle("on", x.dataset.pw === S.pwin)); $("#pw-body").innerHTML = perfBody(); });
+}
 // V23 starter accuracy: frozen predictions vs official box starters, one snapshot per game
 async function startersCard() {
   let A, Lq; try { A = await getJSON("data/starters_audit.json"); } catch (e) { return ""; }
@@ -1262,6 +1296,7 @@ async function viewResults() {
   const R = S.results, P = R.prospective, H = R.historical;
   const gal = await resultsGallery();
   const liq = await settlementsHistory();
+  const perf = await perfSummary();
   const gr = (P.game_results || []).map(g => `<tr class="click" data-res="${esc(g.game_id)}" title="Ver estadísticas reales y pronóstico original"><td>${esc(g.away)} @ ${esc(g.home)}<div class="small muted">${esc(g.date_et)} · ver box score</div></td><td class="n">${g.final_away}–${g.final_home}</td>
     <td class="n">${sgn(g.pred_margin)} <span class="muted">(${f0(g.margin_p10)} a ${f0(g.margin_p90)})</span></td><td class="n">${sgn(g.final_home - g.final_away)}</td>
     <td class="n">${f1(g.pred_total)} <span class="muted">(${f0(g.total_p10)}–${f0(g.total_p90)})</span></td><td class="n">${g.final_home + g.final_away}</td>
@@ -1272,6 +1307,7 @@ async function viewResults() {
   const pr = Object.entries(H.play_rates.validation_2026_27).map(([k, v]) => `<tr><td>${esc(STATUS_ES[k] || k)}</td><td class="n">${H.play_rates.rates[k].n}</td><td class="n">${pct(v.predicted)}</td><td class="n">${v.n}</td><td class="n">${pct(v.observed)}</td></tr>`).join("");
   $("#app").innerHTML = `
     <div class="section-title"><h2>Results</h2><span class="small muted">Marcadores reales vs. pronóstico congelado</span></div>
+    ${perf}
     ${liq}
     ${gal}
     <details class="adv" style="margin-top:16px"><summary>Advanced Analysis · Champion vs shadows, calibración y métricas</summary>
@@ -1311,6 +1347,7 @@ async function viewResults() {
     </div></details>`;
   bindResultsGallery();
   bindSettlements();
+  bindPerf();
 }
 
 // V22 settlement history (permanent ledger). Every book line of every side, settled at its first pregame price:

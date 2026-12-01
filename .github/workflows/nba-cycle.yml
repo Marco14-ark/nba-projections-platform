@@ -144,6 +144,9 @@ jobs:
           if ! git diff --cached --quiet; then
             git commit -qm "ledger run ${{ github.run_id }}"
             git push -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:ledger
+            # V24 write check under the branch ruleset: remote head == our commit, the new file decrypts, no duplicates
+            remote=$(git ls-remote "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" refs/heads/ledger | cut -f1)
+            cd .. && python scripts/ci/ledger_branch.py check ledger_branch "${{ github.run_id }}" "$remote" "$(git -C ledger_branch rev-parse HEAD)"
           fi
       - name: Player props audit (frozen pregame snapshots vs official boxes; read-only)
         id: props_audit
@@ -159,6 +162,17 @@ jobs:
         run: |
           python scripts/eval/starters_audit.py state/data/live/starters_audit.json
           python scripts/eval/starters_audit.py state/data/live/starters_audit_v12.json state/data/live/shadow_STACK_V12_LINEUPS.db || true
+      - name: Performance report (published pregame predictions vs verified results; 7d / 30d / all) + Actions reliability
+        id: performance
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 8
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/eval/performance_report.py state/data/live/performance_report.json
+          python scripts/eval/performance_report.py state/data/live/performance_nov24_30.json --from 2026-11-24 --to 2026-11-30
+          python scripts/ci/actions_audit.py state/data/live/actions_audit.json 30
       - name: Market gate (model vs closing no-vig lines on settled games)
         id: market_gate
         if: always()

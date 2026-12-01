@@ -47,6 +47,26 @@ def official(D):
     return out
 
 
+def provider_postgame(D):
+    """Real starters from the provider's POST-GAME five (Highlightly /lineups), for games without an official box.
+    Only complete, fully identified fives; the source is labelled in every scored row."""
+    p = os.path.join(D, "odds", "lineups.db")
+    out = {}
+    if not os.path.exists(p):
+        return out
+    c = sqlite3.connect(f"file:{p}?mode=ro", uri=True)
+    try:
+        for gid, tid, starters, n_st, n_un in c.execute(
+                "SELECT game_id, team_id, starters, n_starters, n_unidentified FROM obs WHERE phase='POSTGAME' ORDER BY observed_at"):
+            s = set(json.loads(starters))
+            if n_st == 5 and n_un == 0 and len(s) == 5:
+                out.setdefault(gid, {})[int(tid)] = s
+    except sqlite3.Error:
+        pass
+    c.close()
+    return out
+
+
 def main_scenario(sc):
     """The rotation the snapshot published as most likely (highest probability; BASE when it is the only one)."""
     if not sc:
@@ -58,15 +78,18 @@ def main_scenario(sc):
 def audit(D=D, db=None):
     db = db or os.path.join(D, "live", "prospective.db")
     offi = official(D)
+    post = provider_postgame(D)
     c = sqlite3.connect(f"file:{db}?mode=ro", uri=True); c.row_factory = sqlite3.Row
     # the game list comes from the Champion DB (a shadow DB may not mark finals); the official box decides what is scored
     _m = sqlite3.connect(f"file:{os.path.join(D, 'live', 'prospective.db')}?mode=ro", uri=True); _m.row_factory = sqlite3.Row
     games = {r["game_id"]: dict(r) for r in _m.execute("SELECT game_id, game_date_et, tip_utc, home_team_id, away_team_id FROM games")}
+    tri = {r[0]: r[1] for r in _m.execute("SELECT team_id, tricode FROM teams")}
     _m.close()
     rows = []                                    # one row per (game, snapshot, team)
     for gid, g in games.items():
-        if gid not in offi:
+        if gid not in offi and gid not in post:
             continue
+        src = "NBA oficial" if gid in offi else "Highlightly post-partido (verificado vs oficial)"
         snaps = [dict(s) for s in c.execute("SELECT snapshot_id, refresh_window, created_at, context FROM forecast_snapshots "
                                             "WHERE game_id=? AND created_at < ? ORDER BY created_at", (gid, g["tip_utc"]))]
         if not snaps:
@@ -86,10 +109,17 @@ def audit(D=D, db=None):
             pick = lambda d: d.get("MIXTURE", d.get("BASE", next(iter(d.values()), None)))
             for side, tid in (("home", g["home_team_id"]), ("away", g["away_team_id"])):
                 sc = main_scenario((ctx.get("scenarios") or {}).get(side))
-                if not sc or tid not in offi[gid]:
+                if not sc:
                     continue
+                if gid in offi:
+                    if tid not in offi[gid]:
+                        continue
+                    real = offi[gid][tid]["starters"]
+                else:
+                    if tid not in post[gid]:
+                        continue
+                    real = post[gid][tid]
                 pred = set(sc["starters"])
-                real = offi[gid][tid]["starters"]
                 if len(real) != 5:
                     continue
                 confirmed = bool((ctx.get("confirmed_starters") or {}).get(side))
@@ -106,14 +136,15 @@ def audit(D=D, db=None):
                         cause = "INJURY_NEWS_AFTER"
                     else:
                         cause = "NO_NEW_INFORMATION"
-                    act = offi[gid][tid]["players"].get(pid, {})
+                    act = offi[gid][tid]["players"].get(pid, {}) if gid in offi else {"name": pid}
                     pm = pick(mins.get(pid, {})) if mins.get(pid) else None
                     errs.append({"player_id": pid, "name": act.get("name"), "kind": "FALSE_STARTER" if pid in pred else "MISSED_STARTER",
                                  "cause": cause, "proj_min": pm, "real_min": act.get("min"),
                                  "min_error": (act.get("min") - pm) if (pm is not None and act.get("min") is not None) else None,
                                  "proj": {m: pick(props.get((pid, m), {})) if props.get((pid, m)) else None for m in ("PTS", "REB", "AST")},
                                  "real": {m: act.get(m.lower()) for m in ("PTS", "REB", "AST")}})
-                rows.append({"game_id": gid, "date": g["game_date_et"], "team": offi[gid][tid]["tri"], "window": s["refresh_window"],
+                rows.append({"game_id": gid, "date": g["game_date_et"], "team": offi[gid][tid]["tri"] if gid in offi else tri.get(tid, str(tid)),
+                             "actual_source": src, "window": s["refresh_window"],
                              "snapshot_created_at": s["created_at"], "is_last": k == len(snaps) - 1, "confirmed": confirmed,
                              "confirmed_published_at": cp, "correct": len(pred & real), "errors": errs})
     c.close()

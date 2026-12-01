@@ -922,9 +922,14 @@ meta = {"generated_at": NOW.isoformat(timespec="seconds"), "champion": champ["na
                        if os.path.exists(os.path.join(D, "odds", "odds_audit.json")) else None)}
 json.dump(meta, open(os.path.join(OUT, "meta.json"), "w"), indent=1)
 # prospective props audit (aggregates only)
-for _f in ("starters_audit.json", "starters_audit_v12.json"):          # V23 starter accuracy (aggregates)
+for _f in ("starters_audit.json", "starters_audit_v12.json", "performance_report.json", "performance_nov24_30.json",
+           "actions_audit.json"):          # V23/V24 aggregates (no licensed prices: top errors carry projections and box stats only)
     if os.path.exists(os.path.join(D, "live", _f)):
         _sh0 = __import__("shutil"); _sh0.copyfile(os.path.join(D, "live", _f), os.path.join(OUT, _f))
+_lck = os.path.join(D, "live", "ledger_checks.jsonl")
+if os.path.exists(_lck):                                                  # V24 ledger write checks under the branch ruleset
+    _ls = [json.loads(l) for l in open(_lck) if l.strip()]
+    json.dump({"checks": _ls[-20:], "n": len(_ls), "all_ok": all(x.get("ok") for x in _ls)}, open(os.path.join(OUT, "ledger_checks.json"), "w"), indent=1)
 _lst = os.path.join(D, "odds", "lineups_status.json")
 if os.path.exists(_lst):
     __import__("shutil").copyfile(_lst, os.path.join(OUT, "lineups_status.json"))
