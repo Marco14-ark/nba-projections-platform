@@ -284,8 +284,19 @@ def game_metrics(gr):
 
 # ------------------------------------------------------------------ biggest errors with evidence-based causes
 def injury_changes(P, gid, after, before):
-    return [dict(r) for r in P.execute("""SELECT player_id, team_id, status, observed_at FROM injury_status WHERE game_id=? AND origin='OFFICIAL'
-                                          AND observed_at > ? AND observed_at < ? ORDER BY observed_at""", (gid, after, before))]
+    """REAL official status changes in (after, before): a player whose status differs from his status as of `after`
+    (or who appears for the first time). The report is re-published every 15 min; identical re-publications are not news."""
+    state = {}
+    for r in P.execute("SELECT player_id, status FROM injury_status WHERE game_id=? AND origin='OFFICIAL' AND observed_at <= ? ORDER BY observed_at",
+                       (gid, after)):
+        state[r[0]] = r[1]
+    out = []
+    for r in P.execute("""SELECT player_id, team_id, status, observed_at FROM injury_status WHERE game_id=? AND origin='OFFICIAL'
+                          AND observed_at > ? AND observed_at < ? ORDER BY observed_at""", (gid, after, before)):
+        if state.get(r["player_id"]) != r["status"]:
+            state[r["player_id"]] = r["status"]
+            out.append(dict(r))
+    return out
 
 
 def top_errors(X, rows, k=10):
@@ -297,7 +308,11 @@ def top_errors(X, rows, k=10):
     for r in sorted(pts, key=lambda r: -abs(r["err"]))[:k]:
         ch = injury_changes(X.P, r["game_id"], r["snapshot_at"], g_tip[r["game_id"]])
         own = [c for c in ch if c["player_id"] == r["player_id"]]
-        mates = [c for c in ch if c["player_id"] != r["player_id"] and c["status"] in ("OUT", "DOUBTFUL", "QUESTIONABLE", "AVAILABLE", "PROBABLE")]
+        # a teammate's change is evidence only if the frozen snapshot gave him a real role (>= 15 projected minutes)
+        pm = {x[0]: x[1] or 0 for x in X.P.execute("SELECT player_id, MAX(mean) FROM minutes_forecasts WHERE snapshot_id=? GROUP BY player_id",
+                                                   (r["snapshot_id"],))}
+        team_id = X.P.execute("SELECT team_id FROM minutes_forecasts WHERE snapshot_id=? AND player_id=? LIMIT 1", (r["snapshot_id"], r["player_id"])).fetchone()
+        mates = [c for c in ch if c["player_id"] != r["player_id"] and team_id and c["team_id"] == team_id[0] and pm.get(c["player_id"], 0) >= 15]
         before = [dict(x) for x in X.P.execute("""SELECT player_id, status FROM injury_status WHERE game_id=? AND origin='OFFICIAL' AND observed_at <= ?
                                                   AND (player_id=? ) ORDER BY observed_at DESC LIMIT 1""", (r["game_id"], r["snapshot_at"], r["player_id"]))]
         dec = decompose({**r, "actual": r["actual"] or 0.0}) if r["played"] else None
@@ -486,9 +501,9 @@ def main(out_path, d0=None, d1=None):
             w["by_day"] = days
             w["top_errors"] = top_errors(X, rows)
             pl = [r for r in rows if r["market"] == "PTS" and r["played"] and (r["proj_min"] or 0) >= 25]
-            w["key_players_over"] = sorted(({"player": r["player"], "team": r["team"], "date": r["date"], "proj": round(r["proj"], 1), "actual": r["actual"],
+            w["key_players_overestimated"] = sorted(({"player": r["player"], "team": r["team"], "date": r["date"], "proj": round(r["proj"], 1), "actual": r["actual"],
                                              "proj_min": round(r["proj_min"], 1), "real_min": round(r["real_min"], 1)} for r in pl), key=lambda x: x["actual"] - x["proj"])[:8]
-            w["key_players_under"] = sorted(({"player": r["player"], "team": r["team"], "date": r["date"], "proj": round(r["proj"], 1), "actual": r["actual"],
+            w["key_players_underestimated"] = sorted(({"player": r["player"], "team": r["team"], "date": r["date"], "proj": round(r["proj"], 1), "actual": r["actual"],
                                               "proj_min": round(r["proj_min"], 1), "real_min": round(r["real_min"], 1)} for r in pl), key=lambda x: x["proj"] - x["actual"])[:8]
             best = sorted([r for r in rows if r["played"] and r["market"] == "PRA" and (r["proj_min"] or 0) >= 28], key=lambda r: abs(r["proj"] - r["actual"]))[:5]
             w["best_hits"] = [{"player": r["player"], "date": r["date"], "proj_PRA": round(r["proj"], 1), "actual_PRA": r["actual"]} for r in best]
