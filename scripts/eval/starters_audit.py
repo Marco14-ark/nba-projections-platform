@@ -59,7 +59,10 @@ def audit(D=D, db=None):
     db = db or os.path.join(D, "live", "prospective.db")
     offi = official(D)
     c = sqlite3.connect(f"file:{db}?mode=ro", uri=True); c.row_factory = sqlite3.Row
-    games = {r["game_id"]: dict(r) for r in c.execute("SELECT game_id, game_date_et, tip_utc, home_team_id, away_team_id FROM games WHERE status=3")}
+    # the game list comes from the Champion DB (a shadow DB may not mark finals); the official box decides what is scored
+    _m = sqlite3.connect(f"file:{os.path.join(D, 'live', 'prospective.db')}?mode=ro", uri=True); _m.row_factory = sqlite3.Row
+    games = {r["game_id"]: dict(r) for r in _m.execute("SELECT game_id, game_date_et, tip_utc, home_team_id, away_team_id FROM games")}
+    _m.close()
     rows = []                                    # one row per (game, snapshot, team)
     for gid, g in games.items():
         if gid not in offi:
