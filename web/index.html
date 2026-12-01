@@ -908,7 +908,7 @@ function bindGameMarkets(d) {
 // Sportsbook comparison grouped by book, with a best-price filter
 function bookSection(d) {
   const rows = oddsRows(d);
-  if (!rows.length) return `<div class="card"><h3>Comparación de sportsbooks</h3><div class="empty" style="padding:18px"><b>NO MARKET DATA</b><br><span class="small">${esc(oddsWhy())}</span></div></div>`;
+  if (!rows.length) return `<div class="card"><h3>Comparación de sportsbooks</h3><div class="empty" style="padding:18px"><b>NO MARKET DATA</b><br><span class="small">${esc(oddsWhy(d))}</span></div></div>`;
   return `<div class="card"><div class="section-title"><h3>Comparación de sportsbooks</h3><label class="small"><input type="checkbox" id="bestonly"> Solo mejor precio por línea</label></div>
     <div class="bar"><select id="bkmk" aria-label="Mercado"><option value="">Todos los mercados</option>${[...new Set(rows.map(o => o.market))].map(k => `<option value="${k}">${esc(MKTALL(k))}</option>`).join("")}</select></div>
     <div id="bkbody"></div><div class="small muted">Cuotas reales capturadas; "Modelo" es la probabilidad del snapshot congelado. NO BET significa que el sistema no recomienda la apuesta; pasa el cursor sobre la etiqueta para ver por qué.</div></div>`;
@@ -928,7 +928,9 @@ function bindBooks(d) {
   };
   $("#bkmk").onchange = run; $("#bestonly").onchange = run; run();
 }
-function oddsWhy() {
+function oddsWhy(d) {
+  const rs = d?.forecast?.odds?.reason;
+  if (rs) return rs.text.charAt(0).toUpperCase() + rs.text.slice(1) + ".";
   const L = S.meta?.sportsbook_lines, P = L?.providers || {};
   const conf = Object.entries(P).filter(([, v]) => v.configured);
   if (!conf.length) return "Todavía no hay una fuente de cuotas configurada. La integración está lista; empieza a capturar líneas reales en cuanto se agregue una llave gratuita como secreto del repositorio. Nunca se muestran cuotas de ejemplo.";
@@ -936,7 +938,7 @@ function oddsWhy() {
 }
 function playerLines(d, p) {
   const rows = oddsRows(d).filter(o => o.player_id === p.player_id);
-  if (!rows.length) return `<div class="note" style="margin-top:14px"><b>NO MARKET DATA</b> — ${esc(oddsWhy())}</div>`;
+  if (!rows.length) return `<div class="note" style="margin-top:14px"><b>NO MARKET DATA</b> — ${esc(oddsWhy(d))}</div>`;
   return `<h3 style="margin-top:14px">Líneas reales</h3><div class="table-wrap"><table><thead><tr><th>Casa</th><th>Mercado</th><th>Lado</th><th class="n">Cuota</th><th class="n">Modelo</th><th class="n">Sin vig</th><th class="n">EV</th><th></th></tr></thead><tbody>
     ${rows.map(o => `<tr class="click" data-pl="${esc(o.market)}|${o.line}"><td>${esc(BOOK_ES(o.book))}</td><td>${esc(o.market)}</td><td>${o.side === "over" ? "Over" : "Under"} ${o.line}</td><td class="n">${odds(o.price)}</td><td class="n">${pct(o.p_model)}</td><td class="n">${pct(o.no_vig)}</td><td class="n">${o.ev == null ? "—" : sgn(100 * o.ev) + "%"}</td><td>${decisionTag(o)}</td></tr>`).join("")}</tbody></table></div>
     <div class="small muted">Toca una línea para llevarla a la calculadora.</div>`;
@@ -972,7 +974,7 @@ const MKTU = { PTS: "puntos", REB: "rebotes", AST: "asistencias", "3PM": "triple
 // Game Markets, simple first: expected score, then one card per market with the best real offer per side
 function bestOffers(d) {
   const rows = oddsRows(d).filter(o => o.kind === "GAME");
-  if (!rows.length) return `<div class="note"><b>NO MARKET DATA</b> — ${esc(oddsWhy())}</div>`;
+  if (!rows.length) return `<div class="note"><b>NO MARKET DATA</b> — ${esc(oddsWhy(d))}</div>`;
   const best = {};
   rows.forEach(o => { const k = [o.market, o.team_side, o.side, o.line].join("|"); if (!best[k] || o.price > best[k].price) best[k] = o; });
   const order = { ML: 0, SPREAD: 1, TOTAL: 2, TEAM_TOTAL: 3 };

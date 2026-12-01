@@ -220,6 +220,28 @@ if PE is not None:
       CREATE TRIGGER IF NOT EXISTS trg_pe_del BEFORE DELETE ON evals BEGIN SELECT RAISE(ABORT,'evals are append-only'); END;""")
 
 
+_OST = os.path.join(D, "odds", "odds_status.json")
+_COVER = ((json.load(open(_OST)).get("providers") or {}).get("the_odds_api") or {}).get("coverage") or {} if os.path.exists(_OST) else {}
+
+
+def no_market_reason(g, tip_dt):
+    c = (_COVER.get("games") or {}).get(g["game_id"])
+    mins = (tip_dt - NOW).total_seconds() / 60
+    if not _COVER:
+        return {"code": "NO_COVERAGE_CHECK", "text": "sin comprobación reciente del proveedor de cuotas"}
+    if _COVER.get("error"):
+        return {"code": "PROVIDER_ERROR", "text": f"The Odds API no respondió ({_COVER['error']})"}
+    if c is None:
+        return {"code": "OUTSIDE_CHECK_WINDOW", "text": "partido fuera de la ventana de consulta (más de 24 h para el inicio)"}
+    if c["status"] == "NOT_LISTED_BY_PROVIDER":
+        return {"code": "NOT_LISTED_BY_PROVIDER", "text": "The Odds API todavía no publica este partido"}
+    if c["status"] != "MATCHED":
+        return {"code": c["status"], "text": "el evento del proveedor no coincide de forma única con este partido"}
+    if mins > 150:
+        return {"code": "BEFORE_PROPS_WINDOW", "text": "listado por The Odds API; las líneas se compran dentro de las 2.5 h previas al inicio (plan gratuito)"}
+    return {"code": "LISTED_NOT_CAPTURED", "text": "listado por The Odds API, aún sin líneas capturadas (presupuesto diario o próxima consulta)"}
+
+
 def validate_quotes(rows, store, gid):
     """Annotate each priced side: display flag + quote codes. A line from one book is never paired with another's price."""
     pairs = defaultdict(dict)
@@ -525,6 +547,8 @@ for g in games:
                                       "reasons": [REJECT[b] for b in (o.get("blockers") or []) if b in REJECT]} for o in odds_rows if not o.get("display", True)][:50],
                         "books": sorted({o["book"] for o in shown}), "providers": line_info,
                         "last_capture": max((o["captured_at"] for o in shown if o.get("captured_at")), default=None)}
+    if not shown:                                     # V22: exact cause per game, from the free /events coverage check
+        forecast["odds"]["reason"] = no_market_reason(g, tip_dt)
     forecast["freshness"] = freshness(g, snap, (forecast.get("injury_report") or {}).get("captured_at"), forecast["odds"]["last_capture"])
     forecast["validity"] = validity(forecast, players, injuries, tip_dt, NOW, started)
     # frozen snapshot data flags, judged with what is known NOW (coverage that arrived later, league deadlines)
