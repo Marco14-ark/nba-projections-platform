@@ -7,7 +7,7 @@ on:
       audit:
         description: "Audit to run"
         type: choice
-        options: [over_under, three_way]
+        options: [over_under, three_way, v32]
         default: over_under
 permissions:
   contents: read
@@ -33,6 +33,9 @@ jobs:
       - name: Champion vs V14 vs V15 (V30)
         if: inputs.audit == 'three_way'
         run: python scripts/eval/three_way_audit.py "$RUNNER_TEMP/research/three_way_audit.json"
+      - name: V32 lines, pregame coverage, rotations, distribution shape
+        if: inputs.audit == 'v32'
+        run: python scripts/eval/v32_audit.py "$RUNNER_TEMP/research/v32_audit.json"
       - uses: actions/upload-artifact@v4
         with:
           name: research-${{ inputs.audit }}
