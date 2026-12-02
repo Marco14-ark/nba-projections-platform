@@ -449,11 +449,14 @@ function freshLine(d) {
 const QUAL = { COMPLETE: ["final", "Datos completos"], STALE_STATS: ["out", "Estadísticas incompletas"], DEGRADED_INPUTS: ["cond", "Datos parciales"] };
 function qualityTag(fr) {
   if (!fr) return "";
-  const [cls, lab] = QUAL[fr.quality] || ["", fr.quality];
+  let [cls, lab] = QUAL[fr.quality] || ["", fr.quality];
+  const si = fr.stats_impact;                       // V39: measured impact of the missing games on this game's points
+  if (fr.quality === "STALE_STATS" && si && si.max_abs_pts != null) lab += si.max_abs_pts < 1 ? " · impacto bajo" : ` · impacto hasta ${si.max_abs_pts.toFixed(1)} pts`;
   const miss = Object.entries(fr.missing_games || {}).map(([t, n]) => `${t}: ${n}`).join(", ");
   return `<span class="tag ${cls}" title="${esc(miss ? "Partidos jugados que el pronóstico no conocía — " + miss : "")}">${esc(lab)}</span>`;
 }
 const VAL = { ROSTER_UNCERTAIN: ["out", "Plantilla incierta"], CURRENT: ["final", "Actualizado y evaluable"], CONDITIONAL: ["cond", "Condicionado por lesiones"], STALE_STATS: ["out", "Estadísticas incompletas"], OUTDATED: ["out", "Desactualizado"] };
+const staleLab = f => { const si = f?.freshness?.stats_impact; return si && si.max_abs_pts != null ? (si.max_abs_pts < 1 ? " · impacto bajo" : ` · hasta ${si.max_abs_pts.toFixed(1)} pts`) : ""; };
 const VAL_WHY = { ROSTER_UNCERTAIN: "un jugador relevante aparece en otro equipo o sin registro oficial", OUTDATED_WINDOW: "ya corresponde una ventana más cercana al inicio", OUTDATED_AGE: "pronóstico con más de 24 h", INJURY_AFTER_SNAPSHOT: "cambio de lesiones posterior", CONDITIONAL: "depende de jugadores en duda", STALE_STATS: "faltan partidos recientes en las estadísticas" };
 // V39: a conditional publication names only the doubtful players whose absence really moves the projections
 const sigDoubts = v => (v?.conditional_impact || []).filter(o => o.significant);
@@ -475,7 +478,7 @@ function critAlert(f) {
     if (!sig.length) return `<div class="small muted">Escenarios por jugadores en duda de bajo impacto (ningún compañero cambia 1 punto o más). Sin probabilidad única contra las casas hasta conocer su estado.</div>`;
     return `<div class="alert1"><b>Condicionado por lesiones</b> · ${esc(sig.map(doubtTxt).join("; "))}${low ? ` <span class="muted">+${low} duda${low > 1 ? "s" : ""} de bajo impacto</span>` : ""}</div>`;
   }
-  return `<div class="alert1"><b>${esc(VAL[v.status]?.[1] || v.status)}</b> · ${esc(why[0] || "")}${why.length > 1 ? ` <span class="muted">+${why.length - 1}</span>` : ""}</div>`;
+  return `<div class="alert1"><b>${esc((VAL[v.status]?.[1] || v.status) + (v.status === "STALE_STATS" ? staleLab(f) : ""))}</b> · ${esc(why[0] || "")}${why.length > 1 ? ` <span class="muted">+${why.length - 1}</span>` : ""}</div>`;
 }
 function valNote(v) {
   if (!v || v.status === "CURRENT") return "";
@@ -1850,7 +1853,10 @@ function gameCard(g) {
   const f = g.forecast, st = gameState(g);
   const m = f?.markets || (f?.scenarios?.[0] ? { proj_home: f.scenarios[0].proj_home, proj_away: f.scenarios[0].proj_away } : null);
   const fav = m && m.proj_home >= m.proj_away ? "home" : "away";
-  const v = f?.validity, warn = v && v.status !== "CURRENT" ? `<div class="alert1 sm">${esc(VAL[v.status]?.[1] || v.status)}</div>` : "";
+  const v = f?.validity, sig = sigDoubts(v);
+  const vlab = !v ? "" : v.status === "CONDITIONAL" && v.conditional_impact ? (sig.length ? "Condicionado por lesiones: " + sig.map(o => o.player).join(", ") : "Dudas de bajo impacto")
+    : (VAL[v.status]?.[1] || v.status) + (v.status === "STALE_STATS" ? staleLab(f) : "");
+  const warn = v && v.status !== "CURRENT" ? `<div class="alert1 sm">${esc(vlab)}</div>` : "";
   const side = s => `<div class="side">${badge(g[s].tri, "lg")}<div class="nm">${esc(g[s].name)}</div>
     <div class="pr ${!m ? "dog" : s === fav ? "fav" : "dog"}">${st === "FINAL" ? g.final[s] : g.final_score && st === "PENDING" ? g.final_score[s] : m ? f0(m["proj_" + s]) : "—"}</div></div>`;
   const live = S.live?.games?.[g.game_id];
