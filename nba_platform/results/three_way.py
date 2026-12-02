@@ -147,6 +147,23 @@ class Model:
             self._proj[sid] = (out, team)
         return self._proj[sid]
 
+    def pregame(self, sid, pid):
+        """What the model knew before tip about this player: injury status in the snapshot context, role and P(DNP)."""
+        ctx = {}
+        try:
+            r = self.c.execute("SELECT context FROM forecast_snapshots WHERE snapshot_id=?", (sid,)).fetchone()
+            st = (json.loads(r[0]) or {}).get("statuses") or {} if r else {}
+            ctx["status"] = {**(st.get("home") or {}), **(st.get("away") or {})}.get(pid)
+        except (sqlite3.Error, ValueError, TypeError, AttributeError):
+            ctx["status"] = None
+        try:
+            r = self.c.execute("SELECT role_tier, p_dnp FROM minutes_forecasts WHERE snapshot_id=? AND player_id=? AND scenario=?",
+                               (sid, pid, self.label(sid))).fetchone()
+        except sqlite3.Error:
+            r = None
+        ctx["role"], ctx["p_dnp"] = (r[0], _r(r[1])) if r else (None, None)
+        return ctx
+
     def dist(self, sid, pid, mk):
         k = (sid, pid, mk)
         if k not in self._dist:
@@ -224,7 +241,7 @@ def evaluate(D, detail=False, cal=None):
     t1_pts = defaultdict(lambda: defaultdict(list))          # model -> game -> proj-actual (T1 PTS)
     share = defaultdict(lambda: defaultdict(lambda: [0.0, 0.0]))   # (model) -> (gid, team) -> [T1 proj FGA, team proj FGA]
     share_act = defaultdict(lambda: [0.0, 0.0])
-    player_rows = {}
+    player_rows, obs, used_pg = {}, {}, set()
     common_games, snap_of, considered = set(), {}, 0
     for g in games:
         gid, b = g["game_id"], boxes.get(g["game_id"])
@@ -243,6 +260,12 @@ def evaluate(D, detail=False, cal=None):
                 continue
             st = bp.get("statistics") or {}
             tr = tier(rank_of(pid, g["game_date_et"]))
+            if detail and all((pid, "PTS") in pj[k] for k in M):
+                obs[(gid, pid)] = {"game_id": gid, "date": g["game_date_et"], "player": names.get(pid, pid), "player_id": pid, "team": team,
+                                   "rank": rank_of(pid, g["game_date_et"]), "tier": tr, "started": str(bp.get("starter")) == "1",
+                                   "actual": {mk: _actual(st, mk) for mk in ("MIN",) + PROJ_MKTS},
+                                   "proj": {k: {mk: _r(pj[k][(pid, mk)][0], 2) for mk in ("MIN",) + PROJ_MKTS if (pid, mk) in pj[k]} for k in M},
+                                   "pregame": M["CHAMPION"].pregame(sids["CHAMPION"], pid)}
             for mk in ("MIN",) + PROJ_MKTS:
                 if not all((pid, mk) in pj[k] and pj[k][(pid, mk)][0] is not None for k in M):
                     continue
@@ -250,6 +273,7 @@ def evaluate(D, detail=False, cal=None):
                 if a is None:
                     continue
                 used = True
+                used_pg.add((gid, pid))
                 e = {k: pj[k][(pid, mk)][0] - a for k in M}
                 for k in M:
                     err[mk][k].append(e[k])
@@ -319,8 +343,11 @@ def evaluate(D, detail=False, cal=None):
     # ---------------- real lines
     out["lines"] = _lines(D, M, games, boxes, snap_of, cal, rank_of, player_rows, names)
     out["top_scorers"]["vs_line"] = out["lines"].pop("_t1", None)
+    out["player_games"] = len(used_pg)
+    out["players_evaluated"] = len({p_ for _, p_ in used_pg})
     if detail:
         out["top_scorers"]["rows"] = sorted(player_rows.values(), key=lambda r: (r["date"], r["rank"] or 999))
+        out["observations"] = sorted(obs.values(), key=lambda r: (r["date"], r["game_id"], r["rank"] or 999))
     for c in dbs.values():
         c.close()
     return out
@@ -396,6 +423,8 @@ def _lines(D, M, games, boxes, snap_of, cal, rank_of, player_rows, names):
             continue
         res["markets"][mk] = {"n": len(R), "games": len({r["gid"] for r in R}), "models": {k: _side_stats(R, k) for k in M}}
     t1 = [r for r in rows if r["mk"] == "PTS" and r["tier"] == "T1"]
+    if t1:
+        res["markets"]["PTS_T1"] = {"n": len(t1), "games": len({r["gid"] for r in t1}), "models": {k: _side_stats(t1, k) for k in M}}
     res["_t1"] = {"n": len(t1), "models": {k: {"proj_minus_line": _r(np.mean([r["p"][k]["proj"] - r["line"] for r in t1 if r["p"][k]["proj"] is not None]), 2) if t1 else None,
                                                "over_favoured": _r(np.mean([r["p"][k]["over"] > r["p"][k]["under"] for r in t1])) if t1 else None} for k in M},
                   "line_minus_actual": _r(np.mean([r["line"] - r["actual"] for r in t1 if r["actual"] is not None]), 2)
@@ -409,7 +438,9 @@ def _side_stats(R, k):
     proj = [r["p"][k]["proj"] - r["line"] for r in R if r["p"][k]["proj"] is not None]
     S = [r for r in R if r["actual"] is not None and r["actual"] != r["line"]]
     s = {"over_favoured": _r(np.mean(po > pu)), "under_favoured": _r(np.mean(pu > po)), "mean_p_over": _r(po.mean()),
-         "proj_minus_line": _r(np.mean(proj), 2) if proj else None, "settled": len(S)}
+         "proj_minus_line": _r(np.mean(proj), 2) if proj else None, "settled": len(S),
+         "pushes": sum(1 for r in R if r["actual"] is not None and r["actual"] == r["line"]),
+         "players": len({r["pid"] for r in S}), "games_settled": len({r["gid"] for r in S})}
     if not S:
         return s
     y = np.array([float(r["actual"] > r["line"]) for r in S])
@@ -430,7 +461,16 @@ def _side_stats(R, k):
         m = (q >= lo) & (q < hi)
         if m.any():
             bands.append({"band": [lo, min(hi, 1.0)], "n": int(m.sum()), "p_over": _r(q[m].mean()), "real_over": _r(y[m].mean())})
-    s.update({"real_over_rate": _r(y.mean()), "brier": _r(np.mean((q - y) ** 2), 4), "brier_book_novig": _r(np.mean((nv - y) ** 2), 4),
+    fo = np.array([r["p"][k]["over"] > r["p"][k]["under"] for r in S])
+    fu = np.array([r["p"][k]["under"] > r["p"][k]["over"] for r in S])
+    pnl_a = np.array(pnl)
+    sides = {}
+    for nm, m_, win in (("over", fo, y == 1.0), ("under", fu, y == 0.0)):
+        sides[nm] = {"favoured": int(m_.sum()), "won": int((m_ & win).sum()),
+                     "hit_rate": _r((m_ & win).sum() / m_.sum()) if m_.any() else None,
+                     "roi": _r(pnl_a[m_].mean()) if m_.any() else None}
+    cal_gap = sum(b["n"] * abs(b["p_over"] - b["real_over"]) for b in bands) / len(S) if bands else None
+    s.update({"sides": sides, "calibration_gap": _r(cal_gap), "real_over_rate": _r(y.mean()), "brier": _r(np.mean((q - y) ** 2), 4), "brier_book_novig": _r(np.mean((nv - y) ** 2), 4),
               "side_hit_rate": _r(np.mean((q > 0.5) == (y == 1.0))),
               "roi_favoured_side": _r(np.mean(pnl)), "roi_positive_ev": _r(np.mean(pnl_ev)) if pnl_ev else None, "n_positive_ev": n_ev,
               "calibration": bands})

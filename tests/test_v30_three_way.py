@@ -142,3 +142,16 @@ def test_v15_fingerprint_tracks_estimated_games_champion_untouched():
 def test_shadow_scored_with_its_snapshot_from_the_same_refresh_run(tmp_path):
     m = TW.evaluate(_setup(tmp_path, 6, v14_run_delay=True), cal=CAL)["lines"]["markets"]["PTS"]["models"]
     assert m["V14"]["proj_minus_line"] == pytest.approx(21.0 - 19.5)          # not the stale 5-point snapshot
+
+
+def test_v31_side_counts_pushes_players_and_private_observations(tmp_path):
+    D = _setup(tmp_path, 6)
+    r = TW.evaluate(D, cal=CAL)
+    v14, ch = r["lines"]["markets"]["PTS"]["models"]["V14"], r["lines"]["markets"]["PTS"]["models"]["CHAMPION"]
+    assert v14["sides"]["over"] == {"favoured": 6, "won": 6, "hit_rate": 1.0, "roi": pytest.approx(100 / 110, abs=1e-3)}
+    assert ch["sides"]["under"]["favoured"] == 6 and ch["sides"]["under"]["won"] == 0      # Unders lost: the star beat the line
+    assert ch["pushes"] == 0 and ch["players"] == 1 and ch["games_settled"] == 6
+    assert "PTS_T1" in r["lines"]["markets"] and r["players_evaluated"] == 1 and r["player_games"] == 6
+    assert "observations" not in r                                                        # per-player rows only in the private audit
+    o = TW.evaluate(D, detail=True, cal=CAL)["observations"][0]
+    assert o["actual"]["PTS"] == 22 and o["proj"]["V14"]["PTS"] == 21.0 and "status" in o["pregame"]
