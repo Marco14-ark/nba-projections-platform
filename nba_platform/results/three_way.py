@@ -99,15 +99,15 @@ class Model:
             self.snaps[gid].append((ca, sid, w))
         self._proj, self._dist, self._lab = {}, {}, {}
 
-    def same_run(self, gid, ref_created, ref_window, tip):
+    def same_run(self, gid, ref_created, ref_window, tip, at):
         """The snapshot this model froze in the same refresh run as the reference (same window, shadows run a few
-        minutes after the Champion); if the model skipped that run (inputs unchanged), the one it still had then."""
+        minutes after the Champion); otherwise the one it had standing when the page evaluated the quote."""
         lo = ref_created[:19]
         hi = (datetime.fromisoformat(ref_created) + timedelta(minutes=RUN_SLACK_MIN)).isoformat()
         for ca, sid, w in self.snaps.get(gid) or []:
             if w == ref_window and lo <= ca[:19] and ca <= hi and ca < tip:
                 return sid
-        return self.snapshot_before(gid, ref_created, inclusive=True)
+        return self.snapshot_before(gid, at, inclusive=True)          # the one standing when the page evaluated
 
     def snapshot_before(self, gid, t, inclusive=False):
         s = self.snaps.get(gid) or []
@@ -362,7 +362,7 @@ def _lines(D, M, games, boxes, snap_of, cal, rank_of, player_rows, names):
             if k == "CHAMPION" or ref_w is None:
                 sid = x["sid"] if k == "CHAMPION" and ref_w is not None else m.snapshot_before(x["gid"], x["at"], inclusive=True)
             else:
-                sid = m.same_run(x["gid"], x["sca"], ref_w, x["tip"])      # same refresh run / window as the page's snapshot
+                sid = m.same_run(x["gid"], x["sca"], ref_w, x["tip"], x["at"])      # same refresh run / window as the page's snapshot
             d = m.dist(sid, x["pid"], x["mk"]) if sid else None
             if d is None:
                 break
