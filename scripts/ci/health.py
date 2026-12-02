@@ -128,7 +128,7 @@ def check(D=D, cycle_log=None, steps=None, now=None):
         P.close()
     # ------------------------------------------------ V32: every compared model frozen before tip (Champion + V14 + V15)
     try:
-        cmp_ = {"STACK_V14_USAGE": "V14", "STACK_V15_EST_RATES": "V15"}
+        cmp_ = {"STACK_V14_USAGE": "V14", "STACK_V15_EST_RATES": "V15", "STACK_V16_A2_STARTERS": "V16_A2"}
         if os.path.exists(pp):
             P2 = sqlite3.connect(f"file:{pp}?mode=ro", uri=True)
             soon = P2.execute("SELECT game_id, tip_utc FROM games WHERE tip_utc > ? AND tip_utc < ?",

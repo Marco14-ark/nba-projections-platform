@@ -95,8 +95,10 @@ class MinutesConfig:
     #   2025-26: 89.5% -> 90.6% starters correct (2,300 team-games); 2026-27 Nov: 86.1% -> 90.5% (490).
     start_recent_games: int = 0
     start_recent_weight: float = 0.5
+    # V41 rule A2 (shadow only): recency weights decay**k over those last N active games (1.0 = equal weights, V23)
+    start_recent_decay: float = 1.0
     _V10_DEFAULTS = {"start_mix": False, "start_mix_power": 2.0, "proj_weight": "var", "return_model": "ramp",
-                     "start_recent_games": 0, "start_recent_weight": 0.5}
+                     "start_recent_games": 0, "start_recent_weight": 0.5, "start_recent_decay": 1.0}
 
     def digest(self) -> str:
         d = asdict(self)
@@ -405,7 +407,13 @@ class MinutesEngine:
                 a = g[(g["team_id"] == team_id) & g["active"]].sort_values("game_date_et").tail(self.cfg.start_recent_games)
                 if len(a):
                     w_ = self.cfg.start_recent_weight
-                    base = (1 - w_) * base + w_ * float(a["started"].mean())
+                    dec = self.cfg.start_recent_decay
+                    if dec == 1.0:
+                        rate = float(a["started"].mean())
+                    else:                                      # most recent game weight 1, then decay, decay^2, ...
+                        ww = [dec ** k for k in range(len(a))][::-1]
+                        rate = float(sum(w * float(x) for w, x in zip(ww, a["started"])) / sum(ww))
+                    base = (1 - w_) * base + w_ * rate
             out[pid] = base
         return out
 

@@ -85,7 +85,10 @@ SHADOWS = {"STACK_V3_SIGMA": {"sigma_dof_correct": True, "sigma_dof_scope": "sta
            # V28/V29 EST_RATES challenger (shadow only): play-by-play fields of verified recent games estimated from their
            # box score (nba_platform/sim/pbp_estimate.py) so the rates are not frozen at the last official play-by-play.
            # Walk-forward: matches rates fitted on full official data; beats stale rates (CRPS -0.007/-0.020/-0.035 at 7/14/21 days).
-           "STACK_V15_EST_RATES": {}}
+           "STACK_V15_EST_RATES": {},
+           # V41 rule A2 (pre-registered prospective test): the five from the start share of the last 5 active games,
+           # weights 0.8^k; a confirmed official five still wins (expected_starters). Rates, joint model: Champion.
+           "STACK_V16_A2_STARTERS": {"start_recent_games": 5, "start_recent_weight": 1.0, "start_recent_decay": 0.8}}
 SHADOW_ARGS = {"STACK_V12_LINEUPS": ["--reported-lineups", os.path.join(D, "live", "lineups_reported.json")]}
 SHADOW_RATES = {"STACK_V5_PACE": {"pace_norm": "team_mean"},
                 "STACK_V13_TOTALS": {"env_recent_games": 50, "k_env_games": 10.0},

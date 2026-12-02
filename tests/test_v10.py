@@ -26,7 +26,7 @@ def _eng(league, cfg=None, d="2026-11-30"):
 
 def test_champion_minutes_fingerprint_unchanged():
     d = asdict(MinutesConfig())
-    for k in ("start_mix", "start_mix_power", "proj_weight", "return_model", "start_recent_games", "start_recent_weight"):
+    for k in ("start_mix", "start_mix_power", "proj_weight", "return_model", "start_recent_games", "start_recent_weight", "start_recent_decay"):
         d.pop(k)
     assert MinutesConfig().digest() == sha(d)
     for kw in ({"start_mix": True}, {"proj_weight": "var_role"}, {"return_model": "role_decay"}):
