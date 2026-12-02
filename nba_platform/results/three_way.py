@@ -304,7 +304,7 @@ def evaluate(D, detail=False, cal=None):
                                                     "ci95": _boot(t1_pts[k])} for k in M}}
 
     # ---------------- real lines
-    out["lines"] = _lines(D, M, games, boxes, snap_of, cal, rank_of, player_rows)
+    out["lines"] = _lines(D, M, games, boxes, snap_of, cal, rank_of, player_rows, names)
     out["top_scorers"]["vs_line"] = out["lines"].pop("_t1", None)
     if detail:
         out["top_scorers"]["rows"] = sorted(player_rows.values(), key=lambda r: (r["date"], r["rank"] or 999))
@@ -313,7 +313,7 @@ def evaluate(D, detail=False, cal=None):
     return out
 
 
-def _lines(D, M, games, boxes, snap_of, cal, rank_of, player_rows):
+def _lines(D, M, games, boxes, snap_of, cal, rank_of, player_rows, names):
     ep = os.path.join(D, "odds", "pregame_evals.db")
     if not os.path.exists(ep):
         return {"status": "PENDING", "reason": "sin cuotas verificadas en este entorno"}
@@ -360,6 +360,10 @@ def _lines(D, M, games, boxes, snap_of, cal, rank_of, player_rows):
             bp = next((p for s in ("homeTeam", "awayTeam") for p in b[s]["players"] if f"P{p['personId']}" == x["pid"]), None)
         act = _actual(bp.get("statistics") or {}, x["mk"]) if bp is not None and str(bp.get("played")) == "1" else None
         rows.append({**x, "p": pr, "actual": act, "tier": tier(rank_of(x["pid"], G[x["gid"]]["game_date_et"]))})
+        if x["mk"] == "PTS" and rows[-1]["tier"] == "T1" and (x["gid"], x["pid"]) not in player_rows:   # not settled yet
+            d_ = G[x["gid"]]["game_date_et"]
+            player_rows[(x["gid"], x["pid"])] = {"game_id": x["gid"], "date": d_, "player": names.get(x["pid"], x["pid"]),
+                                                 "rank": rank_of(x["pid"], d_), "actual": act, "proj": {k: _r(pr[k]["proj"], 1) for k in M}}
         pr_row = player_rows.get((x["gid"], x["pid"]))
         if pr_row is not None and x["mk"] == "PTS":
             pr_row["line"] = x["line"]
