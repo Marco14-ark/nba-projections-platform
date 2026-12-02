@@ -343,10 +343,13 @@ def evaluate(D, detail=False, cal=None):
     # ---------------- real lines
     out["lines"] = _lines(D, M, games, boxes, snap_of, cal, rank_of, player_rows, names)
     out["top_scorers"]["vs_line"] = out["lines"].pop("_t1", None)
+    shown_lines = out["lines"].pop("_shown", {})
     out["player_games"] = len(used_pg)
     out["players_evaluated"] = len({p_ for _, p_ in used_pg})
     if detail:
         out["top_scorers"]["rows"] = sorted(player_rows.values(), key=lambda r: (r["date"], r["rank"] or 999))
+        for k_, o in obs.items():
+            o["lines"] = shown_lines.get(k_, {})
         out["observations"] = sorted(obs.values(), key=lambda r: (r["date"], r["game_id"], r["rank"] or 999))
     for c in dbs.values():
         c.close()
@@ -380,7 +383,7 @@ def _lines(D, M, games, boxes, snap_of, cal, rank_of, player_rows, names):
         k = (x["gid"], x["pid"], x["mk"])
         if k not in shown or x["gap"] < shown[k]["gap"]:
             shown[k] = x
-    rows, chk = [], []
+    rows, chk, shown_out = [], [], defaultdict(dict)
     for x in shown.values():
         b = boxes.get(x["gid"])
         pr = {}
@@ -408,6 +411,9 @@ def _lines(D, M, games, boxes, snap_of, cal, rank_of, player_rows, names):
             d_ = G[x["gid"]]["game_date_et"]
             player_rows[(x["gid"], x["pid"])] = {"game_id": x["gid"], "date": d_, "player": names.get(x["pid"], x["pid"]),
                                                  "rank": rank_of(x["pid"], d_), "actual": act, "proj": {k: _r(pr[k]["proj"], 1) for k in M}}
+        shown_out[(x["gid"], x["pid"])][x["mk"]] = {"line": x["line"], "price_over": x["po"], "price_under": x["pu"], "captured_at": x["cap"],
+                                                   "p_over": {k: _r(pr[k]["over"]) for k in M}, "p_under": {k: _r(pr[k]["under"]) for k in M},
+                                                   "proj": {k: _r(pr[k]["proj"], 2) for k in M}}
         pr_row = player_rows.get((x["gid"], x["pid"]))
         if pr_row is not None and x["mk"] == "PTS":
             pr_row["line"] = x["line"]
@@ -429,6 +435,7 @@ def _lines(D, M, games, boxes, snap_of, cal, rank_of, player_rows, names):
                                                "over_favoured": _r(np.mean([r["p"][k]["over"] > r["p"][k]["under"] for r in t1])) if t1 else None} for k in M},
                   "line_minus_actual": _r(np.mean([r["line"] - r["actual"] for r in t1 if r["actual"] is not None]), 2)
                   if any(r["actual"] is not None for r in t1) else None}
+    res["_shown"] = dict(shown_out)
     return res
 
 

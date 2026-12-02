@@ -155,3 +155,4 @@ def test_v31_side_counts_pushes_players_and_private_observations(tmp_path):
     assert "observations" not in r                                                        # per-player rows only in the private audit
     o = TW.evaluate(D, detail=True, cal=CAL)["observations"][0]
     assert o["actual"]["PTS"] == 22 and o["proj"]["V14"]["PTS"] == 21.0 and "status" in o["pregame"]
+    assert o["lines"]["PTS"]["line"] == 19.5 and "_shown" not in TW.evaluate(D, cal=CAL)["lines"]
