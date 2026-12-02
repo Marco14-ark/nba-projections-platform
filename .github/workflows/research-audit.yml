@@ -7,7 +7,7 @@ on:
       audit:
         description: "Audit to run"
         type: choice
-        options: [over_under, three_way, v32, odds_plan]
+        options: [over_under, three_way, v32, odds_plan, v41]
         default: over_under
 permissions:
   contents: read
@@ -46,6 +46,9 @@ jobs:
           for t in "" "2026-12-02T21:40:00+00:00" "2026-12-02T23:10:00+00:00" "2026-12-03T00:40:00+00:00"; do
             ODDS_NOW="$t" python scripts/odds_cycle.py | python -c "import json,sys; s=json.load(sys.stdin)['providers']['the_odds_api']; print(json.dumps({k: s.get(k) for k in ('decision','budget','state','would_buy')}))" | tee -a "$RUNNER_TEMP/research/odds_plan.jsonl"
           done
+      - name: V41 starters, rotations and shot-volume experiments
+        if: inputs.audit == 'v41'
+        run: python scripts/eval/v41_audit.py "$RUNNER_TEMP/research/v41_audit.json"
       - uses: actions/upload-artifact@v4
         with:
           name: research-${{ inputs.audit }}
