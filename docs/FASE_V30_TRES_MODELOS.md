@@ -41,14 +41,16 @@ Estado al 2 dic 2026, 05:00 UTC. Los modelos, las probabilidades y los snapshots
 
 Tendencia antes del partido, sin resultados todavía (top-30 de volumen con línea real):
 
-| Jugador | Rank | Champion | V14 | V15 | Línea | P(Over) C / V14 / V15 |
-|---|---|---|---|---|---|---|
-| Scottie Barnes | 5 | 22.0 | 23.2 | 22.0 | 24.5 | 0.36 / 0.42 / 0.37 |
-| Jalen Brunson | 7 | 24.9 | 25.3 | 24.7 | 26.5 | 0.41 / 0.43 / 0.40 |
-| Giannis Antetokounmpo | 8 | 26.1 | 26.4 | 26.1 | 28.5 | 0.37 / 0.39 / 0.38 |
-| Devin Booker | 13 | 23.8 | 24.5 | 23.7 | 25.5 | 0.40 / 0.44 / 0.40 |
-| Deni Avdija | 20 | 17.2 | 18.6 | 18.0 | 22.5 | 0.25 / 0.31 / 0.28 |
-| Nickeil Alexander-Walker | 26 | 19.9 | 21.1 | 20.0 | 20.5 | 0.44 / 0.50 / 0.45 |
+| Jugador | Rank | Champion | V14 | V15 | P(Over) C / V14 / V15 |
+|---|---|---|---|---|---|
+| Scottie Barnes | 5 | 22.0 | 23.2 | 22.0 | 0.36 / 0.42 / 0.37 |
+| Jalen Brunson | 7 | 24.9 | 25.3 | 24.7 | 0.41 / 0.43 / 0.40 |
+| Giannis Antetokounmpo | 8 | 26.1 | 26.4 | 26.1 | 0.37 / 0.39 / 0.38 |
+| Devin Booker | 13 | 23.8 | 24.5 | 23.7 | 0.40 / 0.44 / 0.40 |
+| Deni Avdija | 20 | 17.2 | 18.6 | 18.0 | 0.25 / 0.31 / 0.28 |
+| Nickeil Alexander-Walker | 26 | 19.9 | 21.1 | 20.0 | 0.44 / 0.50 / 0.45 |
+
+Las líneas de cada jugador son datos licenciados: están solo en el artefacto privado de `research-audit`.
 
 - **Distancia a la línea:** proyección − línea de −2.37 en el Champion, −1.48 en V14 y −2.24 en V15.
 - **Qué falta:** los puntos reales. Sin ellos no se sabe si las líneas están altas o si los modelos se quedan cortos.
