@@ -720,6 +720,114 @@ function linesTable(rows) {
     : `<div class="empty">Sin líneas reales para este filtro. NO DISPONIBLE: no se capturó ninguna línea válida (el cupo gratuito prioriza Puntos de todos los partidos, cerca del inicio).</div>`;
 }
 
+// V35 personal Bovada view. Bovada's terms allow viewing/downloading extracts for private personal use (8.1, 10.2) but
+// forbid copying, storing or including its content in another website or any public/private retrieval system without
+// written consent (9.3). So nothing is fetched by the cloud, stored or published: the owner clicks a bookmarklet while on
+// www.bovada.lv, his own browser reads that day's pregame lines and hands them to this page in the URL fragment (never
+// sent to any server); the page matches them to our projections in memory and forgets them on reload.
+async function bovadaGrab() {
+  const DEST = "https://marco14-ark.github.io/nba-projections-platform/";
+  if (!/(^|\.)bovada\.lv$/.test(location.hostname)) { alert("Abre www.bovada.lv y vuelve a pulsar el marcador."); return; }
+  const get = async u => { const r = await fetch(u, { headers: { Accept: "application/json" } }); if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); };
+  const am = o => { const a = String(o?.price?.american ?? ""); return a.toUpperCase() === "EVEN" ? 100 : (a !== "" && isFinite(+a) ? +a : null); };
+  const hc = o => { const h = o?.price?.handicap; return h == null || h === "" ? null : +h; };
+  const PM = { "Total Points": "PTS", "Total Rebounds": "REB", "Total Assists": "AST", "Total Made 3 Points Shots": "3PM", "Total Points, Rebounds and Assists": "PRA" };
+  try {
+    const c = await get("/services/sports/event/coupon/events/A/description/basketball/nba?marketFilterId=def&preMatchOnly=true&lang=en");
+    const evs = c.flatMap(g => g.events || []).filter(e => !e.live && e.link).slice(0, 15);
+    const games = [];
+    for (const e of evs) {
+      await new Promise(r => setTimeout(r, 800));
+      let b; try { b = await get("/services/sports/event/v2/events/A/description" + e.link + "?lang=en"); } catch (x) { continue; }
+      const f = (b[0]?.events || [])[0]; if (!f || f.live) continue;
+      const g = { h: f.competitors?.find(x => x.home)?.name, a: f.competitors?.find(x => !x.home)?.name, t: f.startTime, l: [] };
+      for (const dg of f.displayGroups || []) for (const m of dg.markets || []) {
+        if (m.period?.description !== "Game" || m.status !== "O") continue;
+        const oc = (m.outcomes || []).filter(o => o.status === "O"), d = m.description || "";
+        const one = t => { const x = oc.filter(o => o.type === t); return x.length === 1 ? x[0] : null; };
+        if (dg.description === "Game Lines") {
+          const H = one("H"), A = one("A"), O = one("O"), U = one("U");
+          if (d === "Moneyline" && H && A) g.l.push(["ML", null, null, am(H), am(A)]);
+          else if (d === "Point Spread" && H && A && hc(H) != null) g.l.push(["SPREAD", null, hc(H), am(H), am(A)]);
+          else if (d === "Total" && O && U && hc(O) != null && hc(O) === hc(U)) g.l.push(["TOTAL", null, hc(O), am(O), am(U)]);
+        } else if (m.key === "2W-OU" && d.includes(" - ") && d.endsWith(")")) {
+          const mk = PM[d.slice(0, d.indexOf(" - "))]; if (!mk) continue;
+          const rest = d.slice(d.indexOf(" - ") + 3), pn = rest.slice(0, rest.lastIndexOf(" (")).trim();
+          // Bovada lists a ladder of thresholds without marking the main one: keep the threshold whose two real prices
+          // are the most balanced (the same rule the page uses across books); never a price that is not on the page
+          const imp = a => a > 0 ? 100 / (a + 100) : -a / (-a + 100);
+          let best = null;
+          for (const h of new Set(oc.map(hc).filter(x => x != null))) {
+            const O = oc.filter(o => o.type === "O" && hc(o) === h), U = oc.filter(o => o.type === "U" && hc(o) === h);
+            if (O.length !== 1 || U.length !== 1 || am(O[0]) == null || am(U[0]) == null) continue;
+            const gap = Math.abs(imp(am(O[0])) - imp(am(U[0])));
+            if (!best || gap < best[0]) best = [gap, h, am(O[0]), am(U[0])];
+          }
+          if (pn && best) g.l.push([mk, pn, best[1], best[2], best[3]]);
+        }
+      }
+      games.push(g);
+    }
+    location.href = DEST + "#bovada=" + encodeURIComponent(JSON.stringify({ at: new Date().toISOString(), g: games }));
+  } catch (x) { alert("No se pudieron leer las líneas de Bovada: " + x.message); }
+}
+const bovadaBookmarklet = () => "javascript:(" + encodeURIComponent(bovadaGrab.toString()) + ")()";
+const nkey = s => String(s || "").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\b(jr|sr|ii|iii|iv)\b\.?/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+async function viewBovada(raw) {
+  let P; try { P = JSON.parse(raw); } catch (e) { $("#app").innerHTML = `<div class="empty">Datos de Bovada ilegibles. Vuelve a pulsar el marcador en bovada.lv.</div>`; return; }
+  history.replaceState(null, "", location.pathname + location.search + "#bovada");   // the lines leave the address bar; kept in memory only
+  S.bov = P;
+  return renderBovada();
+}
+async function renderBovada() {
+  const P = S.bov;
+  if (!P) { $("#app").innerHTML = `<div class="section-title"><h2>Consulta personal · Bovada</h2></div><div class="note">Sin datos en memoria. Abre www.bovada.lv y pulsa el marcador «NBA líneas (personal)». Instrucciones en Todas las props.</div>`; return; }
+  $("#app").innerHTML = `<div class="empty">Cruzando líneas con las proyecciones…</div>`;
+  const age = (Date.now() - Date.parse(P.at)) / 60000, state = age <= 120 ? ["ACTUAL", "good"] : ["ÚLTIMA CAPTURA", "warn"];
+  const rows = [], unmatched = [], gm = [];
+  let nGames = 0;
+  for (const bg of P.g) {
+    const sg = S.slate.games.find(g => Math.abs(Date.parse(g.tip_utc) - bg.t) <= 3 * 3600e3 && nkey(bg.h).includes(nkey(g.home.name)) && nkey(bg.a).includes(nkey(g.away.name)));
+    if (!sg) { unmatched.push(`${bg.a} @ ${bg.h} (partido sin coincidencia)`); continue; }
+    nGames++;
+    const d = await game(sg.game_id), lab = d.props.labels[0]?.label;
+    const byName = {};
+    for (const p of d.props.players.filter(p => p.scenario === lab)) (byName[nkey(p.player)] = byName[nkey(p.player)] || []).push(p);
+    const gml = (d.forecast?.game_markets || []).find(x => x.label === lab) || (d.forecast?.game_markets || [])[0];
+    for (const [mk, pn, line, po, pu] of bg.l) {
+      if (!pn) {
+        const D = gml?.dist; let pO = null, pU = null, proj = null;
+        if (mk === "ML") { pO = gml?.markets?.p_home_win; pU = gml?.markets?.p_away_win; }
+        else if (mk === "SPREAD" && D?.MARGIN) { const pr = lineProbs(D.MARGIN, -line); pO = pr.over; pU = pr.under; proj = gml.markets.margin?.mean; }
+        else if (mk === "TOTAL" && D?.TOTAL) { const pr = lineProbs(D.TOTAL, line); pO = pr.over; pU = pr.under; proj = gml.markets.total?.mean; }
+        gm.push({ game: `${d.away.tri} @ ${d.home.tri}`, tip: d.tip_utc, mk, line, po, pu, pO, pU, proj, home: d.home.tri, away: d.away.tri });
+        continue;
+      }
+      const c = byName[nkey(pn)] || [];
+      if (c.length !== 1) { unmatched.push(`${pn} (${mk}, ${c.length ? "ambiguo" : "sin proyección"})`); continue; }
+      const p = c[0], dist = p.dist?.[mk];
+      let pO = null, pU = null;
+      if (dist) { const pr = lineProbs(dist, line), half = Math.abs(line % 1 - .5) < 1e-9, cal = half ? calibrate(mk, pr.over) : null; pO = cal ?? pr.over; pU = cal != null ? 1 - cal : pr.under; }
+      rows.push({ player: p.player, team: p.team, game: `${d.away.tri} @ ${d.home.tri}`, tip: d.tip_utc, mk, line, po, pu, pO, pU, proj: p.markets?.[mk]?.mean,
+        rel: p.reliability?.[mk]?.state, main: p.rotation === "MAIN", minutes: p.minutes?.mean || 0 });
+    }
+  }
+  rows.sort((a, b) => (b.main - a.main) || (b.minutes - a.minutes) || (MKT_ORDER.indexOf(a.mk) - MKT_ORDER.indexOf(b.mk)));
+  const cnt = m => new Set(rows.filter(r => r.mk === m).map(r => r.player)).size;
+  const sideTag = r => r.pO == null ? "" : `<span class="sub">${r.pO > r.pU ? "modelo: Over" : "modelo: Under"}</span>`;
+  const q = x => x.rel ? `<span class="tag ${x.rel === "VALID" ? "good" : x.rel === "BLOCKED" ? "bad" : "warn"}">${x.rel === "VALID" ? "VALID" : x.rel === "BLOCKED" ? "No vigente" : "CAUTION"}</span>` : "—";
+  $("#app").innerHTML = `<div class="section-title"><h2>Consulta personal · Bovada</h2><span class="tag ${state[1]}">${state[0]}</span></div>
+    <div class="note">Líneas leídas por <b>tu navegador</b> en bovada.lv el ${tfmt(P.at)} (hace ${ago(P.at)}). Solo para tu uso personal: no se guardan ni se publican, y desaparecen al recargar (términos de Bovada 8.1, 10.2 y 9.3). Probabilidades de nuestro modelo independiente; la línea de la casa nunca entra en la proyección.</div>
+    <div class="small">${nGames} partidos · ${rows.length} líneas de jugador · PTS ${cnt("PTS")} · REB ${cnt("REB")} · AST ${cnt("AST")} · 3PM ${cnt("3PM")} · PRA ${cnt("PRA")} jugadores${unmatched.length ? ` · ${unmatched.length} sin emparejar` : ""}</div>
+    ${gm.length ? `<h3>Partido</h3><div class="table-wrap"><table><thead><tr><th>Partido</th><th>Mercado</th><th class="n">Línea</th><th class="n">Modelo</th><th class="n">P(local / Over)</th><th class="n">P(visita / Under)</th></tr></thead><tbody>
+      ${gm.map(x => `<tr><td>${esc(x.game)}<div class="small muted">${hfmt(x.tip)}</div></td><td>${x.mk === "ML" ? "Moneyline" : x.mk === "SPREAD" ? "Spread " + esc(x.home) : "Total"}</td><td class="n">${x.line ?? "—"}</td>
+        <td class="n">${x.proj == null ? "—" : f1(x.proj)}</td><td class="n">${pct(x.pO)}<span class="sub">${odds(x.po)}</span></td><td class="n">${pct(x.pU)}<span class="sub">${odds(x.pu)}</span></td></tr>`).join("")}</tbody></table></div>` : ""}
+    <h3>Jugadores</h3><div class="table-wrap" id="ltab"><table><thead><tr><th>Jugador</th><th>Partido</th><th>Mercado</th><th class="n">Proyección</th><th class="n">Línea</th><th class="n">P(Over)</th><th class="n">P(Under)</th><th>Calidad</th></tr></thead><tbody>
+      ${rows.map(r => `<tr><td><b>${esc(r.player)}</b><div class="small muted">${esc(r.team)}</div></td><td class="small">${esc(r.game)}<div class="muted">${hfmt(r.tip)}</div></td><td>${esc(MKTALL(r.mk))}</td>
+        <td class="n">${f1(r.proj)}</td><td class="n"><b>${r.line}</b><span class="sub">Bovada · más equilibrada</span></td><td class="n">${pct(r.pO)}<span class="sub">${odds(r.po)}</span></td><td class="n">${pct(r.pU)}<span class="sub">${odds(r.pu)}</span>${sideTag(r)}</td><td>${q(r)}</td></tr>`).join("") || `<tr><td colspan="8" class="muted">Sin líneas de jugador emparejadas.</td></tr>`}</tbody></table></div>
+    ${unmatched.length ? `<details><summary class="small">Sin emparejar (${unmatched.length})</summary><div class="small muted">${unmatched.map(esc).join(" · ")}</div></details>` : ""}`;
+}
+
 async function viewProps() {
   $("#app").innerHTML = `<div class="section-title"><h2>Player Props</h2><span class="muted small">Proyecciones del modelo. Toca una tarjeta para ver distribuciones y probabilidades.</span></div>${dateChips()}<div class="empty">Cargando…</div>`;
   bindDates(viewProps);
@@ -762,7 +870,12 @@ async function viewProps() {
       <select id="lg" aria-label="Partido"><option value="">Todos los partidos</option>${games_.map(([g, n]) => `<option value="${esc(g)}" ${g === F.g ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>
       <select id="lm" aria-label="Mercado"><option value="">Todos los mercados</option>${mk_.map(m => `<option value="${m}" ${m === F.m ? "selected" : ""}>${esc(MKTALL(m))}</option>`).join("")}</select>
       <select id="lb" aria-label="Casa"><option value="">Mejor línea (todas las casas)</option>${bk_.map(b => `<option value="${esc(b)}" ${b === F.b ? "selected" : ""}>${esc(BOOK_ES(b))}</option>`).join("")}</select>
-      <input type="search" id="lq" placeholder="Buscar jugador" value="${esc(F.q)}" aria-label="Buscar jugador"></div><div id="ltab"></div>`;
+      <input type="search" id="lq" placeholder="Buscar jugador" value="${esc(F.q)}" aria-label="Buscar jugador"></div><div id="ltab"></div>
+    <details class="note"><summary><b>Consulta personal con Bovada</b> (REB, AST, 3PM, PRA y partido para todos los juegos, solo en tu navegador)</summary>
+      <div class="small">1. Arrastra este enlace a tu barra de marcadores: <a id="bovbm" class="tag good" href="#">NBA líneas (personal)</a><br>
+      2. Abre <b>www.bovada.lv</b> y pulsa el marcador. Tu navegador lee las líneas pregame del día (unos 15 s) y vuelve aquí con ellas cruzadas con nuestras proyecciones y probabilidades.<br>
+      Nada se guarda ni se publica: Bovada permite ver y descargar extractos para uso personal (8.1, 10.2), pero no guardarlos en otro sistema ni publicarlos sin su permiso escrito (9.3). Por eso no hay historial de estas líneas.</div></details>`;
+  $("#bovbm").href = bovadaBookmarklet(); $("#bovbm").onclick = e => { e.preventDefault(); alert("Arrástralo a la barra de marcadores y úsalo estando en www.bovada.lv."); };
   $("#lg").onchange = e => { F.g = e.target.value; drawLines(); }; $("#lm").onchange = e => { F.m = e.target.value; drawLines(); };
   $("#lb").onchange = e => { F.b = e.target.value; drawLines(); }; $("#lq").oninput = e => { F.q = e.target.value; drawLines(); };
   document.querySelectorAll("[data-pm]").forEach(b => b.onclick = () => { S.pmode = b.dataset.pm; mode(); });
@@ -1844,6 +1957,8 @@ function route() {
   document.querySelector("details.more")?.removeAttribute("open");
   document.querySelectorAll("nav.tabs a").forEach(a => a.classList.toggle("on", a.dataset.v === h || (h.startsWith("game-") && a.dataset.v === "overview") || (h.startsWith("player-") && a.dataset.v === "players")));
   window.scrollTo(0, 0);
+  if (h.startsWith("bovada=")) return viewBovada(decodeURIComponent(h.slice(7)));
+  if (h === "bovada") return renderBovada();
   if (h.startsWith("game-")) return viewGame(h.slice(5));
   if (h.startsWith("player-")) return viewPlayer(h.slice(7));
   (VIEWS[h] || viewOverview)();
