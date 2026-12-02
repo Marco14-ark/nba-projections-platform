@@ -70,12 +70,53 @@ def data_check():
     return out
 
 
+def divergences(tw, thr=3.0):
+    """Top-scorer rows where V15 and the Champion differ by more than thr points: minutes, scenario and rates of both."""
+    import numpy as np
+    from nba_platform.db.store import Store
+    from nba_platform.pipeline.autopilot import load_frames
+    from nba_platform.sim.rates import OpportunityRates, RatesConfig
+    from nba_platform.results.three_way import MODELS, Model
+    from nba_platform.results.prospective_eval import _db
+    rows = [r for r in (tw.get("top_scorers") or {}).get("rows", []) if r["proj"].get("V15") is not None and r["proj"].get("CHAMPION") is not None
+            and abs(r["proj"]["V15"] - r["proj"]["CHAMPION"]) > thr]
+    if not rows:
+        return []
+    st = Store(os.path.join(D, "live", "prospective.db"))
+    names = {r["full_name"]: r["player_id"] for r in st.q("SELECT player_id, full_name FROM players")}
+    M = {k: Model(_db(D, v)) for k, v in MODELS.items()}
+    tips = {r["game_id"]: r["tip_utc"] for r in st.q("SELECT game_id, tip_utc FROM games")}
+    out, cache = [], {}
+    for r in rows:
+        pid, d = names.get(r["player"]), r["date"]
+        if d not in cache:
+            logs, games = load_frames(st, d)
+            cache[d] = (logs, OpportunityRates(logs, games, d), OpportunityRates(logs, games, d, RatesConfig(pbp_estimate=True)))
+        logs, rc, rv = cache[d]
+        snap = {}
+        for k, m in M.items():
+            sid = m.snapshot_before(r["game_id"], tips[r["game_id"]])
+            pj = m.proj(sid)[0] if sid else {}
+            snap[k] = {"snapshot": sid, "label": m.label(sid) if sid else None, "min": (pj.get((pid, "MIN")) or (None,))[0],
+                       **{mk: (pj.get((pid, mk)) or (None,))[0] for mk in ("PTS", "FGA", "FTA", "3PA")}}
+        keys = ["use", "f_fga", "f_trip", "p3", "pct3", "pctrim", "pctmid", "games"]
+        rate = {lab: ({k: round(float(R.P.loc[pid, k]), 4) for k in keys} if pid in R.P.index else "unknown") for lab, R in (("champion", rc), ("v15", rv))}
+        lg = logs[(logs.player_id == pid) & (logs.game_date_et >= "2026-11-15")]
+        recent = [{c: (None if (isinstance(v, float) and np.isnan(v)) else v) for c, v in x.items()} for x in
+                  lg[["game_id", "game_date_et", "played", "minutes", "pts", "fga", "fta", "tov", "source"]].to_dict("records")]
+        out.append({"player": r["player"], "game_id": r["game_id"], "proj": r["proj"], "snapshots": snap, "rates": rate,
+                    "league_use": {"champion": round(float(rc.L["use"]), 4), "v15": round(float(rv.L["use"]), 4)}, "recent_logs": recent})
+    return out
+
+
 def main(path):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     res = {"generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "data_check": data_check(),
            "three_way": evaluate(D, detail=True)}
+    res["v15_divergences"] = divergences(res["three_way"])
     json.dump(res, open(path, "w"), indent=1, default=lambda o: o.item() if hasattr(o, "item") else str(o))
     tw = res["three_way"]
+    print(json.dumps(res["v15_divergences"], indent=1, default=str)[:6000])
     print(json.dumps({"data_check": res["data_check"], "games": tw.get("games"), "status": tw.get("status"),
                       "lines": {k: v for k, v in (tw.get("lines") or {}).items() if k != "markets"}}, indent=1, default=str))
 
