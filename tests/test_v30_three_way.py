@@ -44,7 +44,7 @@ def _model(path, gid, tip, created, pts, logs=False):
     return sid
 
 
-def _setup(tmp_path, n_games, v15_missing=(), late_v14=()):
+def _setup(tmp_path, n_games, v15_missing=(), late_v14=(), v14_run_delay=False):
     D = tmp_path / "data"; (D / "live").mkdir(parents=True); (D / "s2627").mkdir(); (D / "odds").mkdir()
     E = sqlite3.connect(D / "odds" / "pregame_evals.db")
     E.execute("""CREATE TABLE evals (game_id TEXT, tip_utc TEXT, provider TEXT, book TEXT, kind TEXT, market TEXT, team_side TEXT, player_id TEXT,
@@ -56,7 +56,11 @@ def _setup(tmp_path, n_games, v15_missing=(), late_v14=()):
         day = 2 + i // 10
         tip, created, cap = f"2026-12-{day:02d}T0{i % 10}:30:00+00:00", f"2026-12-{day:02d}T0{i % 10}:00:00+00:00", f"2026-12-{day:02d}T0{i % 10}:10:00+00:00"
         sid_c = _model(str(D / "live" / "prospective.db"), gid, tip, created, PROJ["CHAMPION"], logs=(i == 0))
-        _model(str(D / "live" / "shadow_STACK_V14_USAGE.db"), gid, tip, tip if gid in late_v14 else created, PROJ["V14"])
+        if v14_run_delay:              # stale earlier snapshot + the same-run one frozen 15 minutes after the Champion, after the quote
+            _model(str(D / "live" / "shadow_STACK_V14_USAGE.db"), gid, tip, f"2026-12-{day:02d}T00:00:00+00:00" if i % 10 else f"2026-12-{day - 1:02d}T20:00:00+00:00", 5.0)
+            _model(str(D / "live" / "shadow_STACK_V14_USAGE.db"), gid, tip, created.replace(":00:00+", ":15:00+"), PROJ["V14"])
+        else:
+            _model(str(D / "live" / "shadow_STACK_V14_USAGE.db"), gid, tip, tip if gid in late_v14 else created, PROJ["V14"])
         if gid not in v15_missing:
             _model(str(D / "live" / "shadow_STACK_V15_EST_RATES.db"), gid, tip, created, PROJ["V15"])
         lo, c = _counts(PROJ["CHAMPION"])
@@ -133,3 +137,8 @@ def test_v15_fingerprint_tracks_estimated_games_champion_untouched():
     assert a.fingerprint() != b.fingerprint()
     c = OpportunityRates(L, G, D_)
     assert c.estimated_games == [] and RatesConfig().digest() == "9de0a484995c0a49"
+
+
+def test_shadow_scored_with_its_snapshot_from_the_same_refresh_run(tmp_path):
+    m = TW.evaluate(_setup(tmp_path, 6, v14_run_delay=True), cal=CAL)["lines"]["markets"]["PTS"]["models"]
+    assert m["V14"]["proj_minus_line"] == pytest.approx(21.0 - 19.5)          # not the stale 5-point snapshot

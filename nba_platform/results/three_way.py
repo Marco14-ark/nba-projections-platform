@@ -6,7 +6,8 @@ snapshot; projections are those of its published scenario. Only (game, player, m
 models projected and the final box settles are compared, so every model faces exactly the same questions.
 
 Real lines: the last pre-tip evaluation of each (game, book, player, market, line) with both sides priced. Each model is
-scored with ITS OWN last snapshot existing when the page evaluated that quote (Champion: the very snapshot the page used), through the same chain the page uses
+scored with ITS OWN snapshot from the same refresh run and window as the snapshot the page used (Champion: that very
+snapshot; a shadow that skipped the run because its inputs did not change keeps the one it had), through the same chain the page uses
 (exact Monte Carlo counts -> P(over/under/push) -> BETA_MKT once, half lines only). The line the page shows is the one
 with the most balanced prices per player and market.
 
@@ -23,6 +24,7 @@ import math
 import os
 import sqlite3
 from collections import defaultdict
+from datetime import datetime, timedelta
 
 import numpy as np
 
@@ -34,6 +36,7 @@ from .prospective_eval import CHAMP, _db
 MODELS = {"CHAMPION": CHAMP, "V14": "STACK_V14_USAGE", "V15": "STACK_V15_EST_RATES"}
 OOS_FROM = "2026-12-01"
 MIN_GAMES = 30
+RUN_SLACK_MIN = 30          # shadows of one cycle are frozen within minutes of the Champion
 PROJ_MKTS = ("PTS", "REB", "AST", "3PM", "PRA", "FGA", "3PA", "FTA")
 LINE_MKTS = ("PTS", "REB", "AST", "3PM", "PRA")
 BOX = {"PTS": ("points",), "REB": ("reboundsTotal",), "AST": ("assists",), "3PM": ("threePointersMade",),
@@ -91,10 +94,20 @@ def _decimal(a):
 class Model:
     def __init__(self, c):
         self.c = c
-        self.snaps = defaultdict(list)                       # game -> [(created_at, sid)] ascending
-        for gid, ca, sid in c.execute("SELECT game_id, created_at, snapshot_id FROM forecast_snapshots ORDER BY created_at"):
-            self.snaps[gid].append((ca, sid))
+        self.snaps = defaultdict(list)                       # game -> [(created_at, sid, window)] ascending
+        for gid, ca, sid, w in c.execute("SELECT game_id, created_at, snapshot_id, refresh_window FROM forecast_snapshots ORDER BY created_at"):
+            self.snaps[gid].append((ca, sid, w))
         self._proj, self._dist, self._lab = {}, {}, {}
+
+    def same_run(self, gid, ref_created, ref_window, tip):
+        """The snapshot this model froze in the same refresh run as the reference (same window, shadows run a few
+        minutes after the Champion); if the model skipped that run (inputs unchanged), the one it still had then."""
+        lo = ref_created[:19]
+        hi = (datetime.fromisoformat(ref_created) + timedelta(minutes=RUN_SLACK_MIN)).isoformat()
+        for ca, sid, w in self.snaps.get(gid) or []:
+            if w == ref_window and lo <= ca[:19] and ca <= hi and ca < tip:
+                return sid
+        return self.snapshot_before(gid, ref_created, inclusive=True)
 
     def snapshot_before(self, gid, t, inclusive=False):
         s = self.snaps.get(gid) or []
@@ -332,7 +345,7 @@ def _lines(D, M, games, boxes, snap_of, cal, rank_of, player_rows, names):
         at = max(cap, sca or cap)                          # the moment the page evaluated this quote
         if k_ in last and last[k_]["at"] > at:
             continue
-        last[k_] = {"gid": gid, "tip": tip, "pid": pid, "mk": mk, "line": line, "cap": cap, "at": at, "po": po, "pu": pu,
+        last[k_] = {"gid": gid, "tip": tip, "pid": pid, "mk": mk, "line": line, "cap": cap, "at": at, "po": po, "pu": pu, "sid": sid, "sca": sca,
                                             "stored_over": pm if side == "over" else pmo, "gap": abs(_implied(po) - _implied(pu))}
     E.close()
     shown = {}
@@ -344,8 +357,12 @@ def _lines(D, M, games, boxes, snap_of, cal, rank_of, player_rows, names):
     for x in shown.values():
         b = boxes.get(x["gid"])
         pr = {}
+        ref_w = next((w for ca, s_, w in M["CHAMPION"].snaps.get(x["gid"], []) if s_ == x["sid"]), None)
         for k, m in M.items():
-            sid = m.snapshot_before(x["gid"], x["at"], inclusive=True)    # each model's latest snapshot at that moment
+            if k == "CHAMPION" or ref_w is None:
+                sid = x["sid"] if k == "CHAMPION" and ref_w is not None else m.snapshot_before(x["gid"], x["at"], inclusive=True)
+            else:
+                sid = m.same_run(x["gid"], x["sca"], ref_w, x["tip"])      # same refresh run / window as the page's snapshot
             d = m.dist(sid, x["pid"], x["mk"]) if sid else None
             if d is None:
                 break
