@@ -7,7 +7,7 @@ on:
       audit:
         description: "Audit to run"
         type: choice
-        options: [over_under]
+        options: [over_under, three_way]
         default: over_under
 permissions:
   contents: read
@@ -30,6 +30,9 @@ jobs:
       - name: Over/Under bias audit
         if: inputs.audit == 'over_under'
         run: python scripts/eval/over_under_audit.py "$RUNNER_TEMP/research/over_under_audit.json"
+      - name: Champion vs V14 vs V15 (V30)
+        if: inputs.audit == 'three_way'
+        run: python scripts/eval/three_way_audit.py "$RUNNER_TEMP/research/three_way_audit.json"
       - uses: actions/upload-artifact@v4
         with:
           name: research-${{ inputs.audit }}

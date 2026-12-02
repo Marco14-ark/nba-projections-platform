@@ -1178,6 +1178,29 @@ async function challengersCard() {
     <div class="small">Ledger protegido: ${esc(lc)}</div></div>`;
 }
 const pc1 = x => x == null ? "—" : (100 * x).toFixed(1) + "%";
+// V30 Champion vs V14 vs V15: same prospective observations (pregame snapshots only); PENDING until 30 games
+async function threeWayCard() {
+  let T; try { T = (await getJSON("data/performance_report.json")).three_way; } catch (e) { return ""; }
+  if (!T || T.status === "ERROR") return "";
+  const K = [["CHAMPION", "Champion"], ["V14", "V14 uso ofensivo"], ["V15", "V15 tasas estimadas"]];
+  const A = T.accuracy || {}, L = (T.lines?.markets || {}), Lp = L.PTS?.models || {}, La = L.ALL?.models || {}, ts = T.top_scorers?.proj_minus_actual || {};
+  const f = (x, d = 2, sg = false) => x == null ? "—" : (sg && x > 0 ? "+" : "") + x.toFixed(d);
+  const mae = (m, k) => f(A[m]?.models?.[k]?.mae);
+  const VD = { PENDING: "PENDING", IMPROVES: "mejora", WORSENS: "empeora", "NO CLEAR DIFFERENCE": "sin diferencia clara" };
+  const vd = (m, pr) => { const x = A[m]?.paired?.[pr]; return x ? `${f(x.diff, 3, true)} <span class="muted">${esc(VD[x.verdict] || x.verdict)}</span>` : "—"; };
+  const rows = K.map(([k, lb]) => `<tr><td>${lb}</td><td class="n">${mae("PTS", k)}</td><td class="n">${f(A.PTS?.models?.[k]?.bias, 2, true)}</td>
+      <td class="n">${mae("MIN", k)}</td><td class="n">${mae("FGA", k)} / ${mae("3PA", k)} / ${mae("FTA", k)}</td><td class="n">${pc1(A.PTS?.models?.[k]?.cover80)}</td>
+      <td class="n">${f(ts[k]?.mean, 2, true)}</td><td class="n">${pc1(La[k]?.over_favoured)} / ${pc1(La[k]?.under_favoured)}</td>
+      <td class="n">${f(Lp[k]?.brier, 3)}</td></tr>`).join("");
+  const real = La.CHAMPION?.real_over_rate, bk = Lp.CHAMPION?.brier_book_novig;
+  return `<div class="card"><h3>Champion vs V14 vs V15</h3>
+    <div class="small muted">Mismos partidos, jugadores y mercados; cada modelo con su último pronóstico congelado antes del inicio. Solo partidos desde el ${esc(T.oos_from)} (ninguno se usó para desarrollar V14/V15).
+      <b>${T.games}</b> partidos evaluados${T.status === "PENDING" ? ` · <b>PENDING</b>: faltan ${T.games_needed} para la primera revisión (${T.min_games})` : ""}. Nada se promueve automáticamente.</div>
+    <div class="table-wrap" style="border:0"><table><thead><tr><th>Modelo</th><th class="n">MAE PTS</th><th class="n">Sesgo PTS</th><th class="n">MAE min</th><th class="n">MAE FGA / 3PA / FTA</th>
+      <th class="n">Cobertura 80% PTS</th><th class="n">Top-30 volumen: proy − real</th><th class="n">Over / Under favorecido (líneas reales)</th><th class="n">Brier PTS</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="small">Δ |error| PTS frente al Champion (negativo = mejor): V14 ${vd("PTS", "V14-CHAMPION")} · V15 ${vd("PTS", "V15-CHAMPION")}</div>
+    <div class="small">Líneas reales: ${T.lines?.instances_shown ?? 0} props en ${T.lines?.games ?? 0} partidos${real != null ? ` · Over real ${pc1(real)}` : ""}${bk != null ? ` · Brier de la casa (PTS, sin vig) ${f(bk, 3)}` : ""}. Con menos de ${T.min_games} partidos son cifras preliminares, no ventajas validadas.</div></div>`;
+}
 // V26 operational status: updates, data availability, protected ledger, real quotes, per-date reports
 async function opsCard() {
   const get = async p => { try { return await getJSON(p); } catch (e) { return null; } };
@@ -1395,6 +1418,7 @@ async function viewResults() {
     ${gmVal(H.game_markets_v8)}
     ${await opsCard()}
     ${await challengersCard()}
+    ${await threeWayCard()}
     ${await probBandsCard()}
     ${quoteEvalCard()}
     ${await startersCard()}

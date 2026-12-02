@@ -338,5 +338,7 @@ class OpportunityRates:
         return lg * (self.team(home)["pace48"] / lg) * (self.team(away)["pace48"] / lg) * getattr(self, "env_pace", 1.0)
 
     def fingerprint(self) -> str:
-        return sha({"n": self.NAME, "v": self.VERSION, "cfg": self.cfg.digest(), "as_of": self.as_of,
-                    "np": int(len(self.P))})
+        d = {"n": self.NAME, "v": self.VERSION, "cfg": self.cfg.digest(), "as_of": self.as_of, "np": int(len(self.P))}
+        if self.cfg.pbp_estimate:        # V30: shadow only - a newly estimable game (e.g. recovered FTA) forces a new snapshot
+            d["est"] = sorted(self.estimated_games)
+        return sha(d)

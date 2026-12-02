@@ -521,6 +521,11 @@ def main(out_path, d0=None, d1=None):
     report = {"generated_at": now.isoformat(timespec="seconds"), "rules": __doc__.split("\n\n", 1)[1].strip(), "windows": {}}
     from nba_platform.results.prospective_eval import evaluate as _prospective
     report["prospective_challengers"] = _prospective(D)         # V25 pairwise, prospective period only
+    try:                                                         # V30 Champion vs V14 vs V15, same observations (aggregates only)
+        from nba_platform.results.three_way import evaluate as _three_way
+        report["three_way"] = _three_way(D)
+    except Exception as e:                                       # never blocks the report
+        report["three_way"] = {"status": "ERROR", "error": f"{type(e).__name__}: {e}"}
     for name, (a, b) in windows.items():
         X = Data(D, a.isoformat(), b.isoformat())
         rows = props_rows(X)
