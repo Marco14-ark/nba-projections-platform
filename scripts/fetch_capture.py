@@ -39,6 +39,72 @@ def mark(state, detail):
             f.write(f"capture={state.lower()}\n")
 
 
+def schedule_check(stored_games):
+    """V38: verify the stored schedule against The Odds API event list (free) and Highlightly (spare requests only)."""
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    from nba_platform.sources.schedule_verify import apply as _apply, verify as _verify
+    srcs = {}
+    try:
+        from nba_platform.odds.providers import TheOddsAPI
+        toa = TheOddsAPI()
+        if toa.configured:
+            evs, err = toa.list_events((now - timedelta(hours=3)).isoformat(), (now + timedelta(hours=72)).isoformat())
+            srcs["the_odds_api_events"] = {"events": [(h, a, c) for _, h, a, c in evs], "error": err}
+        else:
+            srcs["the_odds_api_events"] = {"events": [], "error": "NO_KEY"}
+    except Exception as e:                       # noqa: BLE001
+        srcs["the_odds_api_events"] = {"events": [], "error": f"{type(e).__name__}"}
+    srcs["highlightly"] = _hl_schedule()
+    res = _verify(stored_games, srcs, now)
+    res["_games"] = _apply(stored_games, res)
+    if D:
+        prev = {}
+        try:
+            prev = json.load(open(os.path.join(D, "live", "schedule_check.json")))
+        except (OSError, ValueError):
+            pass
+        res["highlightly_at"] = srcs["highlightly"].get("at") or prev.get("highlightly_at")
+        res["highlightly_events"] = srcs["highlightly"]["events"] if srcs["highlightly"].get("at") else prev.get("highlightly_events")
+        json.dump({k: v for k, v in res.items() if k != "_games"}, open(os.path.join(D, "live", "schedule_check.json"), "w"), indent=1)
+    return res
+
+
+def _hl_schedule():
+    """Highlightly /matches for today and tomorrow (ET), at most every 6 h and only with spare free-plan requests."""
+    key = os.environ.get("HIGHLIGHTLY_API_KEY", "").strip()
+    if not key or not D:
+        return {"events": [], "error": "NO_KEY"}
+    p = os.path.join(D, "live", "schedule_check.json")
+    try:
+        prev = json.load(open(p)) if os.path.exists(p) else {}
+    except ValueError:
+        prev = {}
+    last = prev.get("highlightly_at")
+    if last and now - datetime.fromisoformat(last) < timedelta(hours=6):          # reuse the last answer (<= 6 h old)
+        return {"events": [tuple(x) for x in prev.get("highlightly_events") or []], "error": None, "reused_from": last}
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    from nba_platform.sources.hl_budget import available
+    from nba_platform.sources.results_providers import Highlightly, hl_match_fields
+    if available(D, now, "secondary") < 3:
+        return {"events": [], "error": "BUDGET"}
+    api, evs, err = Highlightly(key), [], None
+    et_ = now.astimezone(ZoneInfo("America/New_York")).date()
+    for k in (0, 1):
+        ms, err = api.matches((et_ + timedelta(days=k)).isoformat())
+        evs += [(h, a, d) for _, h, a, d in (hl_match_fields(m) for m in ms)]
+        if err:
+            break
+    try:                                          # shared free-plan accounting (results + lineups + this check)
+        import sqlite3
+        c = sqlite3.connect(os.path.join(D, "odds", "alt_results.db"))
+        c.execute("CREATE TABLE IF NOT EXISTS alt_usage (provider TEXT, at TEXT, calls INTEGER, credits INTEGER, PRIMARY KEY (provider, at))")
+        c.execute("INSERT OR REPLACE INTO alt_usage VALUES (?,?,?,?)", ("highlightly", now.isoformat() + "#schedule", api.calls, api.credits))
+        c.commit(); c.close()
+    except Exception:                             # noqa: BLE001
+        pass
+    return {"events": evs, "error": err, "calls": api.calls, "at": now.isoformat()}
+
+
 st, sched = get("https://cdn.nba.com/static/json/staticData/scheduleLeagueV2.json")
 degraded = []
 if st == 200:
@@ -64,7 +130,12 @@ else:
                 break
         else:
             sched_at = json.load(open(stored[0]))["captured_at"] + " or earlier"
-    degraded = [f"schedule: stored copy captured {sched_at} (cdn.nba.com HTTP {st})",
+    sched_check, sched_verified_at = schedule_check(games), None
+    games = sched_check.pop("_games")
+    if sched_check.get("counts", {}).get("VERIFIED") or sched_check.get("counts", {}).get("TIME_CHANGED"):
+        sched_verified_at = now.isoformat()
+    degraded = [f"schedule: stored copy captured {sched_at} (cdn.nba.com HTTP {st}); verified against "
+                f"{', '.join(k for k, v in sched_check['sources'].items() if not v['error']) or 'no source'} {sched_check.get('counts')}",
                 "no new final box scores / play-by-play (results and player history stay at their last update)",
                 "no pregame starters (lineups are the model's expected starters)"]
 pdf = url = None
@@ -145,7 +216,8 @@ if (not rosters or not rosters_at) and D:
         rosters_at = _last_full_capture_time()      # rosters were carried from the last full/browser capture
 out = {"captured_at": now.isoformat(), "source": "CLOUD_DEGRADED" if degraded else "CLOUD", "degraded": degraded,
        "rosters_captured_at": rosters_at,
-       "schedule_captured_at": sched_at if degraded else now.isoformat(), "rosters": rosters, "injury_pdf_url": url, "injury_pdf_b64": pdf, "schedule": games,
+       "schedule_captured_at": sched_at if degraded else now.isoformat(),
+       "schedule_verified_at": (sched_verified_at if degraded else now.isoformat()), "schedule_check": (sched_check if degraded else None), "rosters": rosters, "injury_pdf_url": url, "injury_pdf_b64": pdf, "schedule": games,
        "pregame_box": pre, "finals": finals, "missing_finals": missing, "live": live}
 json.dump(out, open(out_path, "w"))
 mark("DEGRADED" if degraded else "FULL", degraded)

@@ -153,7 +153,13 @@ def freshness(g, snap, injury_captured, odds_last):
                                                    "WHERE g2.tip_utc < ?", (made,)).fetchone()[0],
             "injury_report_captured_at": injury_captured,
             "forecast_at": made, "odds_updated_at": odds_last, "data_state": state, "quality": quality,
-            "schedule_captured_at": (q or {}).get("schedule_captured_at")}
+            "schedule_captured_at": (q or {}).get("schedule_captured_at"),
+            # V38: the stored schedule re-verified for THIS game against independent sources (same matching as the odds)
+            # (latest check, not the one at snapshot time: whether the schedule is right is a fact about now)
+            "schedule_verified_at": (DQ[-1] if DQ else {}).get("schedule_verified_at")
+            if ((DQ[-1] if DQ else {}).get("schedule_check") or {}).get(g["game_id"]) in ("VERIFIED", "TIME_CHANGED") else None,
+            "schedule_check": ((DQ[-1] if DQ else {}).get("schedule_check") or {}).get(g["game_id"]),
+            "schedule_sources": (DQ[-1] if DQ else {}).get("schedule_sources")}
 
 
 WRANK = {"INITIAL": 0, "6H": 1, "90M": 2, "30M": 3, "15M": 4}

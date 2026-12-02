@@ -37,7 +37,10 @@ with open(os.path.join(D, "live", "data_quality_log.jsonl"), "a") as _f:
     _f.write(json.dumps({"at": C["captured_at"] if _src.get("state") != "DEGRADED" else _src.get("at", C["captured_at"]),
                          "cycle_at": __import__("datetime").datetime.now(__import__("datetime").timezone.utc).isoformat(),
                          "state": _src.get("state", "FULL"), "stats_through_utc": _last,
-                         "schedule_captured_at": C.get("schedule_captured_at") or C["captured_at"]}) + "\n")
+                         "schedule_captured_at": C.get("schedule_captured_at") or C["captured_at"],
+                         "schedule_verified_at": C.get("schedule_verified_at"),
+                         "schedule_check": {gid: v["state"] for gid, v in ((C.get("schedule_check") or {}).get("games") or {}).items()},
+                         "schedule_sources": {k: v.get("error") or "OK" for k, v in ((C.get("schedule_check") or {}).get("sources") or {}).items()}}) + "\n")
 # live scores (display only, timestamped; not a model input)
 json.dump({"captured_at": C["captured_at"], "games": C.get("live", {})},
           open(os.path.join(D, "live", "live_scores.json"), "w"))

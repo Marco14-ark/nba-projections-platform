@@ -481,8 +481,11 @@ function freshBlock(d) {
     <div class="kv">${it("Última estadística disponible", fr.stats_through_utc ? esc(tfmt(fr.stats_through_utc)) : "—")}${it("Reporte de lesiones", fr.injury_report_captured_at ? esc(tfmt(fr.injury_report_captured_at)) : "sin reporte")}
       ${it("Pronóstico generado", esc(tfmt(fr.forecast_at)))}${it("Cuotas actualizadas", fr.odds_updated_at ? esc(tfmt(fr.odds_updated_at)) : "sin cuotas reales")}</div>
     ${miss.length ? `<div class="small warnline">Este pronóstico no incluye ${miss.map(([t, n]) => `${n} partido${n > 1 ? "s" : ""} reciente${n > 1 ? "s" : ""} de ${esc(t)}`).join(" ni ")}: sus resultados aún no estaban disponibles (nba.com bloquea la descarga automática). No es equivalente a un pronóstico con datos completos.</div>` : ""}
-    ${fr.data_state === "DEGRADED" && !miss.length ? `<div class="small muted">Generado en modo degradado (calendario guardado del ${esc(fr.schedule_captured_at ? tfmt(fr.schedule_captured_at) : "—")}, sin titulares confirmados).</div>` : ""}</div>`;
+    ${fr.data_state === "DEGRADED" && !miss.length ? `<div class="small muted">Generado en modo degradado (calendario guardado del ${esc(fr.schedule_captured_at ? tfmt(fr.schedule_captured_at) : "—")}, sin titulares confirmados).</div>` : ""}
+    ${fr.schedule_check ? `<div class="small ${fr.schedule_check === "VERIFIED" || fr.schedule_check === "TIME_CHANGED" ? "muted" : "warnline"}">Calendario de este partido: ${esc(SCHED_ES[fr.schedule_check] || fr.schedule_check)}${fr.schedule_verified_at ? ` el ${esc(tfmt(fr.schedule_verified_at))}` : ""} con ${esc(Object.entries(fr.schedule_sources || {}).filter(([, v]) => v === "OK").map(([k]) => SRC_ES[k] || k).join(" y ") || "ninguna fuente disponible")}.</div>` : ""}</div>`;
 }
+const SCHED_ES = { VERIFIED: "equipos y hora verificados", TIME_CHANGED: "hora corregida (dos fuentes coinciden)", TIME_UNCONFIRMED: "hora distinta en una fuente, sin confirmar", NOT_LISTED: "no aparece en las fuentes de verificación" };
+const SRC_ES = { the_odds_api_events: "The Odds API", highlightly: "Highlightly" };
 function absencesCard(d) {
   const f = d.forecast, IA = f.important_absences;
   if (!IA) return null;

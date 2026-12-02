@@ -41,6 +41,9 @@ jobs:
       - name: Fetch public NBA data
         id: fetch
         continue-on-error: true
+        env:
+          ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}             # free /events list only (0 credits): schedule verification
+          HIGHLIGHTLY_API_KEY: ${{ secrets.HIGHLIGHTLY_API_KEY }}   # /matches, spare free-plan requests only
         run: python scripts/fetch_capture.py "$RUNNER_TEMP/capture.json" --archive state/data/s2627/nba_2026_27_pbp_box.jsonl.gz
       # cdn.nba.com refuses the runner -> fetch_capture.py runs in DEGRADED mode (stored schedule + live official injury
       # report, history frozen). A newer full browser capture (inbox branch, optional backup) replaces it when present.

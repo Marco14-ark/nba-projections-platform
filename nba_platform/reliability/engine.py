@@ -144,7 +144,9 @@ def game_codes(validity: dict | None, freshness: dict | None, flag_codes: list[s
         codes.append("A_STATS_INCOMPLETE")
     if now is not None:
         sc = fr.get("schedule_captured_at")
-        if sc and (now - _dt(sc)).total_seconds() > SCHEDULE_MAX_H * 3600:
+        sv = fr.get("schedule_verified_at")                   # V38: re-verified for this game against independent sources
+        fresh = max((_dt(x) for x in (sc, sv) if x), default=None)
+        if sc and fresh is not None and (now - fresh).total_seconds() > SCHEDULE_MAX_H * 3600:
             codes.append("A_SCHEDULE_STALE")
         if rosters_captured_at and (now - _dt(rosters_captured_at)).total_seconds() > ROSTER_MAX_D * 86400:
             codes.append("A_ROSTER_STALE")
