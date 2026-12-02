@@ -122,6 +122,30 @@ class OddsStore:
             a.append(day)
         return int(self.c.execute(sql, a).fetchone()[0])
 
+    def usage_between(self, provider: str, start_iso: str, end_iso: str, odds_only: bool = False) -> int:
+        """Units spent in [start, end) (V32: the ET game day). odds_only leaves out the nightly results call, which is
+        paid from its own reserve."""
+        return int(self.c.execute("SELECT COALESCE(SUM(cost_units),0) FROM odds_fetches WHERE provider=? AND synthetic=0 "
+                                  "AND requested_at>=? AND requested_at<?" + (" AND COALESCE(endpoint,'') != 'v4/scores'" if odds_only else ""),
+                                  (provider, start_iso, end_iso)).fetchone()[0])
+
+    def game_lines_between(self, provider: str, start_iso: str, end_iso: str) -> bool:
+        """Whether a game-lines call that returned events already happened in [start, end)."""
+        return bool(self.c.execute("SELECT 1 FROM odds_fetches WHERE provider=? AND synthetic=0 AND ok=1 AND COALESCE(n_events,0)>0 "
+                                   "AND headers LIKE '%\"game_lines\"%' AND requested_at>=? AND requested_at<? LIMIT 1",
+                                   (provider, start_iso, end_iso)).fetchone())
+
+    def last_remaining(self, provider: str) -> int | None:
+        """The provider's own remaining-credits counter from the latest call that reported it."""
+        for (h,) in self.c.execute("SELECT headers FROM odds_fetches WHERE provider=? AND synthetic=0 ORDER BY requested_at DESC LIMIT 20", (provider,)):
+            try:
+                v = (json.loads(h or "{}") or {}).get("x-requests-remaining")
+            except (ValueError, AttributeError):
+                v = None
+            if v is not None and str(v).isdigit():
+                return int(v)
+        return None
+
     def usage_since(self, provider: str, since_iso: str) -> int:
         """Units spent since an instant (rolling windows, e.g. SportsGameOdds' 30 days from first use)."""
         return int(self.c.execute("SELECT COALESCE(SUM(cost_units),0) FROM odds_fetches WHERE provider=? AND synthetic=0 "

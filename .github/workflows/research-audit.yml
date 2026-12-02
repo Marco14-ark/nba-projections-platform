@@ -7,7 +7,7 @@ on:
       audit:
         description: "Audit to run"
         type: choice
-        options: [over_under, three_way, v32]
+        options: [over_under, three_way, v32, odds_plan]
         default: over_under
 permissions:
   contents: read
@@ -36,6 +36,16 @@ jobs:
       - name: V32 lines, pregame coverage, rotations, distribution shape
         if: inputs.audit == 'v32'
         run: python scripts/eval/v32_audit.py "$RUNNER_TEMP/research/v32_audit.json"
+      - name: Odds plan dry run (V32; free /events list only, buys nothing, state not saved)
+        if: inputs.audit == 'odds_plan'
+        env:
+          ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
+          ODDS_DRY_RUN: "1"
+        run: |
+          mkdir -p "$RUNNER_TEMP/research"
+          for t in "" "2026-12-02T21:40:00+00:00" "2026-12-02T23:10:00+00:00" "2026-12-03T00:40:00+00:00"; do
+            ODDS_NOW="$t" python scripts/odds_cycle.py | python -c "import json,sys; s=json.load(sys.stdin)['providers']['the_odds_api']; print(json.dumps({k: s.get(k) for k in ('decision','budget','state','would_buy')}))" | tee -a "$RUNNER_TEMP/research/odds_plan.jsonl"
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: research-${{ inputs.audit }}
