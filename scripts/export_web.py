@@ -158,6 +158,18 @@ def stats_impact(g, snap):
         return {"error": f"{type(e).__name__}: {str(e)[:80]}"}
 
 
+def recent_start_five(avail, date, projmin, n=5, decay=0.8):
+    """V41 second pregame opinion on the five (rule A2 of the V41 audit): start rate over each available player's last
+    n games before this date (weights 0.8^k), ties by projected minutes. Used only to flag disagreement."""
+    sc = {}
+    for p in avail:
+        rows = c.execute("SELECT started FROM player_game_logs WHERE player_id=? AND played=1 AND game_date_et < ? "
+                         "ORDER BY game_date_et DESC LIMIT ?", (p, date, n)).fetchall()
+        w = [decay ** k for k in range(len(rows))]
+        sc[p] = (sum(wi * (r[0] or 0) for wi, r in zip(w, rows)) / sum(w) if rows else 0.0, projmin.get(p, 0.0))
+    return set(sorted(avail, key=lambda p: (-sc[p][0], -sc[p][1]))[:5])
+
+
 def freshness(g, snap, injury_captured, odds_last):
     """What the frozen forecast could know, stated plainly: newest official stats, injury report, forecast time,
     odds time, and whether either team has played games whose results were not in the data yet."""
@@ -494,10 +506,36 @@ for g in games:
         cur_five = list(sc["starters"])
         r_ = _rep.get(side)
         rep_five = set(r_["starters"]) if r_ and r_.get("complete") else set()
+        # V41 classes (pregame information only): CONFIRMADO official five; INCIERTO when the player's own status is
+        # doubtful, the five changes across scenarios, the recent-starts rule or the provider report disagrees;
+        # PROBABLE otherwise. Bench players that any of those sources puts in the five are flagged INCIERTO too.
+        avail_ = list((ctx.get("available") or {}).get(side) or [])
+        pm_ = {pl["player_id"]: (pl["minutes"].get("mean") or 0) for pl in players.values() if pl["scenario"] == plabels[0]}
+        alt5 = recent_start_five(avail_, g["game_date_et"], pm_) if avail_ else set()
+        unc_ = set((ctx.get(side) or {}).get("uncertain") or [])
+        all_sc = [set(x.get("starters") or []) for x in ctx["scenarios"][side]]
+        def _cls(pid, in_five):
+            if conf:
+                return ("CONFIRMADO" if pid in conf else "SUPLENTE_CONFIRMADO"), []
+            why = []
+            if pid in unc_:
+                why.append("estado en duda")
+            if in_five and len(all_sc) > 1 and not all(pid in x for x in all_sc):
+                why.append("depende del escenario de lesiones")
+            if alt5 and (pid in alt5) != in_five:
+                why.append("sus titularidades recientes " + ("no lo ponen de titular" if in_five else "lo ponen de titular"))
+            if rep_five and (pid in rep_five) != in_five:
+                why.append("Highlightly reporta " + ("otro titular" if in_five else "que es titular"))
+            return ("INCIERTO" if why else ("PROBABLE" if in_five else "SUPLENTE_PROBABLE")), why
+        cls_five = {s_: _cls(s_, True) for s_ in cur_five}
+        bench_watch = [{"player_id": x, "player": pname(x), "class": _cls(x, False)[0], "why": _cls(x, False)[1]}
+                       for x in sorted(set(avail_) - set(cur_five), key=lambda x: -pm_.get(x, 0)) if _cls(x, False)[0] == "INCIERTO"]
         starters[side] = {"state": "CONFIRMED" if conf else ctx[side]["lineup_state"],
+                          "bench_watch": bench_watch,
                           "source": ("NBA oficial (boxscore pregame)" if (lu_ and lu_[0] == "nba_cdn_pregame_box") else lu_[0]) if lu_ else None,
                           "confirmed_at": lu_[1] if lu_ else None, "snapshot_at": snap["created_at"],
                           "players": [{"player_id": s, "player": pname(s), "status": "CONFIRMED_STARTER" if conf and s in conf else "PROJECTED_STARTER",
+                                       "class": cls_five[s][0], "why": cls_five[s][1],
                                        "reported": (s in rep_five) if rep_five else None} for s in cur_five],
                           "changes_vs_previous": ({"in": [pname(x) for x in cur_five if x not in prev_five],
                                                    "out": [pname(x) for x in prev_five if x not in cur_five], "previous_window": _prev[2]}

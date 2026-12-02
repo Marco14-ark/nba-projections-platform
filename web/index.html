@@ -258,7 +258,7 @@ header.top { backdrop-filter: blur(10px); background: rgba(7,10,16,.82); }
 .rcard .fin { font: 700 28px var(--font-display); font-variant-numeric: tabular-nums; }
 .rcard .fin.w { color: var(--text); } .rcard .fin.l { color: var(--muted); }
 .chipx { font: 600 11.5px var(--font-body); padding: 3px 8px; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
-.chipx.good { color: var(--good); border-color: rgba(54,211,153,.45); } .chipx.bad { color: var(--bad); border-color: rgba(255,93,115,.45); }
+.chipx.good { color: var(--good); border-color: rgba(54,211,153,.45); } .chipx.bad { color: var(--bad); border-color: rgba(255,93,115,.45); } .chipx.warn { color: var(--warn); border-color: rgba(247,192,74,.5); }
 .cmpbar { position: relative; height: 8px; border-radius: 99px; background: var(--line); }
 .cmpbar .p { position: absolute; top: -3px; width: 3px; height: 14px; background: var(--text); border-radius: 2px; }
 .cmpbar .a { position: absolute; top: 0; height: 8px; border-radius: 99px; background: var(--accent); }
@@ -942,9 +942,13 @@ function lineupBox(d) {
   const f = d.forecast, st = f?.starters;
   if (!st || d.status === "FINAL") return "";
   const lab = s => st[s].state === "CONFIRMED" ? `confirmados${st[s].source ? " · " + esc(st[s].source) : ""}${st[s].confirmed_at ? " " + esc(hfmt(st[s].confirmed_at)) : ""}` : "proyectados por el modelo (no oficiales)";
-  const chip = p => p.status === "CONFIRMED_STARTER" ? `<span class="chipx good">Confirmado</span>` : `<span class="chipx">Proyectado</span>`;
+  // V41: CONFIRMADO (official five), PROBABLE (model, no contradicting pregame source), INCIERTO (with the reason)
+  const CL = { CONFIRMADO: ["good", "Titular confirmado"], PROBABLE: ["", "Titular probable"], INCIERTO: ["warn", "Titular incierto"] };
+  const chip = p => { const [c, t] = CL[p.class] || (p.status === "CONFIRMED_STARTER" ? CL.CONFIRMADO : ["", "Proyectado"]);
+    return `<span class="chipx ${c}" title="${esc((p.why || []).join(" · "))}">${t}</span>${p.why?.length ? `<span class="small muted"> (${esc(p.why.join("; "))})</span>` : ""}`; };
   const row = s => `<div style="margin:6px 0"><div class="small muted">${badge(d[s].tri)} ${lab(s)}</div>
     <div class="small">${st[s].players.map(p => `${esc(p.player)} ${chip(p)}`).join(" · ")}</div>
+    ${(st[s].bench_watch || []).length ? `<div class="small muted">Suplente, posible titular: ${st[s].bench_watch.map(b => `${esc(b.player)} (${esc(b.why.join("; "))})`).join(" · ")}</div>` : ""}
     ${st[s].reported ? `<div class="small muted">Highlightly reporta (${esc(hfmt(st[s].reported.observed_at))}, no oficial)${st[s].reported.differs_from_projection.length ? `: entra ${st[s].reported.differs_from_projection.map(esc).join(", ")} · sale ${st[s].reported.projected_not_reported.map(esc).join(", ")}` : ": mismo quinteto que la proyección"}</div>` : ""}
     ${st[s].changes_vs_previous ? `<div class="small muted">Cambio vs. pronóstico anterior: entra ${st[s].changes_vs_previous.in.map(esc).join(", ") || "—"} · sale ${st[s].changes_vs_previous.out.map(esc).join(", ") || "—"}</div>` : ""}</div>`;
   const both = st.away.state === "CONFIRMED" && st.home.state === "CONFIRMED";
