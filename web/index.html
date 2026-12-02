@@ -650,7 +650,12 @@ function pcard(p) {
   return `<button class="pcard" data-pid="${esc(p.player_id)}" data-gid="${esc(p._gid)}" data-sc="${esc(p.scenario)}">
     <div class="phead"><div class="avatar">${initials(p.player)}</div><div style="min-width:0"><div class="pname">${esc(p.player)}</div>
     <div class="small muted">${p._live ? `${p._badge} pregame congelado · ` : ""}${esc(p.team)} ${p.home ? "vs" : "@"} ${esc(p.opp)}${p.p_dnp > 0.05 ? ` · <span style="color:var(--warn)">P(no juega) ${pct(p.p_dnp)}</span>` : ""}${p._cond ? ` · <span style="color:var(--warn)">${esc(p._cond)}</span>` : ""}${p.late_status ? ` · <span style="color:var(--bad)">${esc(STATUS_ES[p.late_status.status] || p.late_status.status)} en reporte posterior</span>` : ""}</div></div></div>
-    <div class="stats5">${[["MIN", p.minutes.mean], ["PTS", m("PTS")], ["REB", m("REB")], ["AST", m("AST")], ["3PM", m("3PM")]].map(([k, v]) => `<div><div class="k">${k}</div><div class="v">${f1(v)}</div></div>`).join("")}</div></button>`;
+    <div class="stats5">${[["MIN", p.minutes.mean], ["PTS", m("PTS")], ["REB", m("REB")], ["AST", m("AST")], ["3PM", m("3PM")]].map(([k, v]) => `<div><div class="k">${k}</div><div class="v">${f1(v)}</div></div>`).join("")}</div>
+    ${(() => { const mk = MKT_ORDER.includes(S.market) ? S.market : "PTS", x = (S.bestLine || {})[p._gid + "|" + p.player_id + "|" + mk];
+      if (!x) return `<div class="small muted">${esc(MKTALL(mk))}: línea real NO DISPONIBLE</div>`;
+      const [t, c] = LSTATE[x.state] || ["—", ""];
+      return `<div class="small">${esc(MKTALL(mk))} <b>${x.line}</b> · ${esc(BOOK_ES(x.book))} · Over ${pct(x.p_over)} <span class="muted">(${odds(x.price_over)})</span> · Under ${pct(x.p_under)} <span class="muted">(${odds(x.price_under)})</span>
+        <span class="tag ${c}">${t}</span> <span class="muted">${x.captured ? tfmt(x.captured) : ""}</span></div>`; })()}</button>`;
 }
 
 async function propsFor(date) {
@@ -857,6 +862,8 @@ async function viewProps() {
   bindDates(viewProps);
   const lrows = await propLines(S.date);
   if (tok !== S.pvTok) return;
+  S.bestLine = {};                                  // most balanced real line per game, player and market, for the cards
+  for (const x of lrows) { const k = x.gid + "|" + x.player_id + "|" + x.market; if (!S.bestLine[k] || x.gap < S.bestLine[k].gap) S.bestLine[k] = x; }
   const games_ = [...new Map(lrows.map(x => [x.gid, x.game])).entries()], mk_ = MKT_ORDER.filter(m => lrows.some(x => x.market === m)), bk_ = [...new Set(lrows.map(x => x.book))].sort();
   const F = S.lf || (S.lf = { g: "", q: "", m: "", b: "" });
   const drawLines = () => { $("#ltab").innerHTML = linesTable(lrows);
@@ -871,7 +878,7 @@ async function viewProps() {
       <select id="lm" aria-label="Mercado"><option value="">Todos los mercados</option>${mk_.map(m => `<option value="${m}" ${m === F.m ? "selected" : ""}>${esc(MKTALL(m))}</option>`).join("")}</select>
       <select id="lb" aria-label="Casa"><option value="">Mejor línea (todas las casas)</option>${bk_.map(b => `<option value="${esc(b)}" ${b === F.b ? "selected" : ""}>${esc(BOOK_ES(b))}</option>`).join("")}</select>
       <input type="search" id="lq" placeholder="Buscar jugador" value="${esc(F.q)}" aria-label="Buscar jugador"></div><div id="ltab"></div>
-    <details class="note"><summary><b>Consulta personal con Bovada</b> (REB, AST, 3PM, PRA y partido para todos los juegos, solo en tu navegador)</summary>
+    <details class="note"><summary><b>Opcional, manual:</b> consulta personal con Bovada en tu navegador (no forma parte de la captura automática)</summary>
       <div class="small">1. Arrastra este enlace a tu barra de marcadores: <a id="bovbm" class="tag good" href="#">NBA líneas (personal)</a><br>
       2. Abre <b>www.bovada.lv</b> y pulsa el marcador. Tu navegador lee las líneas pregame del día (unos 15 s) y vuelve aquí con ellas cruzadas con nuestras proyecciones y probabilidades.<br>
       Nada se guarda ni se publica: Bovada permite ver y descargar extractos para uso personal (8.1, 10.2), pero no guardarlos en otro sistema ni publicarlos sin su permiso escrito (9.3). Por eso no hay historial de estas líneas.</div></details>`;
