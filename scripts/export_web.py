@@ -191,6 +191,14 @@ def freshness(g, snap, injury_captured, odds_last):
             missing_min[TEAM[tid]["tri"]] = n
     return {"stats_through_utc": st_utc, "missing_games": missing, "missing_games_minutes_model": missing_min,
             "stats_impact": stats_impact(g, snap) if missing else None,
+            # V40: the four data layers, kept apart (official / verified alternate / estimated / missing)
+            "data_layers": {"official_verified_through": st_utc,
+                            "alternate_verified_through": c.execute("SELECT MAX(g2.tip_utc) FROM player_game_logs l JOIN games g2 ON g2.game_id=l.game_id "
+                                                                    "WHERE l.source IS NOT NULL AND g2.tip_utc < ?", (made,)).fetchone()[0],
+                            "alternate_fields": ["minutes", "points", "rebounds", "assists", "FGA", "FGM", "3PA", "3PM", "FTA", "FTM", "turnovers"],
+                            "estimated": ["usage and shot rates from verified boxes (V15 only; the Champion does not use them)"] if missing else [],
+                            "missing": (["shot zones (rim / mid-range)", "on-court possessions per player"] if missing else [])
+                            + [f"minutes of {n} game(s) of {t}" for t, n in missing_min.items()]},
             "minutes_model_through_utc": c.execute("SELECT MAX(g2.tip_utc) FROM player_game_logs l JOIN games g2 ON g2.game_id=l.game_id "
                                                    "WHERE g2.tip_utc < ?", (made,)).fetchone()[0],
             "injury_report_captured_at": injury_captured,
@@ -996,9 +1004,14 @@ meta = {"generated_at": NOW.isoformat(timespec="seconds"), "champion": champ["na
 json.dump(meta, open(os.path.join(OUT, "meta.json"), "w"), indent=1)
 # prospective props audit (aggregates only)
 for _f in ("starters_audit.json", "starters_audit_v12.json", "performance_report.json", "performance_nov24_30.json",
-           "actions_audit.json"):          # V23/V24 aggregates (no licensed prices: top errors carry projections and box stats only)
+           "actions_audit.json", "lines_report.json"):          # V23/V24 aggregates; V40 daily line coverage (counts only) (no licensed prices: top errors carry projections and box stats only)
     if os.path.exists(os.path.join(D, "live", _f)):
         _sh0 = __import__("shutil"); _sh0.copyfile(os.path.join(D, "live", _f), os.path.join(OUT, _f))
+_sc = os.path.join(D, "live", "schedule_check.json")                    # V38/V40 schedule verification + discovered games
+if os.path.exists(_sc):
+    _scj = json.load(open(_sc))
+    _scj.pop("highlightly_events", None)
+    json.dump(_scj, open(os.path.join(OUT, "schedule_check.json"), "w"), indent=1)
 _rdir = os.path.join(D, "live", "reports")                               # V26 per-date reports (never overwritten)
 if os.path.isdir(_rdir):
     __import__("shutil").copytree(_rdir, os.path.join(OUT, "reports"), dirs_exist_ok=True)

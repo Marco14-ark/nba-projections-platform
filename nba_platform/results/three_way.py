@@ -23,7 +23,7 @@ import json
 import math
 import os
 import sqlite3
-from collections import defaultdict
+from collections import Counter, defaultdict
 from datetime import datetime, timedelta
 
 import numpy as np
@@ -209,6 +209,103 @@ def _actual(st, mk):
     return float(sum(st[k] for k in ks)) if all(st.get(k) is not None for k in ks) else None
 
 
+# ------------------------------------------------------------------------------------------------ V40 segments
+SEG_MKTS = ("MIN", "PTS", "REB", "AST", "3PM", "PRA", "FGA", "3PA")
+INJ_MIN = 20.0            # a teammate OUT before tip who averaged >= 20 min in their last 10 games marks the team as affected
+
+
+def _recent_minutes(c):
+    """player -> sorted [(date, minutes)] of played games (pregame use: only dates strictly before the game)."""
+    out = defaultdict(list)
+    for pid, d, m in c.execute("SELECT player_id, game_date_et, minutes FROM player_game_logs WHERE played=1 AND minutes IS NOT NULL "
+                               "AND game_date_et >= '2026-10-01' ORDER BY game_date_et"):
+        out[pid].append((d, m))
+    return out
+
+
+def _avg_before(rm, pid, d, n=10):
+    xs = [m for dd, m in rm.get(pid, []) if dd < d][-n:]
+    return sum(xs) / len(xs) if xs else 0.0
+
+
+def _segments(pid, team, tr, model, sid, date, rm):
+    """Segments known BEFORE tip: volume tier, the Champion's pregame role, and whether the team was missing a regular."""
+    segs = ["ALL"] + (["T1"] if tr == "T1" else [])
+    pre = model.pregame(sid, pid)
+    if pre.get("role"):
+        segs.append("ROLE_" + pre["role"])
+    try:
+        r = model.c.execute("SELECT context FROM forecast_snapshots WHERE snapshot_id=?", (sid,)).fetchone()
+        ctx = json.loads(r[0]) if r else {}
+    except (sqlite3.Error, ValueError):
+        ctx = {}
+    for side in ("home", "away"):
+        t = ctx.get(side) or {}
+        if int(t.get("team_id") or 0) == int(team) and any(_avg_before(rm, o, date) >= INJ_MIN for o in (t.get("out") or [])):
+            segs.append("INJURY_AFFECTED")
+    return segs
+
+
+def _segment_report(seg, M):
+    out = {}
+    for (sg, mk), mods in seg.items():
+        ch = mods.get("CHAMPION") or {}
+        n = sum(len(v) for v in ch.values())
+        if not n:
+            continue
+        r = {"n": n, "games": len(ch), "models": {}}
+        for k in M:
+            xs = [x for v in mods[k].values() for x in v]
+            r["models"][k] = {"mae": _r(np.mean(np.abs(xs))), "bias": _r(np.mean(xs))}
+        for k in ("V14", "V15"):
+            d = {gid: [abs(a) - abs(b) for a, b in zip(mods[k][gid], ch[gid])] for gid in ch}
+            r["models"][k]["vs_champion"] = _paired(d, len(ch))
+        out.setdefault(sg, {})[mk] = r
+    return out
+
+
+def _decompose(pj, pid, st):
+    """PTS error split into minutes, shot volume (FGA + 0.44 FTA) and efficiency: counterfactual projections that take
+    the ACTUAL minutes (then the actual volume) and keep everything else projected. Diagnostic only."""
+    g = lambda mk: (pj.get((pid, mk)) or (None,))[0]
+    pm, pp, pf, pt = g("MIN"), g("PTS"), g("FGA"), g("FTA")
+    am, ap, af, at = (_actual(st, "MIN"), _actual(st, "PTS"), _actual(st, "FGA"), _actual(st, "FTA"))
+    if None in (pm, pp, pf, pt, am, ap, af, at) or pm <= 0:
+        return None
+    pu, au = pf + 0.44 * pt, af + 0.44 * at
+    cf_min = pp * am / pm                                   # minutes right, per-minute rates as projected
+    cf_vol = pp * au / pu if pu > 0 else cf_min            # volume right, efficiency as projected
+    return {"proj": pp, "actual": ap, "cf_min": cf_min, "cf_vol": cf_vol, "pmin": pm, "amin": am, "puse": pu, "ause": au}
+
+
+def _decomposition_report(dec, big=6.0):
+    out = {}
+    for k, rows in dec.items():
+        if not rows:
+            continue
+        e0 = [abs(r["proj"] - r["actual"]) for _, r in rows]
+        e1 = [abs(r["cf_min"] - r["actual"]) for _, r in rows]
+        e2 = [abs(r["cf_vol"] - r["actual"]) for _, r in rows]
+        dom = Counter()
+        for _, r in rows:
+            if abs(r["proj"] - r["actual"]) < big:
+                continue
+            parts = {"MINUTES": abs(r["cf_min"] - r["proj"]), "VOLUME": abs(r["cf_vol"] - r["cf_min"]), "EFFICIENCY": abs(r["actual"] - r["cf_vol"])}
+            dom[max(parts, key=parts.get)] += 1
+        by_game = defaultdict(lambda: [[], [], []])
+        for gid, r in rows:
+            by_game[gid][0].append(abs(r["proj"] - r["actual"]) - abs(r["cf_min"] - r["actual"]))
+            by_game[gid][1].append(abs(r["cf_min"] - r["actual"]) - abs(r["cf_vol"] - r["actual"]))
+        out[k] = {"n": len(rows), "mae_pts": _r(np.mean(e0)), "mae_if_minutes_exact": _r(np.mean(e1)), "mae_if_minutes_and_volume_exact": _r(np.mean(e2)),
+                  "gain_minutes": {"mean": _r(np.mean(e0) - np.mean(e1)), "ci95": _boot({g_: v[0] for g_, v in by_game.items()})},
+                  "gain_volume": {"mean": _r(np.mean(e1) - np.mean(e2)), "ci95": _boot({g_: v[1] for g_, v in by_game.items()})},
+                  "remaining_efficiency_and_noise": _r(np.mean(e2)),
+                  "big_errors": {"threshold": big, "n": sum(dom.values()), "dominant_component": dict(dom)},
+                  "minutes_mae": _r(np.mean([abs(r["pmin"] - r["amin"]) for _, r in rows])),
+                  "volume_mae": _r(np.mean([abs(r["puse"] - r["ause"]) for _, r in rows]))}
+    return out
+
+
 # ------------------------------------------------------------------------------------------------ evaluation
 def evaluate(D, detail=False, cal=None):
     dbs = {k: _db(D, v) for k, v in MODELS.items()}
@@ -242,6 +339,9 @@ def evaluate(D, detail=False, cal=None):
     share = defaultdict(lambda: defaultdict(lambda: [0.0, 0.0]))   # (model) -> (gid, team) -> [T1 proj FGA, team proj FGA]
     share_act = defaultdict(lambda: [0.0, 0.0])
     player_rows, obs, used_pg = {}, {}, set()
+    seg = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))   # (segment, market) -> model -> game -> signed errors
+    dec = defaultdict(list)                                            # model -> per player-game PTS decomposition rows
+    recent_min = _recent_minutes(P)
     common_games, snap_of, considered = set(), {}, 0
     for g in games:
         gid, b = g["game_id"], boxes.get(g["game_id"])
@@ -266,6 +366,11 @@ def evaluate(D, detail=False, cal=None):
                                    "actual": {mk: _actual(st, mk) for mk in ("MIN",) + PROJ_MKTS},
                                    "proj": {k: {mk: _r(pj[k][(pid, mk)][0], 2) for mk in ("MIN",) + PROJ_MKTS if (pid, mk) in pj[k]} for k in M},
                                    "pregame": M["CHAMPION"].pregame(sids["CHAMPION"], pid)}
+            segs = _segments(pid, team, tr, M["CHAMPION"], sids["CHAMPION"], g["game_date_et"], recent_min)
+            for k in M:
+                row = _decompose(pj[k], pid, st)
+                if row:
+                    dec[k].append((gid, row))
             for mk in ("MIN",) + PROJ_MKTS:
                 if not all((pid, mk) in pj[k] and pj[k][(pid, mk)][0] is not None for k in M):
                     continue
@@ -284,6 +389,9 @@ def evaluate(D, detail=False, cal=None):
                 by_tier[(tr, mk)]["_act"]["act"].append(a)
                 for a_, b_ in (("V14", "CHAMPION"), ("V15", "CHAMPION"), ("V15", "V14")):
                     pg[mk][f"{a_}-{b_}"][gid].append(abs(e[a_]) - abs(e[b_]))
+                for sg in segs:
+                    for k in M:
+                        seg[(sg, mk)][k][gid].append(e[k])
                 if mk == "PTS" and tr == "T1":
                     for k in M:
                         t1_pts[k][gid].append(e[k])
@@ -316,6 +424,9 @@ def evaluate(D, detail=False, cal=None):
                                   "cover80": _r(np.mean(cov[mk][k])) if cov[mk][k] else None} for k in M},
                    "paired": {p: _paired(d, ng) for p, d in pg[mk].items()}}
     out["accuracy"] = acc
+
+    out["segments"] = _segment_report(seg, M)
+    out["decomposition"] = _decomposition_report(dec)
 
     # ---------------- opportunity distribution by tier
     opp = {}

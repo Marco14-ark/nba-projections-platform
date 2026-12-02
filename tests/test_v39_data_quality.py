@@ -30,3 +30,15 @@ def test_two_doubts_use_only_pairs_differing_in_one_player():
     o = {r["player_id"]: r for r in scenario_impact(pscen, list(pscen), players)}
     assert o["X"]["max_swing_pts"] == 3.3 and o["X"]["significant"]        # OO vs PO: 23.5 - 20.2
     assert o["Y"]["max_swing_pts"] == 0.5 and not o["Y"]["significant"]    # OP vs OO: 23.5 - 23
+
+
+def test_v40_error_decomposition_counterfactuals():
+    from nba_platform.results.three_way import _decompose, _decomposition_report
+    pj = {("P", "MIN"): (30.0,), ("P", "PTS"): (20.0,), ("P", "FGA"): (15.0,), ("P", "FTA"): (5.0,)}
+    st = {"minutes": "PT36M00.00S", "points": 30, "fieldGoalsAttempted": 22, "freeThrowsAttempted": 5}
+    r = _decompose(pj, "P", st)
+    assert r["cf_min"] == 24.0                                    # 20 x 36/30: minutes right, rates as projected
+    assert round(r["cf_vol"], 2) == round(20 * (22 + 2.2) / (15 + 2.2), 2)
+    rep = _decomposition_report({"CHAMPION": [("G", r)]}, big=6.0)["CHAMPION"]
+    assert rep["mae_pts"] == 10.0 and rep["mae_if_minutes_exact"] == 6.0
+    assert rep["big_errors"]["dominant_component"] == {"VOLUME": 1}   # 24 -> 28.1 is the largest step
