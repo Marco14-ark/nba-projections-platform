@@ -110,3 +110,22 @@ def test_leftover_credits_buy_one_more_market_for_some_games_and_provider_uses_p
     TheOddsAPI(key="k", session=Sess()).fetch("2026-12-02T00:00:00", "2026-12-03T00:00:00", prop_event_ids=["E1", "E2"],
                                               prop_markets={"E1": ["player_points", "player_rebounds"], "E2": ["player_points"]}, game_lines=False)
     assert [m for _, m in asked] == ["player_points,player_rebounds", "player_points"]
+
+
+def test_line_states_actual_previous_and_rechecks_are_append_only():
+    from nba_platform.odds.evaluate import line_state
+    now = datetime(2026, 12, 2, 23, 0, tzinfo=timezone.utc)
+    assert line_state("CURRENT", "2026-12-02T21:30:00+00:00", now) == "CURRENT"           # verified 90 min ago
+    assert line_state("CURRENT", "2026-12-02T20:30:00+00:00", now) == "PREVIOUS"          # 150 min ago: never shown as current
+    assert line_state("CURRENT", None, now) == "PREVIOUS"
+    assert line_state("PREGAME_LAST", "2026-12-02T20:30:00+00:00", now) == "PREGAME_LAST"
+    s = OddsStore()
+    for t in ("2026-12-02T20:00:00+00:00", "2026-12-02T22:00:00+00:00"):
+        r = FetchResult("the_odds_api", "v4/odds", t, 200, True, n_events=1)
+        r.markets_checked = [("E1", "PTS")]
+        s.record(r, [], [{"provider_event_id": "E1", "game_id": "G", "match_status": "MATCHED"}])
+    assert s.last_checked("the_odds_api", "E1", "PTS") == "2026-12-02T22:00:00+00:00"
+    assert s.last_checked("the_odds_api", "E1", "PTS", before="2026-12-02T21:00:00+00:00") == "2026-12-02T20:00:00+00:00"
+    assert s.last_checked("the_odds_api", "E1", "REB") is None
+    with pytest.raises(Exception):
+        s.c.execute("DELETE FROM odds_checks")

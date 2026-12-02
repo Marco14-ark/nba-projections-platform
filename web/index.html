@@ -85,6 +85,9 @@ select, input[type=search] { background: var(--panel); color: var(--text); borde
 .tag.mix { color: var(--info); border-color: rgba(90,169,255,.5); }
 .tag.final { color: var(--good); border-color: rgba(54,211,153,.45); }
 .tag.out { color: var(--bad); border-color: rgba(255,93,115,.5); }
+.tag.good { color: var(--good); border-color: rgba(54,211,153,.45); }
+.tag.warn { color: var(--warn); border-color: rgba(247,192,74,.5); }
+.tag.bad { color: var(--bad); border-color: rgba(255,93,115,.5); }
 .inj { display: flex; flex-wrap: wrap; gap: 6px; }
 .section-title { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 
@@ -168,7 +171,7 @@ details.adv > summary { cursor: pointer; font-family: var(--font-display); font-
 .sec-h { font-family: var(--font-display); font-size: 20px; margin: 18px 0 8px; }
 
 .tag.res { color: var(--info); border-color: rgba(90,169,255,.5); }
-.ptab td .sub { display: block; font-size: 11px; color: var(--muted); }
+.ptab td .sub, #ltab td .sub { display: block; font-size: 11px; color: var(--muted); }
 .ptab tr.best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
 .factors { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 10px 0; }
 .factors div { background: var(--panel-2); border-radius: 8px; padding: 8px 10px; font-size: 12.5px; }
@@ -665,10 +668,64 @@ async function propsFor(date) {
   return out;
 }
 
+// V32 Player Props with real lines: one row per player and market (the most balanced line, or the chosen book's).
+// Line state: ACTUAL (re-verified within 2 h), ANTERIOR (last real line, may be out of date), NO DISPONIBLE (never captured).
+const LSTATE = { CURRENT: ["ACTUAL", "good"], PREVIOUS: ["ANTERIOR", "warn"], PREGAME_LAST: ["ANTERIOR · última antes del inicio", "warn"], CLOSING_VERIFIED: ["Cierre verificado", "good"] };
+const MKT_ORDER = ["PTS", "REB", "AST", "3PM", "PRA", "PR", "PA", "RA"];
+async function propLines(date) {
+  const gs = S.slate.games.filter(g => gameLocalDate(g) === date && g.forecast);
+  const det = await Promise.all(gs.map(g => game(g.game_id)));
+  const rows = [];
+  for (const d of det) {
+    const first = d.props.labels[0]?.label;
+    const pl = Object.fromEntries(d.props.players.filter(p => p.scenario === first).map(p => [p.player_id, p]));
+    const pairs = {};
+    for (const o of (d.forecast?.odds?.rows || [])) {
+      if (o.kind !== "PLAYER" || !o.player_id || o.line == null) continue;
+      const k = [o.book, o.player_id, o.market, o.line].join("|");
+      (pairs[k] = pairs[k] || { book: o.book, player_id: o.player_id, player: o.player, market: o.market, line: o.line })[o.side] = o;
+    }
+    for (const x of Object.values(pairs)) {
+      const p = pl[x.player_id] || {}, ov = x.over, un = x.under, any = ov || un;
+      const gap = ov && un && ov.price != null && un.price != null ? Math.abs(imp(ov.price) - imp(un.price)) : 9;
+      rows.push({ ...x, gid: d.game_id, game: `${d.away.tri} @ ${d.home.tri}`, tip: d.tip_utc, team: p.team || "", minutes: p.minutes?.mean ?? 0,
+        proj: p.markets?.[x.market]?.mean, p_over: ov?.p_model, p_under: un?.p_model, price_over: ov?.price, price_under: un?.price, gap,
+        captured: any.captured_at, verified: any.verified_at || any.captured_at, state: any.line_type, rel: p.reliability?.[x.market]?.state, main: p.rotation === "MAIN" });
+    }
+  }
+  return rows;
+}
+function imp(a) { return a > 0 ? 100 / (a + 100) : -a / (-a + 100); }
+function linesTable(rows) {
+  const F = S.lf || (S.lf = { g: "", q: "", m: "", b: "" });
+  let r = rows.filter(x => (!F.g || x.gid === F.g) && (!F.m || x.market === F.m) && (!F.b || x.book === F.b) && (!F.q || x.player.toLowerCase().includes(F.q.toLowerCase())));
+  if (!F.b) {                                    // one row per player and market: the line with the most balanced prices
+    const best = {};
+    for (const x of r) { const k = x.gid + x.player_id + x.market; if (!best[k] || x.gap < best[k].gap) best[k] = { ...x, n_books: (best[k]?.n_books || 0) + 1 }; else best[k].n_books++; }
+    r = Object.values(best);
+  }
+  // important players first (main rotation, more minutes), never hiding secondary players that have a real line
+  r.sort((a, b) => (b.main - a.main) || (b.minutes - a.minutes) || (MKT_ORDER.indexOf(a.market) - MKT_ORDER.indexOf(b.market)));
+  const st = x => { const [t, c] = LSTATE[x.state] || ["—", ""]; return `<span class="tag ${c}">${t}</span>`; };
+  const q = x => x.rel ? `<span class="tag ${x.rel === "VALID" ? "good" : x.rel === "BLOCKED" ? "bad" : "warn"}">${x.rel === "VALID" ? "VALID" : x.rel === "BLOCKED" ? "No vigente" : "CAUTION"}</span>` : "—";
+  return r.length ? `<div class="table-wrap"><table><thead><tr><th>Jugador</th><th>Partido</th><th>Mercado</th><th class="n">Proyección</th><th class="n">Línea</th>
+      <th class="n">P(Over)</th><th class="n">P(Under)</th><th>Casa</th><th>Captura</th><th>Estado línea</th><th>Calidad</th></tr></thead><tbody>
+    ${r.slice(0, 400).map(x => `<tr class="click" data-lp="${esc(x.gid)}|${esc(x.player_id)}|${esc(x.market)}|${x.line}"><td><b>${esc(x.player)}</b><div class="small muted">${esc(x.team)}</div></td>
+      <td class="small">${esc(x.game)}<div class="muted">${hfmt(x.tip)}</div></td><td>${esc(MKTALL(x.market))}</td><td class="n">${f1(x.proj)}</td><td class="n"><b>${x.line}</b></td>
+      <td class="n">${pct(x.p_over)}<span class="sub">${odds(x.price_over)}</span></td><td class="n">${pct(x.p_under)}<span class="sub">${odds(x.price_under)}</span></td>
+      <td class="small">${esc(BOOK_ES(x.book))}${x.n_books > 1 ? `<span class="sub">+${x.n_books - 1} casas</span>` : ""}</td>
+      <td class="small">${x.captured ? tfmt(x.captured) : "—"}${x.verified && x.verified !== x.captured ? `<span class="sub">verificada ${tfmt(x.verified)}</span>` : ""}</td>
+      <td>${st(x)}</td><td>${q(x)}</td></tr>`).join("")}</tbody></table></div>
+    <div class="small muted">${r.length} líneas. Probabilidades del modelo (Monte Carlo + calibración publicada), sin ajustar al mercado; las casas no se usan para proyectar. ANTERIOR = última línea real capturada, puede estar desactualizada.</div>`
+    : `<div class="empty">Sin líneas reales para este filtro. NO DISPONIBLE: no se capturó ninguna línea válida (el cupo gratuito prioriza Puntos de todos los partidos, cerca del inicio).</div>`;
+}
+
 async function viewProps() {
   $("#app").innerHTML = `<div class="section-title"><h2>Player Props</h2><span class="muted small">Proyecciones del modelo. Toca una tarjeta para ver distribuciones y probabilidades.</span></div>${dateChips()}<div class="empty">Cargando…</div>`;
   bindDates(viewProps);
+  const tok = (S.pvTok = (S.pvTok || 0) + 1);            // a newer call (date change) supersedes this one
   const all = await propsFor(S.date);
+  if (tok !== S.pvTok) return;
   const teams = [...new Set(all.map(p => p.team))].sort();
   const render = () => {
     let list = all.filter(p => (S.team === "ALL" || p.team === S.team) && (!S.q || p.player.toLowerCase().includes(S.q.toLowerCase())));
@@ -681,14 +738,36 @@ async function viewProps() {
   };
   $("#app").innerHTML = `<div class="section-title"><h2>Player Props</h2><span class="muted small">Proyecciones del modelo. Toca una tarjeta para ver distribuciones y probabilidades.</span></div>
     ${dateChips()}
-    <div class="bar">
+    <div class="bar" id="cbar">
       <label class="small muted" for="fm">Ordenar por</label><select id="fm">${Object.keys(MKT).map(k => `<option value="${k}" ${k === S.market ? "selected" : ""}>${MKT[k]}</option>`).join("")}</select>
       <label class="small muted" for="ft">Equipo</label><select id="ft"><option value="ALL">Todos</option>${teams.map(t => `<option ${t === S.team ? "selected" : ""}>${t}</option>`).join("")}</select>
       <input type="search" id="fq" placeholder="Buscar jugador" value="${esc(S.q)}" aria-label="Buscar jugador">
     </div>
-    <div class="note">${S.meta?.sportsbook_lines?.status === "OK" ? "Hay líneas reales capturadas: abre un partido → pestaña <b>Player Props</b> para compararlas con el modelo, o ve a Market Opportunities." : "<b>NO MARKET DATA</b> — " + esc(oddsWhy())}</div>
+    <div class="seg" role="group" aria-label="Vista" style="margin:8px 0"><button data-pm="lines" class="${S.pmode !== "cards" ? "on" : ""}">Líneas reales</button><button data-pm="cards" class="${S.pmode === "cards" ? "on" : ""}">Proyecciones</button></div>
+    <div id="lwrap"></div>
     <div class="pcards" id="plist"></div>`;
   bindDates(viewProps);
+  const lrows = await propLines(S.date);
+  if (tok !== S.pvTok) return;
+  const games_ = [...new Map(lrows.map(x => [x.gid, x.game])).entries()], mk_ = MKT_ORDER.filter(m => lrows.some(x => x.market === m)), bk_ = [...new Set(lrows.map(x => x.book))].sort();
+  const F = S.lf || (S.lf = { g: "", q: "", m: "", b: "" });
+  const drawLines = () => { $("#ltab").innerHTML = linesTable(lrows);
+    document.querySelectorAll("tr[data-lp]").forEach(t => t.onclick = async () => { const [gid, pid, mk, ln] = t.dataset.lp.split("|"); const d = await game(gid);
+      const p = d.props.players.find(x => x.player_id === pid && x.scenario === d.props.labels[0]?.label); if (p) playerDrawer(p, d, d.props.labels, { market: mk, line: +ln }); }); };
+  const mode = () => { const lines = S.pmode !== "cards";
+    $("#lwrap").style.display = lines ? "" : "none"; $("#plist").style.display = lines ? "none" : "";
+    $("#cbar").style.display = lines ? "none" : "";
+    document.querySelectorAll("[data-pm]").forEach(b => b.classList.toggle("on", (b.dataset.pm === "lines") === lines)); };
+  $("#lwrap").innerHTML = `<div class="bar">
+      <select id="lg" aria-label="Partido"><option value="">Todos los partidos</option>${games_.map(([g, n]) => `<option value="${esc(g)}" ${g === F.g ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>
+      <select id="lm" aria-label="Mercado"><option value="">Todos los mercados</option>${mk_.map(m => `<option value="${m}" ${m === F.m ? "selected" : ""}>${esc(MKTALL(m))}</option>`).join("")}</select>
+      <select id="lb" aria-label="Casa"><option value="">Mejor línea (todas las casas)</option>${bk_.map(b => `<option value="${esc(b)}" ${b === F.b ? "selected" : ""}>${esc(BOOK_ES(b))}</option>`).join("")}</select>
+      <input type="search" id="lq" placeholder="Buscar jugador" value="${esc(F.q)}" aria-label="Buscar jugador"></div><div id="ltab"></div>`;
+  $("#lg").onchange = e => { F.g = e.target.value; drawLines(); }; $("#lm").onchange = e => { F.m = e.target.value; drawLines(); };
+  $("#lb").onchange = e => { F.b = e.target.value; drawLines(); }; $("#lq").oninput = e => { F.q = e.target.value; drawLines(); };
+  document.querySelectorAll("[data-pm]").forEach(b => b.onclick = () => { S.pmode = b.dataset.pm; mode(); });
+  drawLines();
+  mode();
   $("#fm").onchange = e => { S.market = e.target.value; render(); };
   $("#ft").onchange = e => { S.team = e.target.value; render(); };
   $("#fq").oninput = e => { S.q = e.target.value; render(); };
@@ -807,7 +886,7 @@ const BLOCK_ES = { NOT_VALIDATED_VS_MARKET: "mercado sin validar contra líneas 
   LATE_STATUS_CHANGE: "cambio de estatus posterior al snapshot", ONE_SIDED_PRICE: "solo un lado con precio", CONDITIONAL_FORECAST: "pronóstico condicional",
   NO_CONSERVATIVE_EDGE: "sin ventaja conservadora", UNMATCHED: "jugador/partido sin identificar", NO_MODEL_DISTRIBUTION: "sin distribución del modelo",
   INCONSISTENT_OFFER: "cuotas incoherentes en la misma oferta", STALE_FORECAST: "pronóstico con más de 24 h: no comparable con la línea actual", "FORECAST_NOT_CURRENT:OUTDATED_WINDOW": "ya corresponde una ventana más reciente", "FORECAST_NOT_CURRENT:OUTDATED_AGE": "pronóstico viejo", "FORECAST_NOT_CURRENT:INJURY_AFTER_SNAPSHOT": "cambio de lesiones posterior", "FORECAST_NOT_CURRENT:CONDITIONAL": "pronóstico condicionado por lesiones", "FORECAST_NOT_CURRENT:STALE_STATS": "estadísticas incompletas", "FORECAST_NOT_CURRENT:ROSTER_UNCERTAIN": "plantilla incierta", "FORECAST_NOT_CURRENT:PLAYER_STATUS_CHANGED": "cambió el estatus del jugador", PLAYER_NOT_IN_GAME: "el jugador no pertenece a este partido" };
-const LINE_ES = { CURRENT: "actual", PREGAME_LAST: "última pregame", CLOSING_VERIFIED: "cierre verificado" };
+const LINE_ES = { CURRENT: "ACTUAL", PREVIOUS: "ANTERIOR (puede estar desactualizada)", PREGAME_LAST: "ANTERIOR · última antes del inicio", CLOSING_VERIFIED: "cierre verificado" };
 const CONF_ES = { ALTA: "alta", MEDIA: "media", BAJA: "baja" };
 const evp = x => x == null ? "—" : sgn(100 * x) + "%";
 const ci = o => o.p_ci_low == null ? "" : `<span class="sub">IC ${(100 * o.p_ci_low).toFixed(0)}–${(100 * o.p_ci_high).toFixed(0)}%</span>`;

@@ -110,7 +110,8 @@ def _row(q, ev, missing, names, line_type=None):
            "team_side": q.get("team_side") or None, "player_id": q.get("player_id"),
            "player": names.get(q.get("player_id")) or q.get("player_name"), "side": q["side"], "line": q["line"],
            "price": q["price"], "captured_at": q["captured_at"], "book_updated_at": q.get("book_updated_at"),
-           "match_status": q.get("match_status"), "line_type": line_type}
+           "match_status": q.get("match_status"), "line_type": line_type,
+           "provider_event_id": q.get("provider_event_id")}
     if ev is None:
         out.update({"decision": "NO_BET", "blockers": [missing]})
         return out
@@ -123,3 +124,18 @@ def _row(q, ev, missing, names, line_type=None):
     out["decision"], out["blockers"] = ev["decision"], ev["blockers"]
     out["research"] = bool(ev.get("research"))
     return out
+
+
+LINE_FRESH_MIN = 120      # V32: a line re-verified within 2 h is ACTUAL; older ones are shown as ANTERIOR
+
+
+def line_state(line_type, verified_at, now):
+    """CURRENT (ACTUAL) only for a pending game whose line was re-verified within LINE_FRESH_MIN; otherwise PREVIOUS
+    (ANTERIOR: the last real line, possibly out of date). Started games keep PREGAME_LAST / CLOSING_VERIFIED."""
+    from datetime import datetime
+    if line_type != "CURRENT":
+        return line_type
+    if not verified_at:
+        return "PREVIOUS"
+    age = (now - datetime.fromisoformat(verified_at.replace("Z", "+00:00"))).total_seconds() / 60
+    return "CURRENT" if age <= LINE_FRESH_MIN else "PREVIOUS"

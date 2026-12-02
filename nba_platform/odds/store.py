@@ -21,6 +21,11 @@ CREATE TABLE IF NOT EXISTS odds_quotes (
   provider_event_id TEXT NOT NULL, game_id TEXT, kind TEXT NOT NULL, market TEXT NOT NULL, team_side TEXT,
   player_key TEXT, player_id TEXT, player_name TEXT, side TEXT NOT NULL, line REAL, price INTEGER,
   available INTEGER NOT NULL, book_updated_at TEXT, match_status TEXT NOT NULL, notes TEXT);
+CREATE TABLE IF NOT EXISTS odds_checks (
+  fetch_id TEXT NOT NULL, provider TEXT NOT NULL, provider_event_id TEXT NOT NULL, market TEXT NOT NULL, checked_at TEXT NOT NULL,
+  PRIMARY KEY (fetch_id, provider_event_id, market));
+CREATE TRIGGER IF NOT EXISTS trg_oc_upd BEFORE UPDATE ON odds_checks BEGIN SELECT RAISE(ABORT,'odds_checks are append-only'); END;
+CREATE TRIGGER IF NOT EXISTS trg_oc_del BEFORE DELETE ON odds_checks BEGIN SELECT RAISE(ABORT,'odds_checks are append-only'); END;
 CREATE INDEX IF NOT EXISTS ix_oq_game ON odds_quotes(game_id, captured_at);
 CREATE INDEX IF NOT EXISTS ix_oq_key ON odds_quotes(provider, book, provider_event_id, market, player_key, side);
 CREATE TRIGGER IF NOT EXISTS trg_oq_upd BEFORE UPDATE ON odds_quotes BEGIN SELECT RAISE(ABORT,'odds_quotes are append-only'); END;
@@ -92,6 +97,10 @@ class OddsStore:
                         and (p["provider_event_id"], p["market"]) in seen_markets:
                     self._ins(fid, res.requested_at, {**p, "price": None, "available": 0, "notes": json.dumps(["WITHDRAWN"])})
                     n_changes += 1
+            # V32: every (event, market) this successful fetch looked at, so an unchanged line can be shown as
+            # re-verified at this time (quotes are only appended when they change)
+            for eid, mk in set(getattr(res, "markets_checked", ()) or ()):
+                self.c.execute("INSERT OR IGNORE INTO odds_checks VALUES (?,?,?,?,?)", (fid, res.provider, str(eid), mk, res.requested_at))
             for e in events:
                 self.c.execute("INSERT OR IGNORE INTO odds_events VALUES (?,?,?,?,?,?,?,?)",
                                (fid, res.provider, e["provider_event_id"], e.get("home_name"), e.get("away_name"),
@@ -113,6 +122,15 @@ class OddsStore:
                         m.get("player_name"), m["side"], m.get("line"), m.get("price"),
                         int(bool(m.get("available", True))), m.get("book_updated_at"),
                         m.get("match_status", "UNMATCHED"), notes))
+
+    def last_checked(self, provider: str, provider_event_id: str, market: str, before: str | None = None) -> str | None:
+        """Latest successful check of this event and market (V32), optionally strictly before an instant."""
+        sql = "SELECT MAX(checked_at) FROM odds_checks WHERE provider=? AND provider_event_id=? AND market=?"
+        a = [provider, str(provider_event_id), market]
+        if before:
+            sql += " AND checked_at<?"
+            a.append(before)
+        return self.c.execute(sql, a).fetchone()[0]
 
     def usage(self, provider: str, month: str, day: str | None = None) -> int:
         sql = "SELECT COALESCE(SUM(cost_units),0) FROM odds_fetches WHERE provider=? AND synthetic=0 AND substr(requested_at,1,7)=?"

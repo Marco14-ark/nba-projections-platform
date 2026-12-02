@@ -567,6 +567,14 @@ for g in games:
             val0 = validity({**forecast, "freshness": fr0}, players, injuries, tip_dt, NOW, started)
             for o in odds_rows:
                 o["line_type"] = (line_info.get(o["provider"]) or {}).get("line_type")
+                # V32: ACTUAL only when re-verified recently; otherwise the last real line, labelled as earlier
+                chk = odds_store.last_checked(o["provider"], o.get("provider_event_id"), o["market"], g["tip_utc"] if started else None)
+                o["verified_at"] = max(x for x in (chk, o.get("captured_at")) if x) if (chk or o.get("captured_at")) else None
+                o["line_type"] = odds_eval.line_state(o["line_type"], o["verified_at"], NOW)
+                if o["line_type"] == "PREVIOUS":
+                    if o.get("ev") is not None:
+                        o["blockers"] = list(o.get("blockers") or []) + ["LINE_NOT_CURRENT"]
+                        o["decision"], o["research"] = "NO_BET", False
                 # only a CURRENT forecast may back an opportunity (research or value)
                 why = [r.split(":")[0] for r in val0["reasons"]]
                 if o.get("player_id") in val0["player_invalid"]:
