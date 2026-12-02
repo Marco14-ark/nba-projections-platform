@@ -71,3 +71,42 @@ def day_plan(remaining_today: float, pts_games_left: int, batch: int, lines_done
     plus = min(n, int(left + 1e-9)) if n and k < n_markets else 0      # leftover: one more market for the first games
     return {"prop_games": n, "markets": k, "plus_one": plus, "game_lines": buy_lines, "kept_for_later_pts": keep,
             "spare_after": round(left - plus, 2)}
+
+
+def window_plan(games: list, budget: float, lines_done_today: bool, lines_cost: int, extras: list,
+                retry_min: float = 120, refresh_min: float = 90) -> dict:
+    """V37 early capture. games: one dict per game tipping within the next 24 h, soonest first:
+      eid, tip_min (minutes to tip), have (set of player markets already captured for it),
+      tried ({market: minutes since it was last checked}; absent = never).
+    The Odds API charges only markets RETURNED (an empty answer is free), so checking early whether a market is posted
+    costs nothing until it exists. Priority: (1) PTS for every game (one credit kept for each game still without it),
+    (2) one game-lines sweep per ET day, (3) REB, AST, 3PM, PRA in that order, one market per game per round,
+    (4) re-check PTS in the last refresh_min minutes before tip if credits are left (keeps it ACTUAL near tip).
+    -> {"calls": {eid: [markets]}, "game_lines": bool, "reserved_pts": n, "spare": credits}"""
+    calls: dict = {}
+    due = lambda g, mk: g["tried"].get(mk) is None or g["tried"][mk] >= retry_min
+    need = [g for g in games if "player_points" not in g["have"]]
+    spare = budget - len(need)
+    for g in need:
+        if due(g, "player_points"):
+            calls.setdefault(g["eid"], []).append("player_points")
+    buy_lines = False
+    if not lines_done_today and games and spare + 1e-9 >= lines_cost:
+        buy_lines, spare = True, spare - lines_cost
+    for mk in extras:
+        for g in games:
+            if spare < 1 - 1e-9:
+                break
+            posted = "player_points" in g["have"] or g["eid"] in calls      # PTS is the first market books post
+            if mk in g["have"] or not posted or not due(g, mk):
+                continue
+            calls.setdefault(g["eid"], []).append(mk)
+            spare -= 1
+    for g in games:
+        if spare < 1 - 1e-9:
+            break
+        if "player_points" in g["have"] and g["tip_min"] <= refresh_min and g["tried"].get("player_points", 1e9) >= refresh_min \
+                and "player_points" not in calls.get(g["eid"], []):
+            calls.setdefault(g["eid"], []).insert(0, "player_points")
+            spare -= 1
+    return {"calls": calls, "game_lines": buy_lines, "reserved_pts": len(need), "spare": round(spare, 2)}

@@ -253,7 +253,9 @@ class TheOddsAPI(Provider):
             cost = int(last) if last and str(last).isdigit() else (est if r.status_code == 200 else 0)
             # per-call ledger: the real cost the provider reported, by query type (never assumed constant)
             res.headers["calls"] = calls_log + [{"type": "props" if "/events/" in url else "game_lines", "http": r.status_code,
-                                                 "cost": cost, "cost_reported": bool(last and str(last).isdigit())}]
+                                                 "cost": cost, "cost_reported": bool(last and str(last).isdigit()),
+                                                 **({"event": url.split("/events/")[1].split("/")[0], "markets": params.get("markets")}
+                                                    if "/events/" in url else {})}]
             if r.status_code != 200:
                 res.error = f"HTTP_{r.status_code}"
                 res.cost_units += cost

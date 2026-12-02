@@ -10,7 +10,7 @@ from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
-from nba_platform.odds.budget import allowance, can_spend, day_plan, results_reserve, rolling_allowance, slate_allowance
+from nba_platform.odds.budget import allowance, can_spend, day_plan, results_reserve, rolling_allowance, slate_allowance, window_plan
 from nba_platform.odds.match import match_event, match_player, player_key_from_provider, team_index
 from nba_platform.odds.providers import PROVIDERS
 from nba_platform.odds.store import OddsStore
@@ -18,7 +18,7 @@ from nba_platform.sources.teams import TEAMS
 
 D = os.environ.get("NBA_DATA_DIR", "/home/claude/data")
 NOW = datetime.fromisoformat(os.environ["ODDS_NOW"]) if os.environ.get("ODDS_NOW") else datetime.now(timezone.utc)
-HORIZON_H = 18           # only games tipping within the next 18 h are worth spending budget on
+HORIZON_H = 24           # V37: games tipping within the next 24 h (player lines are looked for from 24 h before tip)
 MIN_GAP_MIN = 45         # never query a provider more often than this
 CLOSE_WINDOW_MIN = 75    # near-close capture (for CLV) allowed once inside this window
 
@@ -102,31 +102,6 @@ def policy(prov, store, pending, now):
 # priority order; each extra market costs 1 credit per game, so the cycle buys as many as today's share allows
 TOA_PROP_MARKETS = [m for m in os.environ.get("TOA_PROP_MARKETS", "player_points,player_rebounds,player_assists,player_threes,"
                     "player_points_rebounds_assists,player_points_rebounds,player_points_assists,player_rebounds_assists,team_totals").split(",") if m]
-# team_totals (V22): real Team Total lines for Game Markets; bought in the same per-event call, only when today's share
-# leaves room for a 6th market (never raises the daily credit allowance)
-PROP_WINDOW_MIN = 150     # props for a game are bought once, inside its last 150 min before tip (closest to the real line)
-
-
-def toa_props(prov, store, pending, games, tidx, now):
-    """The Odds API: which events get player props now. Uses the free /events list (no credits)."""
-    soon = [g for g in pending if (datetime.fromisoformat(g["tip_utc"].replace("Z", "+00:00")) - now).total_seconds() / 60 <= PROP_WINDOW_MIN]
-    if not soon or not TOA_PROP_MARKETS:
-        return [], None
-    tips = [datetime.fromisoformat(g["tip_utc"].replace("Z", "+00:00")) for g in soon]
-    evs, err = prov.list_events((min(tips) - timedelta(minutes=WINDOW_PAD_MIN)).isoformat(),
-                                (max(tips) + timedelta(minutes=WINDOW_PAD_MIN)).isoformat())
-    out = []
-    for eid, h, a, start in evs:
-        gid, ms = match_event(h, a, start, games, tidx)
-        if ms != "MATCHED" or gid not in {g["game_id"] for g in soon}:
-            continue
-        done = store.q("""SELECT 1 FROM odds_quotes WHERE provider=? AND game_id=? AND kind='PLAYER' AND captured_at >= ? LIMIT 1""",
-                       (prov.name, gid, (now - timedelta(hours=6)).isoformat()))
-        if not done:
-            out.append((eid, gid))
-    return out, err
-
-
 LINES_DUE_MIN = 240       # the day's single game-lines sweep: once the slate's first tip is within 4 h
 
 
@@ -148,44 +123,68 @@ def month_games_left(day_et):
         return 0
 
 
+EARLY_H = 24              # V37: player lines are looked for from 24 h before tip (an empty answer costs nothing)
+
+
 def toa_decide(prov, store, pending, games, tidx, now):
-    """V32 The Odds API plan for the ET game day: PTS for every game first, one game-lines sweep, then extra markets.
-    -> (game_lines, prop_ids, prop_markets, reason, budget)"""
+    """V37 The Odds API plan: every game tipping within EARLY_H gets PTS as soon as the books post it (checked every
+    2 h until found; empty checks are free), one game-lines sweep per ET day, then REB/AST/3PM/PRA, then a PTS refresh
+    near tip, all inside a per-game share of the month's credits. -> (game_lines, prop_calls, reason, budget)"""
     import calendar
+    from nba_platform.odds.markets import TOA_PLAYER_MARKETS
     day, d0, d1 = et_day_bounds(now)
-    today = [g for g in pending if g["game_date_et"] == day]
-    used_today = store.usage_between(prov.name, d0, d1, odds_only=True)
+    tipdt = lambda g: datetime.fromisoformat(g["tip_utc"].replace("Z", "+00:00"))
+    window = sorted([g for g in pending if (tipdt(g) - now).total_seconds() / 3600 <= EARLY_H], key=tipdt)
     month = day[:7]
-    used_month = store.usage_between(prov.name, f"{month}-01T05:00:00+00:00", d0) if day[8:] != "01" else 0
-    y, m = int(day[:4]), int(day[5:7])
-    days_left = calendar.monthrange(y, m)[1] - int(day[8:]) + 1
+    used_month = store.usage_between(prov.name, f"{month}-01T05:00:00+00:00", now.isoformat(), odds_only=True)
+    days_left = calendar.monthrange(int(day[:4]), int(day[5:7]))[1] - int(day[8:]) + 1
     reserve = getattr(prov, "results_reserve", 0)
-    b = slate_allowance(prov.monthly_limit - reserve, used_month, used_today, len(today), month_games_left(day), days_left)
-    b["results_reserve"], b["et_day"] = reserve, day
+    eff = int((prov.monthly_limit - reserve) * 0.9)
+    games_left = max(month_games_left(day), 6.5 * days_left, 1)
+    lines_reserve = len(prov.GAME_MARKETS) * days_left           # one game-lines sweep per remaining day, funded apart
+    per_game = max(0.0, eff - used_month - lines_reserve) / games_left
+    b = {"limit": prov.monthly_limit, "effective_limit": eff, "results_reserve": reserve, "used_month": used_month,
+         "lines_reserve": len(prov.GAME_MARKETS) * days_left,
+         "games_left_month": month_games_left(day), "per_game": round(per_game, 2), "et_day": day, "window_games": len(window)}
+    if not window:
+        return False, {}, "NO_GAMES_WITHIN_24H", b
+    evs, err = prov.list_events((tipdt(window[0]) - timedelta(minutes=WINDOW_PAD_MIN)).isoformat(),
+                                (tipdt(window[-1]) + timedelta(minutes=WINDOW_PAD_MIN)).isoformat())
+    eid_of = {}
+    for eid, h, a, start in evs:
+        gid, ms = match_event(h, a, start, games, tidx)
+        if ms == "MATCHED":
+            eid_of[gid] = str(eid)
+    canon = {v: k for k, v in TOA_PLAYER_MARKETS.items()}
+    rows, spent = [], 0
+    for g in window:
+        eid = eid_of.get(g["game_id"])
+        if not eid:
+            continue
+        have = {canon[m] for (m,) in store.q("""SELECT DISTINCT market FROM odds_quotes WHERE provider=? AND game_id=? AND kind='PLAYER'
+                                                AND available=1 AND captured_at < ?""", (prov.name, g["game_id"], g["tip_utc"])) if m in canon}
+        tried = {}
+        for k, m in TOA_PLAYER_MARKETS.items():
+            t = store.last_checked(prov.name, eid, m)
+            if t:
+                tried[k] = (now - datetime.fromisoformat(t.replace("Z", "+00:00"))).total_seconds() / 60
+        spent += store.event_spend(prov.name, eid)
+        rows.append({"eid": eid, "gid": g["game_id"], "tip_min": (tipdt(g) - now).total_seconds() / 60, "have": have, "tried": tried})
+    budget = per_game * len(rows) - spent
     rem = store.last_remaining(prov.name)
-    if rem is not None:                                       # the provider's own counter is the hard ceiling
+    if rem is not None:
         b["provider_remaining"] = rem
-        b["remaining_today"] = min(b["remaining_today"], max(0, rem - reserve))
-    if not today:
-        return False, [], [], "NO_GAMES_TODAY_ET", b
-    with_pts = {r[0] for r in store.q("""SELECT DISTINCT game_id FROM odds_quotes WHERE provider=? AND kind='PLAYER' AND market='PTS'
-                                          AND captured_at >= ?""", (prov.name, d0))}
-    pts_left = sum(1 for g in today if g["game_id"] not in with_pts)
-    batch, perr = toa_props(prov, store, today, games, tidx, now)
-    first_tip = min(datetime.fromisoformat(g["tip_utc"].replace("Z", "+00:00")) for g in today)
+        budget = min(budget, max(0, rem - reserve))
     lines_done = store.game_lines_between(prov.name, d0, d1)
-    lines_due = (first_tip - now).total_seconds() / 60 <= LINES_DUE_MIN
-    plan = day_plan(b["remaining_today"], pts_left, len(batch), lines_done, lines_due, len(TOA_PROP_MARKETS), len(prov.GAME_MARKETS))
-    b["plan"] = {**plan, "pts_games_left": pts_left, "batch": len(batch), "lines_done_today": lines_done, "lines_due": lines_due}
-    ids = [e for e, _ in batch[:plan["prop_games"]]]
-    mk = {e: TOA_PROP_MARKETS[:plan["markets"] + (1 if i < plan["plus_one"] else 0)] for i, e in enumerate(ids)}
-    why = (f"PLAN(day={day}, games={len(today)}, pts_left={pts_left}, share={b['daily_share']:.1f}, used={used_today})"
-           + (f"; props for {len(ids)} game(s): {','.join(TOA_PROP_MARKETS[:plan['markets']])}"
-              + (f" (+{TOA_PROP_MARKETS[plan['markets']]} for {plan['plus_one']})" if plan["plus_one"] else "") if ids else (f"; props: {perr}" if perr else ""))
-           + ("; game lines" if plan["game_lines"] else ""))
-    if batch and len(ids) < len(batch):
-        why += f"; BUDGET: {len(batch) - len(ids)} game(s) without props"
-    return plan["game_lines"], ids, mk, why, b
+    plan = window_plan(rows, budget, True, len(prov.GAME_MARKETS), TOA_PROP_MARKETS[1:5])     # props budget only
+    # the day's single game-lines sweep has its own reserve; it never takes a credit from player lines
+    plan["game_lines"] = bool(rows) and not lines_done and (rem is None or rem - reserve >= len(prov.GAME_MARKETS))
+    b.update({"window_budget": round(budget, 2), "spent_on_window_games": spent, "lines_done_today": lines_done,
+              "plan": {"calls": len(plan["calls"]), "game_lines": plan["game_lines"], "reserved_pts": plan["reserved_pts"], "spare": plan["spare"]}})
+    why = (f"PLAN24H(games={len(rows)}, per_game={per_game:.2f}, budget={budget:.1f}); "
+           + "; ".join(f"{r['gid']}:{','.join(plan['calls'][r['eid']])}" for r in rows if r["eid"] in plan["calls"])
+           + ("; game lines" if plan["game_lines"] else "") + (f"; events: {err}" if err else ""))
+    return plan["game_lines"], plan["calls"], why, b
 
 
 COVER_BACK_H, COVER_AHEAD_H = 8, HORIZON_H + 6
@@ -255,7 +254,8 @@ def main():
                 st["coverage"] = coverage(prov, games, tidx, NOW)
             prop_ids, prop_mk = [], []
             if name == "the_odds_api":
-                go, prop_ids, prop_mk, why, b = toa_decide(prov, store, pending, games, tidx, NOW)
+                go, prop_mk, why, b = toa_decide(prov, store, pending, games, tidx, NOW)
+                prop_ids = list(prop_mk)
             else:
                 go, why, est, b = policy(prov, store, pending, NOW)
             st.update({"decision": why, "budget": {k: round(v, 1) if isinstance(v, float) else v for k, v in b.items() if v is not None}})

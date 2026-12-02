@@ -153,6 +153,22 @@ class OddsStore:
                                    "AND headers LIKE '%\"game_lines\"%' AND requested_at>=? AND requested_at<? LIMIT 1",
                                    (provider, start_iso, end_iso)).fetchone())
 
+    def _calls_since(self, provider: str, since_iso: str):
+        for (h,) in self.c.execute("SELECT headers FROM odds_fetches WHERE provider=? AND synthetic=0 AND requested_at>=?", (provider, since_iso)):
+            try:
+                for x in (json.loads(h or "{}") or {}).get("calls") or []:
+                    yield x
+            except (ValueError, AttributeError):
+                continue
+
+    def event_spend(self, provider: str, provider_event_id: str, since_iso: str = "2026-01-01") -> int:
+        """Credits the provider reported for player-market calls on this event (V37 per-game budget)."""
+        return sum(int(x.get("cost") or 0) for x in self._calls_since(provider, since_iso)
+                   if x.get("type") == "props" and str(x.get("event")) == str(provider_event_id))
+
+    def props_spend_since(self, provider: str, since_iso: str) -> int:
+        return sum(int(x.get("cost") or 0) for x in self._calls_since(provider, since_iso) if x.get("type") == "props")
+
     def last_remaining(self, provider: str) -> int | None:
         """The provider's own remaining-credits counter from the latest call that reported it."""
         for (h,) in self.c.execute("SELECT headers FROM odds_fetches WHERE provider=? AND synthetic=0 ORDER BY requested_at DESC LIMIT 20", (provider,)):
