@@ -5,8 +5,8 @@ three models each have a frozen snapshot created BEFORE tip. Each model is repre
 snapshot; projections are those of its published scenario. Only (game, player, market) observations that the three
 models projected and the final box settles are compared, so every model faces exactly the same questions.
 
-Real lines: the last pre-tip quote of each (game, book, player, market, line) with both sides priced. Each model is
-scored with ITS OWN last snapshot created before that quote was captured, through the same chain the page uses
+Real lines: the last pre-tip evaluation of each (game, book, player, market, line) with both sides priced. Each model is
+scored with ITS OWN last snapshot existing when the page evaluated that quote (Champion: the very snapshot the page used), through the same chain the page uses
 (exact Monte Carlo counts -> P(over/under/push) -> BETA_MKT once, half lines only). The line the page shows is the one
 with the most balanced prices per player and market.
 
@@ -96,9 +96,9 @@ class Model:
             self.snaps[gid].append((ca, sid))
         self._proj, self._dist, self._lab = {}, {}, {}
 
-    def snapshot_before(self, gid, t):
+    def snapshot_before(self, gid, t, inclusive=False):
         s = self.snaps.get(gid) or []
-        k = bisect.bisect_left([x[0] for x in s], t) - 1     # created strictly before t
+        k = (bisect.bisect_right if inclusive else bisect.bisect_left)([x[0] for x in s], t) - 1   # created before (or at) t
         return s[k][1] if k >= 0 else None
 
     def label(self, sid):
@@ -328,7 +328,11 @@ def _lines(D, M, games, boxes, snap_of, cal, rank_of, player_rows):
         if cap >= tip or (sca or "") >= tip:
             continue
         po, pu = (pr, pro) if side == "over" else (pro, pr)
-        last[(gid, book, pid, mk, line)] = {"gid": gid, "tip": tip, "pid": pid, "mk": mk, "line": line, "cap": cap, "po": po, "pu": pu,
+        k_ = (gid, book, pid, mk, line)
+        at = max(cap, sca or cap)                          # the moment the page evaluated this quote
+        if k_ in last and last[k_]["at"] > at:
+            continue
+        last[k_] = {"gid": gid, "tip": tip, "pid": pid, "mk": mk, "line": line, "cap": cap, "at": at, "po": po, "pu": pu,
                                             "stored_over": pm if side == "over" else pmo, "gap": abs(_implied(po) - _implied(pu))}
     E.close()
     shown = {}
@@ -341,7 +345,7 @@ def _lines(D, M, games, boxes, snap_of, cal, rank_of, player_rows):
         b = boxes.get(x["gid"])
         pr = {}
         for k, m in M.items():
-            sid = m.snapshot_before(x["gid"], x["cap"])
+            sid = m.snapshot_before(x["gid"], x["at"], inclusive=True)    # each model's latest snapshot at that moment
             d = m.dist(sid, x["pid"], x["mk"]) if sid else None
             if d is None:
                 break

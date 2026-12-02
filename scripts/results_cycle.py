@@ -493,7 +493,7 @@ def backfill(rdb, keys, off, names, directory, roster_of):
     if not keys.get("highlightly"):
         return {"state": "NO_KEY"}
     done = {r[0] for r in rdb.execute("SELECT game_id FROM alt_box_supplements")}
-    need = []
+    need, waiting = [], {}
     for gid, prov, box_s in rdb.execute("SELECT game_id, provider, box FROM alt_boxes"):
         if gid in off or gid in done or prov != "highlightly":
             continue
@@ -503,7 +503,10 @@ def backfill(rdb, keys, off, names, directory, roster_of):
             last = rdb.execute("SELECT MAX(at) FROM alt_backfill_attempts WHERE game_id=?", (gid,)).fetchone()[0]
             if not last or (NOW - datetime.fromisoformat(last)).total_seconds() >= BACKFILL_RETRY_H * 3600:
                 need.append((gid, box))
-    out = {"missing_fields_games": len(need), "supplemented": [], "failed": {}}
+            else:                                    # V30: visible, not silently "nothing to do"
+                why = rdb.execute("SELECT outcome FROM alt_backfill_attempts WHERE game_id=? ORDER BY at DESC LIMIT 1", (gid,)).fetchone()
+                waiting[gid] = {"last_attempt": last, "reason": why[0] if why else None}
+    out = {"missing_fields_games": len(need), "waiting_retry": waiting, "supplemented": [], "failed": {}}
     if not need:
         out["state"] = "NOTHING_TO_DO"
         return out
