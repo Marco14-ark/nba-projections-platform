@@ -85,8 +85,30 @@ def ingest(store, D: str, now_iso: str) -> dict:
         store.x("ALTER TABLE player_game_logs ADD COLUMN source TEXT")      # NULL = official play-by-play / box
     official = {r[0] for r in store.q("SELECT DISTINCT game_id FROM player_game_logs WHERE source IS NULL")}
     done = {r[0] for r in store.q("SELECT DISTINCT game_id FROM player_game_logs WHERE source IS NOT NULL")}
-    out = {"ingested": [], "skipped": {}}
-    for gid, box in final_boxes(D).items():
+    out = {"ingested": [], "skipped": {}, "fields_added": []}
+    boxes = final_boxes(D)
+    # V29: a verified game already written whose box later gained fields (FTA backfill): fill only NULL fields
+    for gid in sorted(done):
+        box = boxes.get(gid)
+        if not box or box.get("_source", "NBA_OFFICIAL") == "NBA_OFFICIAL":
+            continue
+        if not store.q("SELECT 1 FROM player_game_logs WHERE game_id=? AND played=1 AND fta IS NULL", (gid,)):
+            continue
+        n = 0
+        for key in ("homeTeam", "awayTeam"):
+            for p in box[key]["players"]:
+                st = p.get("statistics") or {}
+                if str(p.get("played")) != "1" or st.get("freeThrowsAttempted") is None:
+                    continue
+                vals = [st.get(k) for k in ("freeThrowsAttempted", "freeThrowsMade", "turnovers", "reboundsOffensive", "reboundsDefensive",
+                                            "steals", "blocks", "foulsPersonal", "plusMinusPoints")]
+                store.x("""UPDATE player_game_logs SET fta=COALESCE(fta,?), ftm=COALESCE(ftm,?), tov=COALESCE(tov,?), oreb=COALESCE(oreb,?),
+                           dreb=COALESCE(dreb,?), stl=COALESCE(stl,?), blk=COALESCE(blk,?), pf=COALESCE(pf,?), plus_minus=COALESCE(plus_minus,?)
+                           WHERE game_id=? AND player_id=? AND source IS NOT NULL""", (*vals, gid, f"P{p['personId']}"))
+                n += 1
+        if n:
+            out["fields_added"].append(gid)
+    for gid, box in boxes.items():
         if gid in official or gid in done or box.get("_source", "NBA_OFFICIAL") == "NBA_OFFICIAL":
             continue
         g = store.q("SELECT * FROM games WHERE game_id=?", (gid,))

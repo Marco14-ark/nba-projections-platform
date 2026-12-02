@@ -157,3 +157,19 @@ No agrega puntos. El Champion no cambia.
 2. **Líneas reales:** al menos 300 props de PTS liquidadas y 100 de T1, para medir si el modelo frente a la casa mejora (Brier y log loss) y si la proporción Over/Under se acerca a la real.
 3. **Asimetría de la distribución:** verificar con PIT prospectivo si la media − mediana de 0.58 en PTS es real o excesiva. Si es excesiva, es otro challenger, no un ajuste.
 4. **Tasas estimadas (V28):** decidir cómo obtener FTA para los box de Highlightly antes de crear su shadow.
+
+## 8. `STACK_V15_EST_RATES` y recuperación de FTA (aprobado el 1 dic)
+
+**Shadow `STACK_V15_EST_RATES`** (solo shadow):
+- Usa `RatesConfig(pbp_estimate=True)`.
+- Los campos de jugada por jugada de los partidos verificados recientes se estiman desde su box score (`nba_platform/sim/pbp_estimate.py`). En los partidos oficiales no cambia nada.
+- **Reglas de seguridad:**
+  - Un partido se estima solo si **todas** las filas jugadas de **ambos** equipos tienen FGA, FGM, 3PA, 3PM, FTA, OREB, TOV y PTS. Un dato faltante nunca se toma como 0.
+  - Solo se usan partidos anteriores a la fecha del pronóstico.
+- **Comprobación:** con los mismos datos, el estimador de producción reproduce exactamente el del estudio V28. El error frente a los datos oficiales es idéntico, y en la tasa de uso es 6 veces menor que con tasas atrasadas.
+
+**Recuperación de FTA** (`results_cycle.backfill`):
+- **Qué recupera:** los box de Highlightly aceptados antes de V25 se vuelven a pedir con baja prioridad, después de los quintetos previos y de los resultados pendientes. El tope es de 12 consultas por corrida, dentro del presupuesto diario gratuito.
+- **Qué guarda:** solo los campos que faltan, en la tabla append-only `alt_box_supplements`, y solo si todos los campos verificados de todos los jugadores son idénticos al box aceptado (minutos, PTS, REB, AST, 3PM, FGM, FGA, 3PA y si jugó).
+- **Lo que nunca cambia:** el box aceptado no se modifica. `final_boxes` solo rellena campos ausentes y nunca sobrescribe uno existente.
+- **Registros del modelo:** las filas verificadas ya escritas reciben solo los campos que tenían en NULL.

@@ -78,11 +78,16 @@ SHADOWS = {"STACK_V3_SIGMA": {"sigma_dof_correct": True, "sigma_dof_scope": "sta
            # V29 USAGE_V2 challenger (shadow only, never auto-promoted): usage prior k_use 150 -> 50 and a usage-only
            # recency half-life of 20 games. Fixes the measured compression of high-volume players' usage (walk-forward
            # holdout, 395 games: top-30 volume players PTS bias -1.63 -> -1.15, PTS CRPS -0.015 [-0.020, -0.010]).
-           "STACK_V14_USAGE": {}}
+           "STACK_V14_USAGE": {},
+           # V28/V29 EST_RATES challenger (shadow only): play-by-play fields of verified recent games estimated from their
+           # box score (nba_platform/sim/pbp_estimate.py) so the rates are not frozen at the last official play-by-play.
+           # Walk-forward: matches rates fitted on full official data; beats stale rates (CRPS -0.007/-0.020/-0.035 at 7/14/21 days).
+           "STACK_V15_EST_RATES": {}}
 SHADOW_ARGS = {"STACK_V12_LINEUPS": ["--reported-lineups", os.path.join(D, "live", "lineups_reported.json")]}
 SHADOW_RATES = {"STACK_V5_PACE": {"pace_norm": "team_mean"},
                 "STACK_V13_TOTALS": {"env_recent_games": 50, "k_env_games": 10.0},
-                "STACK_V14_USAGE": {"k_use": 50.0, "hl_use_games": 20.0}}     # V9: pace without double-counted environment
+                "STACK_V14_USAGE": {"k_use": 50.0, "hl_use_games": 20.0},
+                "STACK_V15_EST_RATES": {"pbp_estimate": True}}     # V9: pace without double-counted environment
 SHADOW_JOINT = {"STACK_V9_COHERENT": {"script_coherent_sd": 8.0},
                 "STACK_V8_TEAMVAR": {"team_use_sd": 0.0415, "team_tov_sd": 0.0612, "team_trip_sd": 0.0686}}
 if "--no-shadow" not in sys.argv:

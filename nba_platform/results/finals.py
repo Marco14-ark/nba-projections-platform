@@ -32,6 +32,23 @@ def final_boxes(data_dir: str) -> dict[str, dict]:
                     out[gid] = json.loads(box)
         except sqlite3.OperationalError:
             pass
+        try:
+            # V29: fields missing from an accepted box, re-fetched with every verified field identical (results_cycle
+            # backfill); only fills fields the box does not have, never overwrites one
+            for gid, fields, added in c.execute("SELECT game_id, fields, added_at FROM alt_box_supplements"):
+                b = out.get(gid)
+                if b is None or b.get("_source", "NBA_OFFICIAL") == "NBA_OFFICIAL":
+                    continue
+                f = json.loads(fields)
+                for k in ("homeTeam", "awayTeam"):
+                    for pl in b[k]["players"]:
+                        for bk, v in (f.get(f"P{pl['personId']}") or {}).items():
+                            st = pl.setdefault("statistics", {})
+                            if st.get(bk) is None:
+                                st[bk] = v
+                b["_supplemented_at"] = added
+        except sqlite3.OperationalError:
+            pass
         c.close()
     return out
 

@@ -65,6 +65,9 @@ class RatesConfig:
     # of the whole season-to-date (late-November 2026 scoring fell: real totals 228.6 -> 214.4 while projections stayed
     # ~227). 0 = champion (season-to-date).
     env_recent_games: int = 0
+    # V29 STACK_V15_EST_RATES (shadow only): estimate the play-by-play fields of verified recent games from their box
+    # score (nba_platform/sim/pbp_estimate.py) instead of leaving those games out of the rates. False = champion.
+    pbp_estimate: bool = False
 
     def digest(self) -> str:
         d = asdict(self)
@@ -74,6 +77,8 @@ class RatesConfig:
             del d["hl_use_games"]
         if d["env_recent_games"] == 0:          # champion fingerprint stays byte-identical
             del d["env_recent_games"]
+        if not d["pbp_estimate"]:
+            del d["pbp_estimate"]
         return sha(d)
 
 
@@ -95,6 +100,10 @@ class OpportunityRates:
         self.as_of = as_of
         if len(logs) and (logs["game_date_et"] >= as_of).any():
             raise ValueError("leakage guard: logs contain games on/after as_of")
+        self.estimated_games: list[str] = []
+        if self.cfg.pbp_estimate:
+            from .pbp_estimate import estimate_missing
+            logs, games, self.estimated_games = estimate_missing(logs, games[games["game_date_et"] < as_of])
         games = games[games["game_date_et"] < as_of]
         season = _season_start(as_of)
         p = logs[logs["played"] == 1].copy()

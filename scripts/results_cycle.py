@@ -16,6 +16,7 @@ Why: cdn.nba.com answers 403 to GitHub runners, so finished games stopped settli
     scenarios are skipped unless every condition is decided by the box), logged to live/settlement_audit.jsonl.
 An official box, if it ever arrives, always wins (the official path settles first; accepted alt boxes are kept for audit).
 Without keys: state NO_KEY, nothing fetched."""
+from __future__ import annotations
 import gzip, json, os, re, sqlite3, sys
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
@@ -40,7 +41,42 @@ MIN_VERIFIED, MIN_EXACT_SHARE = 10, 0.95
 # parsed data, attempts and verification belong to one parser version: a parser fix re-verifies from scratch
 TAG = {"highlightly": f"highlightly@v{Highlightly.PARSER_VERSION}", "dunkapi": f"dunkapi@v{DunkAPI.PARSER_VERSION}"}
 COMPARE = ("pts", "reb", "ast", "fg3m", "fgm", "fga", "fg3a")
-COMPARE_RULE = "v2"         # v2: < 1 official minute with every stat 0 equals a whole-minute provider's 0
+COMPARE_RULE = "v2"
+# V29: accepted Highlightly boxes parsed before V25 lack FTA/FTM/TOV/OREB/DREB (and V27 fields). A low-priority backfill
+# re-fetches those games (free daily budget, after pregame lineups and pending results) and stores ONLY the missing
+# fields in alt_box_supplements, and only when every verified field (minutes, pts/reb/ast/3PM/FGM/FGA/3PA, played) of
+# every player is identical to the accepted box. The accepted box itself is never changed (append-only).
+SUPP_FIELDS = (("freeThrowsAttempted", "fta"), ("freeThrowsMade", "ftm"), ("turnovers", "tov"), ("reboundsOffensive", "oreb"),
+               ("reboundsDefensive", "dreb"), ("steals", "stl"), ("blocks", "blk"), ("foulsPersonal", "pf"), ("plusMinusPoints", "plus_minus"))
+CORE = (("points", "pts"), ("reboundsTotal", "reb"), ("assists", "ast"), ("threePointersMade", "fg3m"), ("fieldGoalsMade", "fgm"),
+        ("fieldGoalsAttempted", "fga"), ("threePointersAttempted", "fg3a"))
+BACKFILL_MAX_CALLS, BACKFILL_RETRY_H = 12, 20
+
+
+def supplement_from(box: dict, rows: list[dict]) -> tuple[dict | None, str]:
+    """Missing fields of an accepted box from a re-fetched parse, or (None, reason) if any verified field differs."""
+    new = {r["player_id"]: r for r in rows}
+    out = {}
+    for key in ("homeTeam", "awayTeam"):
+        for p in box[key]["players"]:
+            pid = f"P{p['personId']}"
+            r = new.get(pid)
+            if r is None:
+                return None, f"{pid} missing in the re-fetched box"
+            stt = p.get("statistics") or {}
+            if (p.get("played") == "1") != bool(r["played"]):
+                return None, f"{pid} played differs"
+            if abs((iso_duration_minutes(stt.get("minutes")) or 0.0) - (r["minutes"] or 0.0)) > 0.02:
+                return None, f"{pid} minutes differ"
+            for bk, rk in CORE:
+                if (stt.get(bk) or 0) != (r.get(rk) or 0):
+                    return None, f"{pid} {bk} differs"
+            add = {bk: r.get(rk) for bk, rk in SUPP_FIELDS if stt.get(bk) is None and r.get(rk) is not None}
+            if p.get("played") == "1" and stt.get("freeThrowsAttempted") is None and "freeThrowsAttempted" not in add:
+                return None, f"{pid} FTA still missing"
+            if add:
+                out[pid] = add
+    return (out, "ok") if out else (None, "nothing missing")         # v2: < 1 official minute with every stat 0 equals a whole-minute provider's 0
 SCHEMA = """CREATE TABLE IF NOT EXISTS alt_results (provider TEXT, event_id TEXT, game_id TEXT, fetched_at TEXT, payload TEXT,
               PRIMARY KEY (provider, event_id, fetched_at));
             CREATE TABLE IF NOT EXISTS alt_attempts (provider TEXT, game_id TEXT, at TEXT, outcome TEXT, PRIMARY KEY (provider, game_id, at));
@@ -49,6 +85,11 @@ SCHEMA = """CREATE TABLE IF NOT EXISTS alt_results (provider TEXT, event_id TEXT
             CREATE TABLE IF NOT EXISTS alt_usage (provider TEXT, at TEXT, calls INTEGER, credits INTEGER, PRIMARY KEY (provider, at));
             CREATE TABLE IF NOT EXISTS alt_boxes (game_id TEXT PRIMARY KEY, provider TEXT, box TEXT, checks TEXT, accepted_at TEXT);
             CREATE TABLE IF NOT EXISTS alt_settled (game_id TEXT, db TEXT, provider TEXT, settled_at TEXT, result TEXT, PRIMARY KEY (game_id, db));
+            CREATE TABLE IF NOT EXISTS alt_box_supplements (game_id TEXT PRIMARY KEY, provider TEXT, fields TEXT, fetched_at TEXT,
+              checks TEXT, added_at TEXT);
+            CREATE TABLE IF NOT EXISTS alt_backfill_attempts (game_id TEXT, at TEXT, outcome TEXT, PRIMARY KEY (game_id, at));
+            CREATE TRIGGER IF NOT EXISTS trg_abs_upd BEFORE UPDATE ON alt_box_supplements BEGIN SELECT RAISE(ABORT,'alt_box_supplements is append-only'); END;
+            CREATE TRIGGER IF NOT EXISTS trg_abs_del BEFORE DELETE ON alt_box_supplements BEGIN SELECT RAISE(ABORT,'alt_box_supplements is append-only'); END;
             CREATE TRIGGER IF NOT EXISTS trg_ab_upd BEFORE UPDATE ON alt_boxes BEGIN SELECT RAISE(ABORT,'alt_boxes is append-only'); END;
             CREATE TRIGGER IF NOT EXISTS trg_ab_del BEFORE DELETE ON alt_boxes BEGIN SELECT RAISE(ABORT,'alt_boxes is append-only'); END;"""
 
@@ -441,8 +482,85 @@ def main():
     rdb.commit()
     st["settled"] = settled
     st["pending_games"] = [g["game_id"] for g in pending if not rdb.execute("SELECT 1 FROM alt_boxes WHERE game_id=?", (g["game_id"],)).fetchone()]
+    st["backfill"] = backfill(rdb, keys, off, names, directory, roster_of)
     json.dump(st, open(sp, "w"), indent=1, default=str)
     print(json.dumps(st, indent=1, default=str))
+
+
+def backfill(rdb, keys, off, names, directory, roster_of):
+    """V29 low-priority FTA backfill (see SUPP_FIELDS). Budget: what the shared plan allows for results, minus what this
+    run already used, capped at BACKFILL_MAX_CALLS; one matches() call per date + one box() call per game."""
+    if not keys.get("highlightly"):
+        return {"state": "NO_KEY"}
+    done = {r[0] for r in rdb.execute("SELECT game_id FROM alt_box_supplements")}
+    need = []
+    for gid, prov, box_s in rdb.execute("SELECT game_id, provider, box FROM alt_boxes"):
+        if gid in off or gid in done or prov != "highlightly":
+            continue
+        box = json.loads(box_s)
+        if any(p.get("played") == "1" and (p.get("statistics") or {}).get("freeThrowsAttempted") is None
+               for k in ("homeTeam", "awayTeam") for p in box[k]["players"]):
+            last = rdb.execute("SELECT MAX(at) FROM alt_backfill_attempts WHERE game_id=?", (gid,)).fetchone()[0]
+            if not last or (NOW - datetime.fromisoformat(last)).total_seconds() >= BACKFILL_RETRY_H * 3600:
+                need.append((gid, box))
+    out = {"missing_fields_games": len(need), "supplemented": [], "failed": {}}
+    if not need:
+        out["state"] = "NOTHING_TO_DO"
+        return out
+    from nba_platform.sources.hl_budget import available as _hl_available
+    used_day = rdb.execute("SELECT COALESCE(SUM(calls),0) FROM alt_usage WHERE provider='highlightly' AND substr(at,1,10)=?",
+                           (NOW.date().isoformat(),)).fetchone()[0]
+    budget = min(BACKFILL_MAX_CALLS, HL_DAILY - used_day, _hl_available(D, NOW, "results"))
+    if budget < 2:
+        out["state"] = "BUDGET"
+        return out
+    c = sqlite3.connect(f"file:{os.path.join(D, 'live', 'prospective.db')}?mode=ro", uri=True); c.row_factory = sqlite3.Row
+    gm = {gid: dict(c.execute("SELECT * FROM games WHERE game_id=?", (gid,)).fetchone() or {}) for gid, _ in need}
+    c.close()
+    tidx = team_index([{"team_id": t[0], "tricode": t[1], "city": t[2], "name": t[3]} for t in TEAMS])
+    by_date = {}
+    for gid, box in need:
+        g = gm.get(gid)
+        if g:
+            by_date.setdefault(datetime.fromisoformat(g["tip_utc"].replace("Z", "+00:00")).astimezone(ET).date().isoformat(), []).append((gid, box))
+    api = Highlightly(keys["highlightly"])
+    for d, lst in sorted(by_date.items(), reverse=True):
+        if api.calls >= budget - 1:
+            break
+        ms, err = api.matches(d)
+        if err:
+            out["failed"][d] = err
+            if err in ("HTTP_401", "HTTP_403", "HTTP_402", "HTTP_429"):
+                break
+            continue
+        gs = [gm[gid] for gid, _ in lst]
+        for m in ms:
+            eid, hn, an, sa = hl_match_fields(m)
+            gid, _ = match_event(hn, an, sa, gs, tidx)
+            box = next((b for g_, b in lst if g_ == gid), None)
+            if box is None or api.calls >= budget:
+                continue
+            raw, err = api.box(eid)
+            p = Highlightly.parse(m, raw) if not err else None
+            if not p:
+                rdb.execute("INSERT OR IGNORE INTO alt_backfill_attempts VALUES (?,?,?)", (gid, NOW.isoformat(), err or "UNPARSEABLE"))
+                continue
+            rdb.execute("INSERT OR IGNORE INTO alt_results VALUES (?,?,?,?,?)", (TAG["highlightly"], p["event_id"], gid, NOW.isoformat(), json.dumps(p)))
+            g = gm[gid]
+            rows, probs = map_rows(p, roster_of(gid), directory, {"home": g["home_team_id"], "away": g["away_team_id"]})
+            sup, why = supplement_from(box, rows) if rows is not None else (None, "identification failed")
+            rdb.execute("INSERT OR IGNORE INTO alt_backfill_attempts VALUES (?,?,?)", (gid, NOW.isoformat(), why))
+            if sup:
+                rdb.execute("INSERT OR IGNORE INTO alt_box_supplements VALUES (?,?,?,?,?,?)",
+                            (gid, "highlightly", json.dumps(sup), NOW.isoformat(),
+                             json.dumps({"core_fields_identical": True, "fields": sorted({k for v in sup.values() for k in v})}), NOW.isoformat()))
+                out["supplemented"].append(gid)
+            else:
+                out["failed"][gid] = why
+    rdb.execute("INSERT OR REPLACE INTO alt_usage VALUES (?,?,?,?)", ("highlightly", NOW.isoformat() + "#backfill", api.calls, api.credits))
+    rdb.commit()
+    out.update({"state": "OK", "calls": api.calls})
+    return out
 
 
 if __name__ == "__main__":
