@@ -109,10 +109,30 @@ def divergences(tw, thr=3.0):
     return out
 
 
+def coverage():
+    """Every game since OOS_FROM: final box, and each model's first/last snapshot vs tip (why a game is in or out)."""
+    from nba_platform.results.three_way import MODELS, OOS_FROM, Model
+    from nba_platform.results.prospective_eval import _db
+    fb = final_boxes(D)
+    M = {k: Model(c) for k, c in ((k, _db(D, v)) for k, v in MODELS.items()) if c is not None}
+    P = sqlite3.connect(f"file:{os.path.join(D, 'live', 'prospective.db')}?mode=ro", uri=True)
+    out = []
+    for gid, tip, d, st in P.execute("SELECT game_id, tip_utc, game_date_et, status FROM games WHERE game_date_et >= ? AND tip_utc < ? ORDER BY tip_utc",
+                                     (OOS_FROM, datetime.now(timezone.utc).isoformat())):
+        b = fb.get(gid)
+        row = {"game_id": gid, "date": d, "tip": tip, "status": st, "final_box": bool(b), "box_source": (b.get("_source") or "NBA_OFFICIAL") if b else None}
+        for k, m in M.items():
+            s_ = m.snaps.get(gid) or []
+            row[k] = {"n": len(s_), "first": s_[0][0] if s_ else None, "pregame": m.snapshot_before(gid, tip) is not None}
+        out.append(row)
+    P.close()
+    return out
+
+
 def main(path):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     res = {"generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "data_check": data_check(),
-           "three_way": evaluate(D, detail=True)}
+           "three_way": evaluate(D, detail=True), "coverage": coverage()}
     res["v15_divergences"] = divergences(res["three_way"])
     json.dump(res, open(path, "w"), indent=1, default=lambda o: o.item() if hasattr(o, "item") else str(o))
     tw = res["three_way"]
