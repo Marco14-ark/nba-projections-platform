@@ -21,6 +21,7 @@ from nba_platform.odds.store import OddsStore
 from nba_platform.odds import rank as odds_rank
 from nba_platform.roster.validate import RosterBook, check_game as roster_check
 from nba_platform.reliability import engine as REL
+from nba_platform.reliability.scenario_impact import scenario_impact
 
 D = os.environ.get("NBA_DATA_DIR", "/home/claude/data")
 OUT = sys.argv[1]
@@ -117,6 +118,46 @@ if os.path.exists(os.path.join(D, "live", "data_quality_log.jsonl")):
     DQ = sorted((json.loads(l) for l in open(os.path.join(D, "live", "data_quality_log.jsonl")) if l.strip()), key=lambda x: x["cycle_at"])
 
 
+_V15 = {}
+
+
+def stats_impact(g, snap):
+    """V39: how much the recent games the Champion's rates lack would move THIS game's projections. STACK_V15_EST_RATES
+    is the Champion plus rates estimated from the verified box scores of those games (same minutes engine), frozen in
+    the same refresh run; the per-player difference measures the impact of the missing data. Read-only, never shown
+    as a forecast, nothing promoted."""
+    try:
+        from nba_platform.results.three_way import Model
+        if "m" not in _V15:
+            p_ = os.path.join(D, "live", "shadow_STACK_V15_EST_RATES.db")
+            _V15["m"] = Model(sqlite3.connect(f"file:{p_}?mode=ro", uri=True)) if os.path.exists(p_) else None
+            _V15["c"] = Model(c)
+        mv, mc = _V15["m"], _V15["c"]
+        if mv is None:
+            return None
+        sid = mv.same_run(g["game_id"], snap["created_at"], snap["refresh_window"], g["tip_utc"], min(NOW.isoformat(), g["tip_utc"]))
+        if not sid:
+            return None
+        pc, pv = mc.proj(snap["snapshot_id"])[0], mv.proj(sid)[0]
+        rows = []
+        for (pid, mk), (mean, *_ ) in pc.items():
+            if mk == "PTS" and (pid, "PTS") in pv and mean is not None and pv[(pid, "PTS")][0] is not None:
+                d = {k: (pv.get((pid, k)) or (None,))[0] - (pc.get((pid, k)) or (None,))[0]
+                     for k in ("PTS", "FGA", "3PA", "FTA", "MIN") if (pv.get((pid, k)) or (None,))[0] is not None and (pc.get((pid, k)) or (None,))[0] is not None}
+                rows.append((pid, d))
+        if not rows:
+            return None
+        ab = lambda k: [abs(d[k]) for _, d in rows if k in d]
+        top = max(rows, key=lambda x: abs(x[1].get("PTS", 0)))
+        return {"model": "STACK_V15_EST_RATES", "snapshot_created_at": mv.snaps and next((ca for ca, s_, _w in mv.snaps.get(g["game_id"], []) if s_ == sid), None),
+                "players": len(rows), "mean_abs_pts": round(float(np.mean(ab("PTS"))), 2), "max_abs_pts": round(float(max(ab("PTS"))), 2),
+                "max_player": pname(top[0]), "max_delta_pts": round(top[1].get("PTS", 0), 2),
+                "n_over_1pt": sum(1 for x in ab("PTS") if x >= 1.0), "mean_abs_fga": round(float(np.mean(ab("FGA"))), 2) if ab("FGA") else None,
+                "mean_abs_min": round(float(np.mean(ab("MIN"))), 2) if ab("MIN") else None}
+    except Exception as e:                       # noqa: BLE001  (diagnostic only; never blocks the export)
+        return {"error": f"{type(e).__name__}: {str(e)[:80]}"}
+
+
 def freshness(g, snap, injury_captured, odds_last):
     """What the frozen forecast could know, stated plainly: newest official stats, injury report, forecast time,
     odds time, and whether either team has played games whose results were not in the data yet."""
@@ -149,6 +190,7 @@ def freshness(g, snap, injury_captured, odds_last):
         if n:
             missing_min[TEAM[tid]["tri"]] = n
     return {"stats_through_utc": st_utc, "missing_games": missing, "missing_games_minutes_model": missing_min,
+            "stats_impact": stats_impact(g, snap) if missing else None,
             "minutes_model_through_utc": c.execute("SELECT MAX(g2.tip_utc) FROM player_game_logs l JOIN games g2 ON g2.game_id=l.game_id "
                                                    "WHERE g2.tip_utc < ?", (made,)).fetchone()[0],
             "injury_report_captured_at": injury_captured,
@@ -607,6 +649,8 @@ for g in games:
         forecast["odds"]["reason"] = no_market_reason(g, tip_dt)
     forecast["freshness"] = freshness(g, snap, (forecast.get("injury_report") or {}).get("captured_at"), forecast["odds"]["last_capture"])
     forecast["validity"] = validity(forecast, players, injuries, tip_dt, NOW, started)
+    if forecast["validity"]["status"] == "CONDITIONAL" or "CONDITIONAL" in forecast["validity"]["reasons"]:
+        forecast["validity"]["conditional_impact"] = scenario_impact(pscen, plabels, players, pname)
     # frozen snapshot data flags, judged with what is known NOW (coverage that arrived later, league deadlines)
     cov_now, due_ = {}, {}
     for side in ("home", "away"):

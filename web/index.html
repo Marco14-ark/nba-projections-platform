@@ -455,9 +455,13 @@ function qualityTag(fr) {
 }
 const VAL = { ROSTER_UNCERTAIN: ["out", "Plantilla incierta"], CURRENT: ["final", "Actualizado y evaluable"], CONDITIONAL: ["cond", "Condicionado por lesiones"], STALE_STATS: ["out", "Estadísticas incompletas"], OUTDATED: ["out", "Desactualizado"] };
 const VAL_WHY = { ROSTER_UNCERTAIN: "un jugador relevante aparece en otro equipo o sin registro oficial", OUTDATED_WINDOW: "ya corresponde una ventana más cercana al inicio", OUTDATED_AGE: "pronóstico con más de 24 h", INJURY_AFTER_SNAPSHOT: "cambio de lesiones posterior", CONDITIONAL: "depende de jugadores en duda", STALE_STATS: "faltan partidos recientes en las estadísticas" };
+// V39: a conditional publication names only the doubtful players whose absence really moves the projections
+const sigDoubts = v => (v?.conditional_impact || []).filter(o => o.significant);
+const doubtTxt = o => `${o.player}${o.max_swing_pts >= 1 ? ` (mueve ${o.max_swing_pts.toFixed(1)} pts${o.swing_player ? " a " + o.swing_player : ""})` : o.proj_min ? ` (${o.proj_min.toFixed(0)} min proyectados)` : ""}`;
 function valTag(v, hasOdds) {
   if (!v) return "";
-  const [cls, lab] = VAL[v.status] || ["", v.status];
+  let [cls, lab] = VAL[v.status] || ["", v.status];
+  if (v.status === "CONDITIONAL" && v.conditional_impact && !sigDoubts(v).length) [cls, lab] = ["mix", "Dudas de bajo impacto"];
   const why = (v.reasons || []).map(r => { const [k, ...x] = r.split(":"); return (VAL_WHY[k] || k) + (x.length ? " (" + x.join(" ") + ")" : ""); }).join(" · ");
   return `<span class="tag ${cls}" title="${esc(why)}">${esc(lab)}</span>${hasOdds === false ? ` <span class="tag">Sin cuotas</span>` : ""}`;
 }
@@ -466,6 +470,11 @@ function critAlert(f) {
   const lead = { ROSTER_UNCERTAIN: "ROSTER_UNCERTAIN", OUTDATED: "INJURY_AFTER", CONDITIONAL: "CONDITIONAL", STALE_STATS: "STALE_STATS" }[v.status] || "";
   const rs = [...(v.reasons || [])].sort((a, b) => (b.startsWith(lead) ? 1 : 0) - (a.startsWith(lead) ? 1 : 0) || (b.startsWith("OUTDATED_WINDOW") ? 1 : 0) - (a.startsWith("OUTDATED_WINDOW") ? 1 : 0));
   const why = rs.map(r => { const [k, ...x] = r.split(":"); return (VAL_WHY[k] || k) + (x.length && k !== "OUTDATED_AGE" ? " (" + x.join(" ").slice(0, 80) + ")" : ""); });
+  if (v.status === "CONDITIONAL" && v.conditional_impact) {
+    const sig = sigDoubts(v), low = v.conditional_impact.length - sig.length;
+    if (!sig.length) return `<div class="small muted">Escenarios por jugadores en duda de bajo impacto (ningún compañero cambia 1 punto o más). Sin probabilidad única contra las casas hasta conocer su estado.</div>`;
+    return `<div class="alert1"><b>Condicionado por lesiones</b> · ${esc(sig.map(doubtTxt).join("; "))}${low ? ` <span class="muted">+${low} duda${low > 1 ? "s" : ""} de bajo impacto</span>` : ""}</div>`;
+  }
   return `<div class="alert1"><b>${esc(VAL[v.status]?.[1] || v.status)}</b> · ${esc(why[0] || "")}${why.length > 1 ? ` <span class="muted">+${why.length - 1}</span>` : ""}</div>`;
 }
 function valNote(v) {
@@ -480,7 +489,9 @@ function freshBlock(d) {
   return `<div class="card fresh"><div class="section-title"><h3>Frescura de los datos de este pronóstico</h3>${qualityTag(fr)}</div>
     <div class="kv">${it("Última estadística disponible", fr.stats_through_utc ? esc(tfmt(fr.stats_through_utc)) : "—")}${it("Reporte de lesiones", fr.injury_report_captured_at ? esc(tfmt(fr.injury_report_captured_at)) : "sin reporte")}
       ${it("Pronóstico generado", esc(tfmt(fr.forecast_at)))}${it("Cuotas actualizadas", fr.odds_updated_at ? esc(tfmt(fr.odds_updated_at)) : "sin cuotas reales")}</div>
-    ${miss.length ? `<div class="small warnline">Este pronóstico no incluye ${miss.map(([t, n]) => `${n} partido${n > 1 ? "s" : ""} reciente${n > 1 ? "s" : ""} de ${esc(t)}`).join(" ni ")}: sus resultados aún no estaban disponibles (nba.com bloquea la descarga automática). No es equivalente a un pronóstico con datos completos.</div>` : ""}
+    ${miss.length ? `<div class="small warnline">Las tasas de tiro y uso de este pronóstico no incluyen ${miss.map(([t, n]) => `${n} partido${n > 1 ? "s" : ""} reciente${n > 1 ? "s" : ""} de ${esc(t)}`).join(" ni ")}: falta la jugada por jugada oficial (zonas de tiro y posesiones en cancha), que nba.com no entrega a la nube y ninguna fuente gratuita autorizada ofrece.
+      ${Object.keys(fr.missing_games_minutes_model || {}).length ? `También faltan sus minutos (${Object.entries(fr.missing_games_minutes_model).map(([t, n]) => `${esc(t)}: ${n}`).join(", ")}).` : `Sus minutos, tiros intentados, puntos, rebotes y asistencias sí están verificados (box de Highlightly${fr.minutes_model_through_utc ? ` hasta ${esc(tfmt(fr.minutes_model_through_utc))}` : ""}).`}
+      ${fr.stats_impact && fr.stats_impact.mean_abs_pts != null ? `Impacto medido: con tasas estimadas a partir de esos boxes (modelo en observación V15, mismo ciclo) los puntos proyectados cambian en promedio ${fr.stats_impact.mean_abs_pts.toFixed(2)} y como máximo ${fr.stats_impact.max_abs_pts.toFixed(1)} (${esc(fr.stats_impact.max_player)}); ${fr.stats_impact.n_over_1pt} de ${fr.stats_impact.players} jugadores cambian 1 punto o más.` : ""}</div>` : ""}
     ${fr.data_state === "DEGRADED" && !miss.length ? `<div class="small muted">Generado en modo degradado (calendario guardado del ${esc(fr.schedule_captured_at ? tfmt(fr.schedule_captured_at) : "—")}, sin titulares confirmados).</div>` : ""}
     ${fr.schedule_check ? `<div class="small ${fr.schedule_check === "VERIFIED" || fr.schedule_check === "TIME_CHANGED" ? "muted" : "warnline"}">Calendario de este partido: ${esc(SCHED_ES[fr.schedule_check] || fr.schedule_check)}${fr.schedule_verified_at ? ` el ${esc(tfmt(fr.schedule_verified_at))}` : ""} con ${esc(Object.entries(fr.schedule_sources || {}).filter(([, v]) => v === "OK").map(([k]) => SRC_ES[k] || k).join(" y ") || "ninguna fuente disponible")}.</div>` : ""}</div>`;
 }
