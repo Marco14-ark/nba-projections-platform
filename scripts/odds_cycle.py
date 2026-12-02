@@ -178,9 +178,10 @@ def toa_decide(prov, store, pending, games, tidx, now):
     plan = day_plan(b["remaining_today"], pts_left, len(batch), lines_done, lines_due, len(TOA_PROP_MARKETS), len(prov.GAME_MARKETS))
     b["plan"] = {**plan, "pts_games_left": pts_left, "batch": len(batch), "lines_done_today": lines_done, "lines_due": lines_due}
     ids = [e for e, _ in batch[:plan["prop_games"]]]
-    mk = TOA_PROP_MARKETS[:plan["markets"]]
+    mk = {e: TOA_PROP_MARKETS[:plan["markets"] + (1 if i < plan["plus_one"] else 0)] for i, e in enumerate(ids)}
     why = (f"PLAN(day={day}, games={len(today)}, pts_left={pts_left}, share={b['daily_share']:.1f}, used={used_today})"
-           + (f"; props for {len(ids)} game(s): {','.join(mk)}" if ids else (f"; props: {perr}" if perr else ""))
+           + (f"; props for {len(ids)} game(s): {','.join(TOA_PROP_MARKETS[:plan['markets']])}"
+              + (f" (+{TOA_PROP_MARKETS[plan['markets']]} for {plan['plus_one']})" if plan["plus_one"] else "") if ids else (f"; props: {perr}" if perr else ""))
            + ("; game lines" if plan["game_lines"] else ""))
     if batch and len(ids) < len(batch):
         why += f"; BUDGET: {len(batch) - len(ids)} game(s) without props"

@@ -126,6 +126,34 @@ def check(D=D, cycle_log=None, steps=None, now=None):
                 if gap > 75:
                     add("CYCLES_MISSED", "CRITICAL" if gap > 180 else "WARN", f"{gap:.0f} min since the previous cycle (expected 30)")
         P.close()
+    # ------------------------------------------------ V32: every compared model frozen before tip (Champion + V14 + V15)
+    try:
+        cmp_ = {"STACK_V14_USAGE": "V14", "STACK_V15_EST_RATES": "V15"}
+        if os.path.exists(pp):
+            P2 = sqlite3.connect(f"file:{pp}?mode=ro", uri=True)
+            soon = P2.execute("SELECT game_id, tip_utc FROM games WHERE tip_utc > ? AND tip_utc < ?",
+                              ((now - timedelta(hours=6)).isoformat(), (now + timedelta(minutes=60)).isoformat())).fetchall()
+            champ = {g for g, in P2.execute("SELECT DISTINCT game_id FROM forecast_snapshots")}
+            P2.close()
+            for stack, lab in cmp_.items():
+                sp = os.path.join(D, "live", f"shadow_{stack}.db")
+                if not os.path.exists(sp):
+                    continue
+                S2 = sqlite3.connect(f"file:{sp}?mode=ro", uri=True)
+                for gid, tip in soon:
+                    if gid not in champ:
+                        continue
+                    pre = S2.execute("SELECT 1 FROM forecast_snapshots WHERE game_id=? AND created_at < ? LIMIT 1", (gid, tip)).fetchone()
+                    if pre:
+                        continue
+                    if _dt(tip) <= now:
+                        incidents.append({"key": f"{gid}:{lab}:NO_PREGAME", "code": "SHADOW_NO_PREGAME_SNAPSHOT", "game_id": gid,
+                                          "model": lab, "tip_utc": tip})
+                    else:
+                        add("SHADOW_NO_PREGAME_SNAPSHOT", "WARN", f"{lab} has no snapshot for {gid} (tip {tip[:16]})", f"{gid}:{lab}")
+                S2.close()
+    except (OSError, sqlite3.Error):
+        pass
     # ------------------------------------------------ data parity: every stack must hold the same verified recent games
     try:
         def _alt(p_):

@@ -67,4 +67,7 @@ def day_plan(remaining_today: float, pts_games_left: int, batch: int, lines_done
         elif spare + 1e-9 >= lines_cost:
             spare -= lines_cost                               # keep the day's single sweep for later
     k = (1 + min(n_markets - 1, int(spare // n))) if n else 0
-    return {"prop_games": n, "markets": k, "game_lines": buy_lines, "kept_for_later_pts": keep, "spare_after": round(spare - (k - 1) * n if n else spare, 2)}
+    left = spare - (k - 1) * n if n else spare
+    plus = min(n, int(left + 1e-9)) if n and k < n_markets else 0      # leftover: one more market for the first games
+    return {"prop_games": n, "markets": k, "plus_one": plus, "game_lines": buy_lines, "kept_for_later_pts": keep,
+            "spare_after": round(left - plus, 2)}

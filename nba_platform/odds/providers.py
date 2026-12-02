@@ -235,8 +235,11 @@ class TheOddsAPI(Provider):
         calls = [(f"{self.BASE}/odds", {**base, "markets": ",".join(self.GAME_MARKETS)}, len(self.GAME_MARKETS))] if game_lines else []
         ev_base = {k: v for k, v in base.items() if not k.startswith("commenceTime")}
         for eid in prop_event_ids:
-            calls.append((f"{self.BASE}/events/{eid}/odds", {**ev_base, "markets": ",".join(prop_markets)}, len(prop_markets)))
-            res.markets_checked += [(str(eid), TOA_PLAYER_MARKETS[m]) for m in prop_markets if m in TOA_PLAYER_MARKETS]
+            mks = prop_markets.get(eid, []) if isinstance(prop_markets, dict) else list(prop_markets)   # V32: per-event market list
+            if not mks:
+                continue
+            calls.append((f"{self.BASE}/events/{eid}/odds", {**ev_base, "markets": ",".join(mks)}, len(mks)))
+            res.markets_checked += [(str(eid), TOA_PLAYER_MARKETS[m]) for m in mks if m in TOA_PLAYER_MARKETS]
         for url, params, est in calls:
             try:
                 r = self._get(url, params)

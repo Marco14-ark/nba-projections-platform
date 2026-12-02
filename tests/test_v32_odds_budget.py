@@ -60,3 +60,53 @@ def test_store_day_usage_excludes_results_call_and_reads_provider_counter():
     assert s.game_lines_between("the_odds_api", "2026-12-02T05:00:00+00:00", "2026-12-03T05:00:00+00:00")
     assert not s.game_lines_between("the_odds_api", "2026-12-03T05:00:00+00:00", "2026-12-04T05:00:00+00:00")
     assert s.last_remaining("the_odds_api") == 448
+
+
+def test_health_warns_when_a_compared_shadow_has_no_pregame_snapshot(tmp_path):
+    from nba_platform.db.store import Store
+    from tests.test_v22 import _health_db, _load
+    hl = _load("scripts/ci/health.py", "hl32")
+    D, s = _health_db(tmp_path)
+    ins = ("INSERT INTO forecast_snapshots (snapshot_id, game_id, refresh_window, created_at, model_name, model_version, input_hash, hashes, flag, context, seed, n_sims) "
+           "VALUES (?,'G1','90M',?,'m','v','h','{}','OK','{}',1,10)")
+    s.x(ins, ("S1", "2026-12-01T01:30:00+00:00"))
+    s.commit()
+    v14 = Store(str(tmp_path / "data" / "live" / "shadow_STACK_V14_USAGE.db"))
+    v14.upsert_game({"game_id": "G1", "season": "2026-27", "game_date_et": "2026-11-30", "tip_utc": "2026-12-01T03:00:00+00:00",
+                     "home_team_id": 1, "away_team_id": 2, "status": 1})
+    v14.x(ins, ("T1", "2026-12-01T01:35:00+00:00"))
+    v14.commit()
+    v15 = Store(str(tmp_path / "data" / "live" / "shadow_STACK_V15_EST_RATES.db"))
+    v15.commit()
+    h = hl.check(D, None, {}, datetime(2026, 12, 1, 2, 20, tzinfo=timezone.utc))
+    w = [i for i in h["issues"] if i["code"] == "SHADOW_NO_PREGAME_SNAPSHOT"]
+    assert [i["key"] for i in w] == ["G1:V15"]                       # V14 froze in time, V15 did not
+    after = hl.check(D, None, {}, datetime(2026, 12, 1, 3, 30, tzinfo=timezone.utc))
+    assert any(i["code"] == "SHADOW_NO_PREGAME_SNAPSHOT" and i["model"] == "V15" for i in after["incidents_new"])
+
+
+def test_leftover_credits_buy_one_more_market_for_some_games_and_provider_uses_per_event_markets():
+    p = day_plan(21.9, 9, 9, lines_done=False, lines_due=True, n_markets=9)       # 9 PTS + 3 lines = 12 -> 9.9 spare
+    assert p["prop_games"] == 9 and p["markets"] == 2 and p["plus_one"] == 0      # one extra market (REB) for all 9
+    p = day_plan(19, 9, 9, lines_done=False, lines_due=True, n_markets=9)         # 7 spare -> REB for 7 of 9
+    assert p["markets"] == 1 and p["plus_one"] == 7 and p["spare_after"] == 0
+
+    from nba_platform.odds.providers import TheOddsAPI
+
+    class R:
+        status_code, content = 200, b"{}"
+        headers = {"x-requests-last": "1"}
+
+        @staticmethod
+        def json():
+            return {"id": "E", "home_team": "a", "away_team": "b", "commence_time": "t", "bookmakers": []}
+
+    asked = []
+
+    class Sess:
+        def get(self, url, params=None, headers=None, timeout=None):
+            asked.append((url, params.get("markets")))
+            return R()
+    TheOddsAPI(key="k", session=Sess()).fetch("2026-12-02T00:00:00", "2026-12-03T00:00:00", prop_event_ids=["E1", "E2"],
+                                              prop_markets={"E1": ["player_points", "player_rebounds"], "E2": ["player_points"]}, game_lines=False)
+    assert [m for _, m in asked] == ["player_points,player_rebounds", "player_points"]
