@@ -166,3 +166,115 @@ Por eso la incertidumbre se comunica con las clases de arriba.
 - No hay cambio de criterios, promoción ni cambio al Champion.
 - La mejora de A2 en la repetición es real pero dentro de la muestra.
 - La respuesta definitiva la da `data/a2_compare.json`: 30 partidos NBA prospectivos sin quinteto confirmado, con el criterio prerregistrado.
+
+## 9. Seguimiento de A2 (3 dic 2026, 21:25 UTC)
+
+**Fuente:** `scripts/eval/a2_followup.py`, `research-audit` opción `a2_followup`, corrida `47206370595`.
+- El seguimiento descriptivo se publica en cada ciclo como `data/a2_tracking.json`, con una tarjeta en Análisis avanzado.
+- El único veredicto sigue siendo `a2_compare.json`. No se modificaron A2, su criterio, el Champion, V11 ni los snapshots.
+
+### 9.1 Verificación de la evaluación
+
+**Numeradores y denominadores.** Un quinteto exacto es por **partido-equipo**, así que cada partido NBA aporta dos. Los «139 quintetos» de la sección 8 eran 139 de **254** partidos-equipo (127 partidos), no de 127 partidos. Repetición recalculada hoy:
+
+| Período | Partidos NBA | Partidos-equipo | Puestos de titular | Champion | V11 | A2 |
+|---|---|---|---|---|---|---|
+| Descubrimiento (14 nov – 1 dic) | 128 | 256 | 1,280 | 1,124 (87.8%) · 122 quintetos | 1,144 (89.4%) · 134 | 1,150 (89.8%) · 141 |
+| Fuera de muestra (desde 2 dic) | 11 | 22 | 110 | 94 (85.5%) · 7 | 96 (87.3%) · 9 | 93 (84.5%) · 8 |
+
+- Hay un partido más que en la sección 8: un resultado del 1 dic se liquidó después de esa corrida.
+- **La repetición reproduce exactamente los snapshots congelados del 2 dic** (94, 96 y 93 aciertos en ambos). Así se comprueba que la repetición usa las mismas entradas que el shadow.
+- En la repetición se ignoran a propósito los quintetos confirmados, para medir solo la predicción. Por eso son 256 partidos-equipo y no los 92 «sin confirmación» de la sección 1.
+
+**Unidad.** El mínimo de 30 es de partidos NBA distintos (`games >= 30` en `a2_compare.py`). El bootstrap remuestrea partidos NBA, de modo que los 10 titulares y todos los jugadores de un partido forman una sola unidad.
+
+**Por qué había 0 partidos.** No era un problema de alineaciones ni de procesamiento: los partidos del 2 dic **todavía no se habían liquidado** cuando corrió la auditoría. Hoy los 11 están evaluados, con 0 pendientes y 0 excluidos. El inventario de cada ciclo clasifica cada partido así:
+- `EVALUATED`.
+- `PENDING`: sin titulares reales o sin box todavía, hasta 36 h después del inicio.
+- `EXCLUDED`: falta un snapshot pregame de algún modelo, o no hay resultado tras 36 h.
+
+### 9.2 Progreso prospectivo (11 partidos, 22 partidos-equipo, ninguno con quinteto confirmado)
+
+| Métrica | Champion | V11 | A2 |
+|---|---|---|---|
+| Titulares acertados | 94/110 (85.5%) | 96/110 (87.3%), +1.8 pp [0.0, +4.6] | 93/110 (84.5%), −0.9 pp [−6.4, +4.5] |
+| Quintetos exactos (de 22) | 7 | 9 | 8 |
+| Error medio MIN (228 actuaciones) | 4.79 | 4.93 (+0.13 [−0.11, +0.33]) | 5.05 (**+0.26 [−0.01, +0.51]**) |
+| Error medio FGA | 2.69 | 2.72 | 2.72 |
+| Error medio 3PA | 1.73 | 1.72 | 1.71 |
+| Error medio FTA | 1.57 | 1.57 | 1.57 |
+| Error medio PTS | 4.63 | 4.68 (+0.05) | 4.71 (+0.08 [−0.04, +0.20]) |
+| Cobertura del intervalo del 80%, MIN / PTS | 0.83 / 0.83 | 0.82 / 0.81 | 0.80 / 0.81 |
+| P(no juega): Brier | 0.0953 | 0.0951 | 0.1028 |
+
+- **Estado:** PENDING, faltan 19 partidos NBA.
+- Con 11 partidos, A2 **no** mejora: está ligeramente peor en titulares y en minutos, aunque sin diferencia significativa.
+- Si los minutos siguen así, A2 no cumpliría la condición de no empeorar (límite superior ≤ +0.10).
+- **Calibración de P(no juega), en los tres modelos:** la franja de 0.3 a 0.6 predice 0.43 y se observa 0.65. Subestiman las bajas.
+
+### 9.3 Errores de A2 y qué se sabía antes del inicio
+
+Solo se usan registros con hora anterior al inicio: reporte oficial de lesiones, quinteto pregame de Highlightly, quinteto confirmado y el partido anterior en los registros. El box final solo indica cuál predicción falló.
+
+**Prospectivo, 2 dic (34 errores de A2):**
+
+| Clase | Casos | Con alguna señal antes del inicio |
+|---|---|---|
+| Cambio del entrenador | 23 | 0 |
+| Suplente importante que inicia (Ware, K. Williams, Shead, Gillespie, Strus) | 5 | 0 |
+| Primera titularidad (Wiseman, Maluach, Sanders, Beringer) | 4 | 0 |
+| Baja de última hora (McCullar, Pickett) | 2 | 0. Ninguno estaba en el reporte oficial |
+| Regreso de lesión | 0 | — |
+
+**Error más importante, de diseño:**
+- 7 de los 17 titulares falsos de A2 no tenían **ninguna titularidad** en sus últimos 5 partidos activos: Jackson-Davis, McCullar, Kennard, Raynaud, Dunn, Pickett y Lyles.
+- Con peso 1.0, A2 da puntuación 0 a todos los jugadores sin titularidades recientes. Cuando un equipo no tiene cinco disponibles que hayan sido titulares, los puestos restantes se llenan por **orden de lista** (el empate de la sección 8), no por minutos.
+- La regla de V41 desempataba por minutos proyectados; el shadow no lo hace.
+- No se cambia: el criterio se prerregistró sobre el shadow. Queda como hipótesis para una regla futura, que tendría que prerregistrarse aparte.
+
+**Repetición (14 nov – 2 dic, 294 errores de A2):**
+
+| Clase | Casos | Señal antes del inicio | Cuál |
+|---|---|---|---|
+| Cambio del entrenador | 186 | 102 | Quinteto confirmado 99 (cuando nba.com era accesible) · reporte lo da disponible 3 |
+| Suplente importante inicia | 41 | 24 | Quinteto confirmado 24 |
+| Primera titularidad | 41 | 22 | Quinteto confirmado 22 |
+| Baja de última hora | 22 | 15 | Reporte oficial **después** del snapshot 8 · antes 2 · confirmado 5 |
+| Regreso de lesión | 4 | 4 | Confirmado 4 · reporte 1 · faltó el partido anterior 1 |
+
+**Lectura:**
+- La única fuente que anticipa los cambios de rol es el **quinteto oficial confirmado**, y hoy nba.com rechaza a GitHub Actions (403).
+- Sin esa fuente, ningún dato gratuito anticipa los cambios del entrenador.
+- Las bajas de última hora sí aparecen a menudo en el reporte oficial, pero **después** del último snapshot. Mediana del último snapshot antes del inicio: 53 a 59 minutos; mínimo, 16.
+
+### 9.4 Fuentes gratuitas y compatibles (desde GitHub Actions)
+
+| Fuente | Quintetos confirmados | Lesiones | Estado |
+|---|---|---|---|
+| nba.com (box pregame / quintetos) | Sí (oficial) | — | **403** desde la nube. Inutilizable |
+| Reporte oficial de lesiones (PDF) | No | Sí, cada 15 min | **Funciona**, ya integrado (bajas y dudas) |
+| Highlightly `/lineups` | Reportado, no oficial | No | Desde el 2 dic: reporte pregame en 22 de 22 partidos-equipo, pero **0 con quinteto completo identificado** |
+| API-Sports (plan gratis) | No | No | Solo box. No aporta titulares |
+| balldontlie | Sí (de pago) | Sí (de pago) | No gratuito |
+| ESPN, RotoWire y similares | — | — | Sus términos no permiten la captura automatizada |
+
+Ningún titular probable se presenta como confirmado. Las clases de la página siguen siendo Titular confirmado / probable / incierto.
+
+### 9.5 Investigación independiente: R_STREAK (no integrada)
+
+- **Regla:** primero los disponibles que fueron titulares en los dos últimos partidos del equipo; después, el resto por puntuación A2. Se fijó por escrito antes de correrla.
+
+| | Partidos NBA | R_STREAK vs A2 |
+|---|---|---|
+| Descubrimiento | 128 | −0.16 pp [−0.63, +0.31] |
+| Fuera de muestra | 11 | +0.9 pp [0.0, +2.7] |
+| Total | 139 | −0.07 pp [−0.50, +0.36] |
+
+- **Veredicto: INSUFFICIENT**, y en la muestra grande no aporta nada. **No justifica un shadow**: no resuelve el problema real, que son los cambios sin señal pregame.
+- Un problema nuevo que sí justificaría investigar: el **desempate por minutos cuando faltan titulares recientes**. Debe prerregistrarse antes de evaluarlo.
+
+### 9.6 Situación
+
+- A2 sigue en shadow. Su ventaja de la repetición viene del período de descubrimiento; fuera de muestra (11 partidos) no aparece.
+- Sin fuentes de quintetos confirmados, el techo realista para predecir titulares está en las señales de lesiones: hacen falta snapshots más cerca del inicio, no otra regla de titularidades.
+- No se promueve nada.

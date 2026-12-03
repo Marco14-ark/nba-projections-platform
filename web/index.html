@@ -1399,6 +1399,31 @@ async function challengersCard() {
 }
 const pc1 = x => x == null ? "—" : (100 * x).toFixed(1) + "%";
 // V30 Champion vs V14 vs V15: same prospective observations (pregame snapshots only); PENDING until 30 games
+// V41 A2 starters shadow: descriptive tracking (same games, each model's last frozen snapshot); verdict only from a2_compare
+async function a2Card() {
+  let T, C; try { T = await getJSON("data/a2_tracking.json"); } catch (e) { return ""; }
+  try { C = await getJSON("data/a2_compare.json"); } catch (e) { C = null; }
+  if (!T || !T.inventory) return "";
+  const K = ["CHAMPION", "V11", "A2"], I = T.inventory, S_ = T.starters_projected_only || {}, P = T.projections_same_players || {}, Q = T.p_dnp_calibration || {};
+  const f = (x, d = 2, sg = false) => x == null ? "—" : (sg && x > 0 ? "+" : "") + x.toFixed(d);
+  const ci = a => a ? ` <span class="muted">[${f(a[0], 2, true)}, ${f(a[1], 2, true)}]</span>` : "";
+  const st = k => { const x = S_[k]; return x ? `${x.correct}/${S_.starter_slots} (${(100 * x.accuracy).toFixed(1)}%)${x.diff_vs_champion_pp != null ? ` · ${f(x.diff_vs_champion_pp, 1, true)} pp${ci(x.ci95_pp_by_game)}` : ""}` : "—"; };
+  const r = (lab, fn) => `<tr><td>${lab}</td>${K.map(k => `<td class="n">${fn(k)}</td>`).join("")}</tr>`;
+  const mae = mk => k => { const x = P[mk]?.[k]; return x ? `${f(x.mae)}${x.mae_diff_vs_champion != null ? ` <span class="muted">(${f(x.mae_diff_vs_champion, 2, true)})</span>` : ""}` : "—"; };
+  const cz = obj => Object.entries(obj || {}).map(([k, n]) => `${esc(k)} ${n}`).join(" · ") || "ninguno";
+  const ST = { PENDING: "PENDING", MEETS_CRITERIA: "cumple el criterio (no se promueve sola)", DOES_NOT_MEET_CRITERIA: "no cumple el criterio" };
+  return `<div class="card"><h3>Titulares: Champion vs V11 vs A2</h3>
+    <div class="small muted">Prospectivo desde el primer snapshot de A2. Mismos partidos y jugadores; cada modelo con su último pronóstico congelado antes del inicio. Un quinteto exacto es por equipo: cada partido aporta dos. IC 95% agrupado por partido NBA.
+      Evaluados <b>${I.evaluated}</b> · pendientes ${I.pending} (${cz(I.pending_by_cause)}) · excluidos ${I.excluded} (${cz(I.excluded_by_cause)}).
+      Criterio prerregistrado: <b>${esc(ST[C?.status] || C?.status || "—")}</b>${C?.games_needed ? `, faltan ${C.games_needed} partidos NBA` : ""}. Nada se promueve automáticamente.</div>
+    <div class="table-wrap" style="border:0"><table><thead><tr><th>Sin quinteto confirmado</th><th class="n">Champion</th><th class="n">V11</th><th class="n">A2</th></tr></thead><tbody>
+    ${r("Titulares acertados", st)}
+    ${r(`Quintetos exactos (de ${S_.team_games ?? 0})`, k => S_[k]?.perfect_fives ?? "—")}
+    ${["MIN", "FGA", "3PA", "FTA", "PTS"].map(mk => r(`Error medio ${mk}`, mae(mk))).join("")}
+    ${r("Cobertura 80% MIN / PTS", k => `${f(P.MIN?.[k]?.cover80)} / ${f(P.PTS?.[k]?.cover80)}`)}
+    ${r("P(no juega): Brier", k => f(Q[k]?.brier, 4))}
+    </tbody></table></div></div>`;
+}
 async function threeWayCard() {
   let T; try { T = (await getJSON("data/performance_report.json")).three_way; } catch (e) { return ""; }
   if (!T || T.status === "ERROR") return "";
@@ -1648,6 +1673,7 @@ async function viewResults() {
     ${await opsCard()}
     ${await challengersCard()}
     ${await threeWayCard()}
+    ${await a2Card()}
     ${await probBandsCard()}
     ${quoteEvalCard()}
     ${await startersCard()}
