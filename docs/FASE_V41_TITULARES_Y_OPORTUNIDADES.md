@@ -106,3 +106,63 @@ Por eso la incertidumbre se comunica con las clases de arriba.
    - El reparto de tiros es el error correcto que hay que atacar, pero escalar los puntos con el volumen sobreestima la eficiencia de los tiros extra.
    - Antes de cualquier B2, hay que medir con datos pregame cómo cambia la eficiencia de un jugador según su volumen, y prerregistrarlo.
 3. **No subir los minutos de los suplentes.** El sesgo era un efecto de selección.
+
+## 8. Auditoría de `STACK_V16_A2_STARTERS` (3 dic 2026)
+
+**Fuente:** `scripts/eval/a2_audit.py`, `research-audit` opción `a2_audit`, corrida `47073306174`.
+
+### Revisión del código
+
+| Riesgo | Qué hace A2 | Veredicto |
+|---|---|---|
+| Ausente vs. perdió la titularidad | Solo cuenta partidos en que el jugador estuvo activo (`active` = no INACTIVE). Una baja por lesión no cuenta como suplencia; un «no jugó por decisión técnica» sí. | Correcto |
+| Sexto hombre vs. titular | La puntuación es la proporción de titularidades, no los minutos | Correcto |
+| Reciente vs. confirmado | Un quinteto oficial de 5 disponibles se usa tal cual (`expected_starters`); A2 solo decide cuando no lo hay | Correcto |
+| Lookahead | Los registros son de fechas estrictamente anteriores (`logs_before`, `game_date_et < d`). Guardia en la auditoría: 0 fechas con datos del mismo día o posteriores | Sin fuga |
+| Titular temporal vs. habitual que regresa | Con peso 1.0, A2 descarta la lógica del Champion que condiciona a qué regulares faltan hoy. Riesgo teórico de empate entre los dos | Medido abajo: A2 comete **menos** errores de este tipo |
+| Empates en el corte del quinteto | En 27 de 254 partidos-equipo (10.6%) las puntuaciones empatan en el 5.º lugar. El motor desempata por el orden de la lista; la regla offline de V41 desempataba por minutos proyectados | Diferencia documentada. **No se cambia el shadow ni el criterio**: el criterio de `a2_compare.py` se definió sobre el shadow tal como está |
+
+### Unidad de observación
+
+- **El mínimo de 30 es de partidos NBA**, no de partidos-equipo: `a2_compare.py` exige `games >= 30`, con los partidos distintos.
+- **Los intervalos se agrupan por partido NBA:** los 10 titulares de un partido, de los dos equipos, forman una sola unidad del bootstrap.
+
+### Comparación Champion vs V11 vs A2
+
+**1. Prospectivo, con los snapshots congelados de cada modelo:** **0 partidos todavía.**
+- A2 congeló su primer snapshot el 2 dic a las 21:03 UTC.
+- Los partidos del 2 dic aún no tienen titulares verificados.
+- Estado: PENDING.
+
+**2. Repetición con las mismas entradas pregame:** 127 partidos, 254 partidos-equipo, sin quinteto confirmado.
+
+| | Titulares acertados | Quintetos exactos | Δ vs Champion (IC 95% por partido) |
+|---|---|---|---|
+| Champion | 87.7% | 120 | — |
+| V11 | 89.3% | 132 | +1.6 pp [+0.6, +2.4] |
+| A2 | 89.8% | 139 | +2.1 pp [+0.8, +3.3] |
+
+- **Advertencia:** son los mismos partidos con los que V41 encontró A2. Es una muestra **dentro de la muestra**, no evidencia independiente. V11, en cambio, se definió antes (V23).
+- Minutos y puntos solo pueden compararse con los snapshots congelados (parte 1), así que siguen en PENDING.
+
+**Errores por clase (repetición):**
+
+| Clase | Champion | V11 | A2 |
+|---|---|---|---|
+| Titular que regresa vs. temporal (falsos + omitidos) | 49 | 36 | **26** |
+| Titular falso sin causa visible (decisión técnica) | 84 | 74 | **65** |
+| Titular falso que no jugó (lesión o baja de último momento) | 15 | 13 | 20 |
+| Cambio de rol: titular nuevo omitido | 83 | 92 | 94 |
+| Cambio de rol: titular habitual degradado | 27 | 30 | 31 |
+| Sexto hombre tratado como titular | 4 | 0 | 0 |
+
+**Lectura:**
+- A2 **no** confunde más a los titulares temporales con los habituales: comete la mitad de esos errores que el Champion.
+- Tampoco confunde sextos hombres.
+- Su debilidad es la esperada de una regla basada en titularidades recientes: no anticipa a un jugador que entra al quinteto por primera vez (cambio de rol).
+
+### Conclusión
+
+- No hay cambio de criterios, promoción ni cambio al Champion.
+- La mejora de A2 en la repetición es real pero dentro de la muestra.
+- La respuesta definitiva la da `data/a2_compare.json`: 30 partidos NBA prospectivos sin quinteto confirmado, con el criterio prerregistrado.
