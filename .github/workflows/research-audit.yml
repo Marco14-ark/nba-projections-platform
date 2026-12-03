@@ -7,7 +7,7 @@ on:
       audit:
         description: "Audit to run"
         type: choice
-        options: [over_under, three_way, v32, odds_plan, v41, a2_audit]
+        options: [over_under, three_way, v32, odds_plan, v41, a2_audit, a2_followup]
         default: over_under
 permissions:
   contents: read
@@ -52,6 +52,9 @@ jobs:
       - name: A2 starters audit (Champion vs V11 vs A2)
         if: inputs.audit == 'a2_audit'
         run: python scripts/eval/a2_audit.py "$RUNNER_TEMP/research/a2_audit.json"
+      - name: A2 follow-up (tracking, replay accounting, starter-change cases, research rule R_STREAK)
+        if: inputs.audit == 'a2_followup'
+        run: python scripts/eval/a2_followup.py "$RUNNER_TEMP/research/a2_followup.json" --full
       - uses: actions/upload-artifact@v4
         with:
           name: research-${{ inputs.audit }}

@@ -166,6 +166,7 @@ jobs:
           python scripts/eval/starters_audit.py state/data/live/starters_audit.json
           python scripts/eval/starters_audit.py state/data/live/starters_audit_v12.json state/data/live/shadow_STACK_V12_LINEUPS.db || true
           python scripts/eval/a2_compare.py state/data/live/a2_compare.json || true   # V41 rule A2 prospective test
+          python scripts/eval/a2_followup.py state/data/live/a2_tracking.json > /dev/null || true   # descriptive: Champion/V11/A2, exclusions
       - name: Performance report (published pregame predictions vs verified results; 7d / 30d / all) + Actions reliability
         id: performance
         if: always()
