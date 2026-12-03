@@ -7,7 +7,7 @@ on:
       audit:
         description: "Audit to run"
         type: choice
-        options: [over_under, three_way, v32, odds_plan, v41]
+        options: [over_under, three_way, v32, odds_plan, v41, a2_audit]
         default: over_under
 permissions:
   contents: read
@@ -49,6 +49,9 @@ jobs:
       - name: V41 starters, rotations and shot-volume experiments
         if: inputs.audit == 'v41'
         run: python scripts/eval/v41_audit.py "$RUNNER_TEMP/research/v41_audit.json"
+      - name: A2 starters audit (Champion vs V11 vs A2)
+        if: inputs.audit == 'a2_audit'
+        run: python scripts/eval/a2_audit.py "$RUNNER_TEMP/research/a2_audit.json"
       - uses: actions/upload-artifact@v4
         with:
           name: research-${{ inputs.audit }}
