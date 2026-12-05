@@ -7,7 +7,7 @@ on:
       audit:
         description: "Audit to run"
         type: choice
-        options: [over_under, three_way, v32, odds_plan, v41, a2_audit, a2_followup, a2_tiebreak, v42, v42_exp, v43, v43_mc, v43_exp, v43_prereg, v43_diag, v44]
+        options: [over_under, three_way, v32, odds_plan, v41, a2_audit, a2_followup, a2_tiebreak, v42, v42_exp, v43, v43_mc, v43_exp, v43_prereg, v43_diag, v44, v44_comp]
         default: over_under
 permissions:
   contents: read
@@ -86,6 +86,9 @@ jobs:
       - name: V44 responsiveness of the public projections (inputs changed vs projection moved; data freshness)
         if: inputs.audit == 'v44'
         run: python scripts/eval/v44_responsiveness.py "$RUNNER_TEMP/research/v44.json"
+      - name: V44 value of verified box scores per rate component (stale vs fresh history)
+        if: inputs.audit == 'v44_comp'
+        run: python scripts/eval/v44_components.py "$RUNNER_TEMP/research/v44_components.json"
       - uses: actions/upload-artifact@v4
         with:
           name: research-${{ inputs.audit }}
