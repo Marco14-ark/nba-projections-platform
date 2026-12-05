@@ -135,7 +135,11 @@ def main(path):
         inj = {}
         for side, tid in (("home", g["home"]), ("away", g["away"])):
             outs = ((ctx.get(side) or {}).get("out")) or [p for p, s in (((ctx.get("statuses") or {}).get(side)) or {}).items() if s == "OUT"]
-            inj[tid] = any(np.mean([m for d, m in hist.get(p, []) if d < g["date"]][-10:] or [0]) >= 20 for p in outs)
+            def regular(p):        # played within the 21 days before the game and averaged >= 20 min in those last 10 games
+                h_ = [(d, m) for d, m in hist.get(p, []) if d < g["date"]][-10:]
+                recent = h_ and (datetime.fromisoformat(g["date"]) - datetime.fromisoformat(h_[-1][0])).days <= 21
+                return bool(recent) and np.mean([m for _, m in h_]) >= 20
+            inj[tid] = any(regular(p) for p in outs)
         fives = {g["home"]: main_five(ctx, "home") or set(), g["away"]: main_five(ctx, "away") or set()}
         rows = P.execute("SELECT player_id, team_id, market, mean, p10, p90, model_fair_line, p_over_fair FROM prop_forecasts "
                          "WHERE snapshot_id=? AND scenario=?", (sid, lab)).fetchall()
@@ -216,9 +220,9 @@ def main(path):
             coh.append({"pts_sum_minus_team_home": th["PTS"] - (mk_.get("projected_home") or 0),
                         "pts_sum_minus_team_away": ta["PTS"] - (mk_.get("projected_away") or 0),
                         "total_minus_team_totals": ((mk_.get("total") or {}).get("mean") or 0) - (mk_.get("projected_home") or 0) - (mk_.get("projected_away") or 0),
-                        "reb_per_miss_proj": (th["REB"] + ta["REB"]) / max(1e-9, fga_p - th["FGM"] - ta["FGM"]),
+                        "reb_per_miss_proj": (th["REB"] + ta["REB"]) / (fga_p - th["FGM"] - ta["FGM"]) if th["FGM"] + ta["FGM"] > 1 else None,
                         "reb_per_miss_real": sum(v["reb"] for v in tm.values()) / max(1, sum(v["fga"] - v["fgm"] for v in tm.values())),
-                        "ast_per_fgm_proj": (th["AST"] + ta["AST"]) / max(1e-9, th["FGM"] + ta["FGM"]),
+                        "ast_per_fgm_proj": (th["AST"] + ta["AST"]) / (th["FGM"] + ta["FGM"]) if th["FGM"] + ta["FGM"] > 1 else None,
                         "ast_per_fgm_real": sum(v["ast"] for v in tm.values()) / max(1, sum(v["fgm"] for v in tm.values())),
                         "fga_per_poss_proj": fga_p / 2 / pe["poss_mean"] if pe.get("poss_mean") else None,
                         "fga_per_poss_real": sum(v["fga"] for v in tm.values()) / 2 / gr["poss_real"] if gr.get("poss_real") else None,
