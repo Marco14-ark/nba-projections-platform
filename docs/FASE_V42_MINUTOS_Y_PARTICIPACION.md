@@ -213,3 +213,27 @@ TB_MIN sigue como investigación independiente, sin shadow.
    - Antes de experimentar, hay que prerregistrar cómo cambia la eficiencia con el volumen.
 4. **Participación:** un modelo nuevo de la forma de P(no juega) para la baja rotación y el fondo de banca. Solo se justificaría si mejora el Brier **sin** empeorar los minutos esperados, cosa que E1 no logró.
 5. **A2:** se mantiene igual hasta los 30 partidos.
+
+## 10. Corrección a la sección 8: por qué un disparo a T−6 no basta (5 dic)
+
+Al preparar el cambio aprobado medí cómo corre de verdad `nba-cycle`. El disparo a T−6, tal como se propuso, **no se implementó**. Motivos:
+
+**Los ciclos duran entre 6 y 21 minutos** (mediana 10, p90 21). En las corridas con ventanas, el paso del modelo tarda unos 14 min:
+1. Primero se liquidan los finales en las 17 bases (Champion y 16 shadows).
+2. Después se congelan los pronósticos uno tras otro: Champion primero; A2, el último de la lista, unos 6 min después.
+
+**Los ciclos se ejecutan en serie** (`concurrency: nba-cycle`, sin cancelar el que corre):
+- Un disparo a T−6 queda en cola detrás de la corrida de T−13 y empieza después del inicio.
+- En noches con inicios escalonados, los disparos se encadenan uno tras otro. Eso explica la mayoría de los 44 partidos sin revisión en los últimos 20 min.
+- El 29 nov la cadena del temporizador no se cortó: siguió disparando cada 15 a 30 min.
+
+**El estado se guarda con un único push forzado al final de cada corrida.** Una corrida paralela más ligera pisaría el estado, así que tampoco es una opción.
+
+**Desequilibrio entre modelos:** como los shadows congelan después del Champion, un disparo tardío daría información más reciente al Champion que a A2. Eso sesgaría la comparación prerregistrada.
+
+**Diseño alternativo propuesto (pendiente de aprobación):** una ruta rápida cuando algún partido empieza dentro de los próximos 25 min.
+- Congelar primero el Champion y los shadows con prueba prospectiva activa (V11, A2, V14, V15), en ese orden, y liquidar los finales después.
+- Dejar los informes pesados para la corrida siguiente.
+- Mover el último disparo de T−13 a T−8 con esa ruta rápida.
+
+Con los tiempos medidos, el Champion congelaría hacia T−6 y A2 hacia T−4. No se adelanta ni se reescribe ninguna marca de tiempo.
