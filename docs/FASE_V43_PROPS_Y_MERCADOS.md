@@ -243,3 +243,43 @@ Las auditorías de este informe corren en `research-audit`, aparte de los ciclos
 3. **Prerregistrar A1** (eficiencia según volumen) antes de tocar el reparto ofensivo.
 
 Champion, V11, A2 y los snapshots siguen intactos.
+
+## 13. Prerregistro de D2 y A1 (5 dic 2026)
+
+Los criterios están en el código, en `scripts/eval/v43_prereg.py`. El commit de esta sección es la prueba de fecha: se registraron **antes** de calcular cualquier resultado de D2 o A1.
+
+**Reglas comunes:**
+- **Muestra que decide:** solo partidos con fecha **desde el 6 dic 2026**, es decir, jugados después del registro.
+  - Hacen falta al menos 30 partidos NBA; con menos, el estado es PENDING.
+- **Ajuste de parámetros:** cada partido usa solo partidos de fechas anteriores.
+- **Intervalos:** IC 95% por bootstrap sobre partidos NBA.
+- **Datos previos al 6 dic:** se informan como EXPLORATORIOS, porque ya se vieron en V43, y nunca deciden.
+- **Alcance:** no se toca el Champion ni la página.
+- **Un PASS** solo permite proponer un shadow prospectivo, que también requiere tu aprobación.
+
+**D2: media y dispersión del margen, juntas**
+- **Transformación:** se aplica a la distribución publicada del margen.
+  - Fórmula: Z = s·μ + k·(X − μ).
+  - Valores posibles: s ∈ {0.70 … 1.10} y k ∈ {0.70 … 1.20}, en pasos de 0.05.
+- **Elección de (s, k):** el par con menor CRPS medio en fechas anteriores. Si hay menos de 40 partidos previos, s = k = 1.
+- **PASS** si se cumplen las dos:
+  - el CRPS del margen (D2 − Champion) tiene IC con límite superior < 0;
+  - el Brier de P(victoria local) (D2 − Champion) tiene IC con límite superior ≤ 0.
+- También se informan la cobertura 50/95% y la tasa de blowouts.
+
+**A1: eficiencia según volumen en los puntos**
+- **Volumen proyectado:** v = FGA proyectados + 0.44·FTA proyectados.
+- **Volumen previo:** u = media de (FGA + 0.44·FTA) en los últimos 15 partidos jugados antes de la fecha. Requiere 5 o más partidos y u ≥ 3.
+- **Desviación:** dev = recorte(v/u − 1, −0.5, +0.5).
+- **Puntos ajustados:** PTS·(1 + β·dev). El volumen no cambia.
+- **β:** pendiente de mínimos cuadrados, sin intercepto, del error en puntos sobre PTS·dev en fechas anteriores, encogida por n/(n + 500).
+- **Grupos:** T1 = u ≥ 15 (anotadores de alto volumen); ALL = todos.
+- **PASS** si se cumplen las tres:
+  - el error medio de PTS en T1 (A1 − Champion) tiene IC con límite superior < 0;
+  - el de ALL tiene IC con límite superior ≤ +0.01;
+  - el sesgo absoluto de ALL no crece más de 0.05.
+
+**Limitación declarada:**
+- D2 y A1 son postprocesamientos de la distribución congelada.
+- D2 solo afecta margen, moneyline y spread; no los minutos por blowout. A1 solo afecta PTS.
+- Si pasan, el shadow tendría que aplicar el cambio dentro del simulador para mantener la coherencia entre props y mercados.
