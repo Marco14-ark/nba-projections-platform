@@ -383,7 +383,10 @@ const american = p => (p == null || p <= 0 || p >= 1) ? null : (p >= .5 ? Math.r
 const CALC_MKTS = ["PTS", "REB", "AST", "3PM", "PRA", "PR", "PA", "RA", "FGA", "FGM", "3PA"];
 const MKT2 = { FGA: "Tiros de campo intentados", FGM: "Tiros de campo anotados", "3PA": "Triples intentados" };
 
-async function getJSON(path) { const r = await fetch(path, { cache: "no-store" }); if (!r.ok) throw new Error(path + " " + r.status); return r.json(); }
+// GitHub Pages' CDN keeps each file up to 10 min (max-age=600, not configurable); a per-minute query string makes every
+// request look new to the CDN, so a cycle's data is visible about a minute after it is published (no stale snapshots)
+async function getJSON(path) { const u = path + (path.includes("?") ? "&" : "?") + "v=" + Math.floor(Date.now() / 60000);
+  const r = await fetch(u, { cache: "no-store" }); if (!r.ok) throw new Error(path + " " + r.status); return r.json(); }
 async function game(gid) { if (!S.games[gid]) S.games[gid] = await getJSON(`data/games/${gid}.json`); return S.games[gid]; }
 async function teamPlayers(tri) { if (!S.teams[tri]) S.teams[tri] = await getJSON(`data/players/${tri}.json`); return S.teams[tri]; }
 
