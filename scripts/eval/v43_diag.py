@@ -321,7 +321,8 @@ def operations(P, M, games):
 def main(path):
     P = sqlite3.connect(f"file:{os.path.join(D, 'live', 'prospective.db')}?mode=ro", uri=True)
     M = Model(P)
-    games = PR.games_of(P)
+    first = min((s[0][0] for s in M.snaps.values() if s), default="9")[:10]
+    games = [g for g in PR.games_of(P) if g["date"] >= first]          # only games from the Champion's first prospective snapshot
     dq = Counter()
     res = {"generated_at": NOW.isoformat(timespec="seconds"), "primary_from": PR.REG_DATE, "min_games": PR.MIN_GAMES,
            "note": ("Diagnóstico descriptivo: no decide nada. Los veredictos son los de v43_prereg (copiados abajo sin cambios). "

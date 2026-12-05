@@ -186,6 +186,7 @@ jobs:
           python scripts/eval/daily_report.py state/data/live/reports --days 4
           python scripts/eval/lines_daily.py state/data/live/lines_report.json --days 7 || true
           python scripts/eval/v43_prereg.py state/data/live/v43_prereg.json || true   # V43 pre-registered D2 / A1 (read-only)
+          python scripts/eval/v43_diag.py state/data/live/v43_diag.json state/data/live/v43_prereg.json || true   # descriptive only
       - name: Market gate (model vs closing no-vig lines on settled games)
         id: market_gate
         if: always() && steps.urgent.outputs.urgent != 'true'   # V42: deferred to the next run when a tip is near

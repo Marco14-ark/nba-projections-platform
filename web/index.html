@@ -1424,6 +1424,36 @@ async function a2Card() {
     ${r("P(no juega): Brier", k => f(Q[k]?.brier, 4))}
     </tbody></table></div></div>`;
 }
+// V43 pre-registered D2 / A1: verdicts only from v43_prereg; this card shows the descriptive diagnostic (v43_diag)
+async function v43Card() {
+  let G; try { G = await getJSON("data/v43_diag.json"); } catch (e) { return ""; }
+  if (!G || !G.D2) return "";
+  const V = G.verdicts_from_prereg || {}, d = G.D2.primary || {}, a = (G.A1.primary || {}), aT = a.T1 || {}, aA = a.ALL || {};
+  const f = (x, k = 3, sg = true) => x == null ? "—" : (sg && x > 0 ? "+" : "") + x.toFixed(k);
+  const ci = c => c ? ` <span class="muted">[${f(c[0])}, ${f(c[1])}]</span>` : "";
+  const ST = { PENDING: "PENDING", PASS: "cumple (no se promueve sola)", FAIL: "no cumple" };
+  const n2 = d.nba_games || 0, n1 = a.nba_games || 0;
+  const rowD = n2 ? `
+    <tr><td>Margen: CRPS (probabilidad)</td><td class="n">${f(d.margin.probability.crps.champion, 3, false)}</td><td class="n">${f(d.margin.probability.crps.d2, 3, false)}</td><td class="n">${f(d.margin.probability.crps.diff)}${ci(d.margin.probability.crps.ci95)}</td></tr>
+    <tr><td>Margen: cobertura 50 / 95%</td><td class="n">${(d.margin.probability.coverage_50_80_95.champion || []).filter((_, i) => i !== 1).join(" / ")}</td><td class="n">${(d.margin.probability.coverage_50_80_95.d2 || []).filter((_, i) => i !== 1).join(" / ")}</td><td></td></tr>
+    <tr><td>Moneyline: Brier</td><td class="n">${f(d.moneyline.champion.brier, 4, false)}</td><td class="n">${f(d.moneyline.d2.brier, 4, false)}</td><td class="n">${f(d.moneyline.brier_diff.diff, 4)}${ci(d.moneyline.brier_diff.ci95)}</td></tr>
+    <tr><td>Margen: error de la media (proyección)</td><td class="n">${f(d.margin.projection_mean.champion.mae, 2, false)}</td><td class="n">${f(d.margin.projection_mean.d2.mae, 2, false)}</td><td></td></tr>
+    <tr><td>Team totals: error de la media</td><td class="n">${f(d.team_totals.champion.mae, 2, false)}</td><td class="n">${f(d.team_totals.d2_implied_means.mae, 2, false)}</td><td class="n">${f(d.team_totals.d2_implied_means.diff, 3)}${ci(d.team_totals.d2_implied_means.ci95)}</td></tr>
+    <tr><td>Total (D2 no lo cambia)</td><td class="n" colspan="2">error ${f(d.total.mae, 2, false)} · sesgo ${f(d.total.bias, 2)} · cobertura 80% ${d.total.cover80 ?? "—"}</td><td></td></tr>` : `<tr><td colspan="4" class="muted">Sin partidos evaluables todavía.</td></tr>`;
+  const rowA = n1 ? `
+    <tr><td>PTS, alto volumen: error (proyección)</td><td class="n">${f(aT.projection_mean?.champion.mae, 3, false)}</td><td class="n">${f(aT.projection_mean?.a1.mae, 3, false)}</td><td class="n">${f(aT.projection_mean?.mae_diff.diff)}${ci(aT.projection_mean?.mae_diff.ci95)}</td></tr>
+    <tr><td>PTS, todos: error / sesgo</td><td class="n">${f(aA.projection_mean?.champion.mae, 3, false)} / ${f(aA.projection_mean?.champion.bias)}</td><td class="n">${f(aA.projection_mean?.a1.mae, 3, false)} / ${f(aA.projection_mean?.a1.bias)}</td><td class="n">${f(aA.projection_mean?.mae_diff.diff)}${ci(aA.projection_mean?.mae_diff.ci95)}</td></tr>
+    <tr><td>PTS, todos: CRPS (probabilidad)</td><td class="n">${f(aA.probability?.crps.champion, 3, false)}</td><td class="n">${f(aA.probability?.crps.a1, 3, false)}</td><td class="n">${f(aA.probability?.crps.diff)}${ci(aA.probability?.crps.ci95)}</td></tr>
+    <tr><td>Over en la línea justa: Brier</td><td class="n">${f(aA.probability?.over_at_champion_fair_line.champion?.brier, 4, false)}</td><td class="n">${f(aA.probability?.over_at_champion_fair_line.a1?.brier, 4, false)}</td><td class="n">${f(aA.probability?.over_at_champion_fair_line.brier_diff.diff, 4)}${ci(aA.probability?.over_at_champion_fair_line.brier_diff.ci95)}</td></tr>` : `<tr><td colspan="4" class="muted">Sin partidos evaluables todavía.</td></tr>`;
+  const dq = Object.entries(G.data_quality || {}).map(([k, v]) => `${esc(k.replace(/_/g, " "))}: ${v}`).join(" · ");
+  return `<div class="card"><h3>Experimentos prerregistrados V43: D2 (margen) y A1 (puntos según volumen)</h3>
+    <div class="small muted">Solo cuentan partidos desde el ${esc(G.primary_from)}; veredicto con ${G.min_games} partidos NBA. IC 95% por partido. Diferencia = experimento − Champion (negativo = mejor).
+      Proyección (medias) y probabilidades (distribuciones) se miden por separado. Ninguno se publica ni se promueve automáticamente.</div>
+    <div class="small">D2: <b>${esc(ST[V.D2?.verdict] || V.D2?.verdict || "—")}</b> (${n2} partidos${V.D2?.games_needed ? `, faltan ${V.D2.games_needed}` : ""}) · A1: <b>${esc(ST[V.A1?.verdict] || V.A1?.verdict || "—")}</b> (${n1} partidos${V.A1?.games_needed ? `, faltan ${V.A1.games_needed}` : ""})</div>
+    <div class="table-wrap" style="border:0"><table><thead><tr><th>D2</th><th class="n">Champion</th><th class="n">D2</th><th class="n">Diferencia</th></tr></thead><tbody>${rowD}</tbody></table></div>
+    <div class="table-wrap" style="border:0"><table><thead><tr><th>A1</th><th class="n">Champion</th><th class="n">A1</th><th class="n">Diferencia</th></tr></thead><tbody>${rowA}</tbody></table></div>
+    <div class="small muted">A1 cambia solo PTS (PRA, PR, PA y los puntos del equipo dejarían de cuadrar) y D2 solo margen y moneyline: por eso son diagnósticos y nunca se publican como pronóstico. Calidad de datos: ${dq || "sin incidencias"}.</div></div>`;
+}
 async function threeWayCard() {
   let T; try { T = (await getJSON("data/performance_report.json")).three_way; } catch (e) { return ""; }
   if (!T || T.status === "ERROR") return "";
@@ -1674,6 +1704,7 @@ async function viewResults() {
     ${await challengersCard()}
     ${await threeWayCard()}
     ${await a2Card()}
+    ${await v43Card()}
     ${await probBandsCard()}
     ${quoteEvalCard()}
     ${await startersCard()}
