@@ -21,11 +21,11 @@ def test_urgent_games_window(tmp_path):
     db = tmp_path / "p.db"
     c = sqlite3.connect(db)
     c.execute("CREATE TABLE games (game_id TEXT, tip_utc TEXT, status INTEGER)")
-    c.executemany("INSERT INTO games VALUES (?,?,?)", [("A", "2026-12-05T00:20:00+00:00", 1), ("B", "2026-12-05T00:40:00+00:00", 1),
+    c.executemany("INSERT INTO games VALUES (?,?,?)", [("A", "2026-12-05T00:20:00+00:00", 1), ("B", "2026-12-05T00:50:00+00:00", 1),
                                                          ("C", "2026-12-04T23:50:00+00:00", 2), ("D", "2026-12-05T00:10:00+00:00", 3)])
     c.commit(); c.close()
     now = datetime(2026, 12, 5, 0, 0, tzinfo=timezone.utc)
-    assert urgent.urgent_games(str(db), now) == ["A"]            # within 25 min, not started, not final
+    assert urgent.urgent_games(str(db), now) == ["A"]            # within 40 min, not started, not final
     assert urgent.urgent_games(str(tmp_path / "missing.db"), now) == []
 
 
@@ -50,3 +50,11 @@ def test_cycle_settles_after_freeze_when_urgent():
     src = open(os.path.join(ROOT, "scripts", "prospective_cycle.py")).read()
     assert "freeze_order(SHADOWS)" in src
     assert src.index("if not URGENT:\n    settle_all()") < src.index('log["forecast"] = {}') < src.index("if URGENT:\n    settle_all()")
+
+
+def test_urgent_run_freezes_only_priority_shadows():
+    allsh = ["STACK_V3_SIGMA", "STACK_V13_TOTALS", "STACK_V16_A2_STARTERS", "STACK_V5_PACE", "STACK_V11_STARTERS"]
+    assert urgent.urgent_shadows(allsh) == ["STACK_V16_A2_STARTERS", "STACK_V11_STARTERS", "STACK_V13_TOTALS"]
+    assert urgent.URGENT_MIN == 40
+    src = open(os.path.join(ROOT, "scripts", "prospective_cycle.py")).read()
+    assert "urgent_shadows(SHADOWS) if URGENT" in src

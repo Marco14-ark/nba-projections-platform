@@ -12,9 +12,15 @@ import sqlite3
 import sys
 from datetime import datetime, timedelta, timezone
 
-URGENT_MIN = 25
+URGENT_MIN = 40          # V44: covers the T-30 run too (a full run takes ~18 min)
 # shadows under an active prospective comparison with the Champion, frozen right after it (in this order)
-PRIORITY_SHADOWS = ("STACK_V16_A2_STARTERS", "STACK_V11_STARTERS", "STACK_V14_USAGE", "STACK_V15_EST_RATES")
+PRIORITY_SHADOWS = ("STACK_V16_A2_STARTERS", "STACK_V11_STARTERS", "STACK_V14_USAGE", "STACK_V15_EST_RATES", "STACK_V13_TOTALS")
+
+
+def urgent_shadows(shadows) -> list[str]:
+    """V44: in an urgent run only the shadows under an active prospective test are frozen; the others are left to the next
+    run (they could not freeze after tip anyway, and running them first would delay the pregame freeze)"""
+    return [p for p in PRIORITY_SHADOWS if p in list(shadows)]
 
 
 def freeze_order(shadows) -> list[str]:

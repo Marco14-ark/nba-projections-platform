@@ -100,7 +100,7 @@ SHADOW_JOINT = {"STACK_V9_COHERENT": {"script_coherent_sd": 8.0},
 # within URGENT_MIN minutes (--urgent, decided by scripts/ci/urgent.py) finals are settled AFTER the snapshots are
 # frozen, so the pregame freeze is not delayed. Snapshot timestamps are always the real wall clock.
 sys.path.insert(0, os.path.join(ROOT, "scripts", "ci"))
-from urgent import freeze_order  # noqa: E402
+from urgent import freeze_order, urgent_shadows  # noqa: E402
 URGENT = "--urgent" in sys.argv
 log["urgent"] = URGENT
 if "--no-shadow" not in sys.argv:
@@ -128,9 +128,13 @@ if "--no-forecast" not in sys.argv:
     bp = os.path.join(D, "live", "bundle_" + C["captured_at"][:16].replace(":", "").replace("-", "") + ".json")
     json.dump(bundle, open(bp, "w"))
     runs = {"PROSPECTIVE": [bp, dbs["PROSPECTIVE"]]}
+    keep = set(urgent_shadows(SHADOWS)) if URGENT else None
+    log["shadows_deferred"] = sorted(set(SHADOWS) - keep) if URGENT else []
     for cat, db in dbs.items():
         if cat.startswith("SHADOW:"):
             name = cat.split(":", 1)[1]
+            if keep is not None and name not in keep:
+                continue                       # V44: deferred to the next (non-urgent) run
             runs[cat] = [bp, db, "--stack", name, "--minutes-cfg", json.dumps(SHADOWS[name]),
                          "--rates-cfg", json.dumps(SHADOW_RATES.get(name, {})),
                          "--joint-cfg", json.dumps(SHADOW_JOINT.get(name, {}))] + SHADOW_ARGS.get(name, [])
