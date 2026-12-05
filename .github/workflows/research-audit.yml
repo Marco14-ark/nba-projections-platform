@@ -7,7 +7,7 @@ on:
       audit:
         description: "Audit to run"
         type: choice
-        options: [over_under, three_way, v32, odds_plan, v41, a2_audit, a2_followup, a2_tiebreak, v42, v42_exp, v43, v43_mc]
+        options: [over_under, three_way, v32, odds_plan, v41, a2_audit, a2_followup, a2_tiebreak, v42, v42_exp, v43, v43_mc, v43_exp]
         default: over_under
 permissions:
   contents: read
@@ -72,6 +72,9 @@ jobs:
         env:
           V43_MC_GAMES: "4"
         run: python scripts/eval/v43_mc.py "$RUNNER_TEMP/research/v43_mc.json"
+      - name: V43 pre-registered experiments (D margin scale walk-forward; B totals shadows evidence; C dependence check)
+        if: inputs.audit == 'v43_exp'
+        run: python scripts/eval/v43_experiments.py "$RUNNER_TEMP/research/v43_experiments.json"
       - uses: actions/upload-artifact@v4
         with:
           name: research-${{ inputs.audit }}
