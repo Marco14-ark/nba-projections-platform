@@ -57,4 +57,4 @@ def test_urgent_run_freezes_only_priority_shadows():
     assert urgent.urgent_shadows(allsh) == ["STACK_V16_A2_STARTERS", "STACK_V11_STARTERS", "STACK_V13_TOTALS"]
     assert urgent.URGENT_MIN == 40
     src = open(os.path.join(ROOT, "scripts", "prospective_cycle.py")).read()
-    assert "urgent_shadows(SHADOWS) if URGENT" in src
+    assert "set(urgent_shadows(SHADOWS)) if URGENT" in src
