@@ -7,14 +7,14 @@ on:
       audit:
         description: "Audit to run"
         type: choice
-        options: [over_under, three_way, v32, odds_plan, v41, a2_audit, a2_followup, a2_tiebreak, v42, v42_exp]
+        options: [over_under, three_way, v32, odds_plan, v41, a2_audit, a2_followup, a2_tiebreak, v42, v42_exp, v43, v43_mc]
         default: over_under
 permissions:
   contents: read
 jobs:
   audit:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     env:
       NBA_DATA_DIR: ${{ github.workspace }}/state/data
       ODDS_STATE_KEY: ${{ secrets.ODDS_STATE_KEY }}
@@ -64,6 +64,14 @@ jobs:
       - name: V42 isolated minutes experiments (walk-forward on frozen Champion snapshots; pre-registered criteria)
         if: inputs.audit == 'v42_exp'
         run: python scripts/eval/v42_experiments.py "$RUNNER_TEMP/research/v42_experiments.json"
+      - name: V43 accuracy, calibration and coherence of props and game markets (frozen Champion snapshots)
+        if: inputs.audit == 'v43'
+        run: python scripts/eval/v43_audit.py "$RUNNER_TEMP/research/v43_audit.json"
+      - name: V43 Monte Carlo audit (temporary copy of the Champion DB; accounting, convergence, dependence, extremes)
+        if: inputs.audit == 'v43_mc'
+        env:
+          V43_MC_GAMES: "4"
+        run: python scripts/eval/v43_mc.py "$RUNNER_TEMP/research/v43_mc.json"
       - uses: actions/upload-artifact@v4
         with:
           name: research-${{ inputs.audit }}
