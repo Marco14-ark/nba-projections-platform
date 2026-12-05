@@ -956,6 +956,29 @@ function lineupBox(d) {
     ${row("away")}${row("home")}
     <div class="small muted">Pronóstico de las ${esc(hfmt(st.home.snapshot_at))} · Un quinteto proyectado es una predicción: no hay una fuente oficial de titulares disponible desde la nube antes del partido.</div></details>`;
 }
+// V44: experimental projections next to the Champion (existing shadows, frozen pregame snapshots, NOT validated)
+function expBlock(d) {
+  const E = (d.experimental || []).filter(e => !e.error && (e.players?.length || Object.keys(e.game || {}).length));
+  if (!E.length) return "";
+  const f2 = x => x == null ? "—" : x.toFixed(1);
+  const dd = (a, b, k = 1) => a == null || b == null ? "—" : `${(b - a) > 0 ? "+" : ""}${(b - a).toFixed(k)}`;
+  const VS = { PENDING: "en evaluación", MEETS_CRITERIA: "cumple su criterio (pendiente de autorización)", DOES_NOT_MEET_CRITERIA: "no cumple su criterio", SIN_EVALUACION_EN_PAGINA: "sin evaluación en la página" };
+  const GL = { p_home_win: [`P(gana ${d.home.tri})`, 3], projected_home: [`Puntos ${d.home.tri}`, 1], projected_away: [`Puntos ${d.away.tri}`, 1], margin: [`Margen ${d.home.tri}`, 1], total: ["Total", 1] };
+  const one = e => {
+    const v = e.validation || {};
+    const st = `${esc(VS[v.state] || v.state || "—")}${v.games != null ? ` · ${v.games}${v.min_games ? "/" + v.min_games : ""} partidos` : ""}${v.pts_mae_diff != null ? ` · error PTS ${v.pts_mae_diff > 0 ? "+" : ""}${v.pts_mae_diff.toFixed(3)}` : ""}`;
+    const g = Object.entries(e.game || {}).filter(([k]) => GL[k]).map(([k, [a, b]]) => `<tr><td>${esc(GL[k][0])}</td><td class="n">${k === "p_home_win" ? pct(a) : f2(a)}</td><td class="n">${k === "p_home_win" ? pct(b) : f2(b)}</td><td class="n">${k === "p_home_win" ? dd(100 * a, 100 * b) + " pp" : dd(a, b)}</td></tr>`).join("");
+    const pl = (e.players || []).slice(0, 10).map(p => `<tr><td>${esc(p.player)}</td>${["PTS", "REB", "AST", "3PM", "MIN"].map(k => `<td class="n">${p[k] ? `${f2(p[k][0])} → <b>${f2(p[k][1])}</b> <span class="muted">(${dd(p[k][0], p[k][1])})</span>` : "—"}</td>`).join("")}</tr>`).join("");
+    return `<div class="card"><h3>${esc(e.title)} <span class="tag warn">${esc(e.label)}</span></h3>
+      <div class="small">${esc(e.what_changed)}</div>
+      <div class="small muted">Validación: ${st}. Champion congelado ${tfmt(e.champion_snapshot_at)} · experimental ${tfmt(e.experimental_snapshot_at)}${e.same_run ? " (mismo ciclo)" : ""}. Diferencia media de PTS: ${e.mean_abs_pts_diff ?? "—"}. Simulación completa propia: props y mercados del experimento son coherentes entre sí.</div>
+      ${g ? `<div class="table-wrap" style="border:0"><table><thead><tr><th>Mercado</th><th class="n">Champion</th><th class="n">Experimental</th><th class="n">Diferencia</th></tr></thead><tbody>${g}</tbody></table></div>` : ""}
+      ${pl ? `<div class="table-wrap" style="border:0"><table><thead><tr><th>Jugador (cambios ≥ 0.25)</th><th class="n">PTS</th><th class="n">REB</th><th class="n">AST</th><th class="n">3PM</th><th class="n">MIN</th></tr></thead><tbody>${pl}</tbody></table></div>` : `<div class="small muted">Ningún jugador cambia 0.25 o más en PTS, REB, AST o 3PM.</div>`}</div>`;
+  };
+  return `<details class="adv"><summary>Proyecciones experimentales · NO VALIDADAS (${E.length})</summary>
+    <div class="note">Comparación con modelos en observación. La proyección oficial sigue siendo la del Champion. Que una proyección cambie no significa que sea más precisa: cada experimento se valida con su propio criterio prerregistrado.</div>
+    ${E.map(one).join("")}</details>`;
+}
 async function viewGame(gid) {
   $("#app").innerHTML = `<div class="empty">Cargando partido…</div>`;
   let d; try { d = await game(gid); } catch (e) { $("#app").innerHTML = `<div class="empty">Este partido no tiene snapshot publicado.</div>`; return; }
@@ -984,6 +1007,7 @@ async function viewGame(gid) {
     <div data-pane="pp">${propsTab(d)}</div>
     <div data-pane="gm">${gmSimple(d)}
 </div>
+    ${expBlock(d)}
     <details class="adv"><summary>Advanced Analysis</summary>
     <h3 style="margin-top:12px">Frescura y detalles del pronóstico</h3>
     <div class="bar">${stateBadge(d)}${windowTag(f)}${pubTag(f)}${f.flag === "PARTIAL_DATA" ? `<span class="tag cond">Datos parciales</span>` : ""}</div>

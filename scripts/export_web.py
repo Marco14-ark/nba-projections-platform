@@ -158,6 +158,103 @@ def stats_impact(g, snap):
         return {"error": f"{type(e).__name__}: {str(e)[:80]}"}
 
 
+# V44: experimental projections shown NEXT TO the Champion (never instead of it). Each experiment is an existing shadow
+# that froze a full joint simulation for the same game (props and game markets coherent inside that simulation); its
+# snapshot of the same refresh run is used when there is one. Only pregame snapshots, only stored values, no adjustment.
+EXPERIMENTS = [
+    ("STACK_V15_EST_RATES", "Tasas actualizadas con los partidos recientes",
+     "Uso, tiro, rebote y asistencia por posesión incluyen los partidos desde el 28 nov (box verificado; los campos de play-by-play se estiman). El Champion los descarta porque falta el play-by-play oficial.",
+     "three_way:V15"),
+    ("STACK_V14_USAGE", "Uso con más peso a la forma reciente",
+     "La tasa de uso se encoge menos hacia la media y da más peso a los últimos 20 partidos.", "three_way:V14"),
+    ("STACK_V13_TOTALS", "Entorno de liga reciente",
+     "Ritmo y eficiencia de liga medidos en los últimos 50 partidos (V43: el Champion sobreestima el total en unos 4 puntos).", "none"),
+    ("STACK_V16_A2_STARTERS", "Titulares por titularidades recientes",
+     "Cuando no hay quinteto confirmado, el quinteto se elige por la proporción de titularidades en los últimos 5 partidos.", "a2"),
+]
+_EXP = {}
+EXP_MKTS = ("PTS", "REB", "AST", "3PM", "PRA", "MIN")
+
+
+def _exp_status(kind):
+    try:
+        if kind.startswith("three_way:"):
+            T = json.load(open(os.path.join(D, "live", "performance_report.json"))).get("three_way") or {}
+            m = kind.split(":")[1]
+            pts = (((T.get("accuracy") or {}).get("PTS") or {}).get("paired") or {}).get(f"{m}-CHAMPION") or {}
+            return {"state": T.get("status") or "PENDING", "games": T.get("games"), "min_games": T.get("min_games"),
+                    "pts_mae_diff": pts.get("diff"), "pts_ci95": pts.get("ci95")}
+        if kind == "a2":
+            A = json.load(open(os.path.join(D, "live", "a2_compare.json")))
+            return {"state": A.get("status"), "games": A.get("games"), "min_games": 30}
+    except Exception:                            # noqa: BLE001
+        pass
+    return {"state": "SIN_EVALUACION_EN_PAGINA"}
+
+
+def experimental_compare(g, snap):
+    """Champion vs each experiment for this game: per-player differences and game-market differences, both from frozen
+    pregame snapshots. Returns [] when an experiment has no valid pregame snapshot (nothing is invented)."""
+    from nba_platform.results.three_way import Model
+    out = []
+    try:
+        if "c" not in _EXP:
+            _EXP["c"] = Model(c)
+            for name, *_ in EXPERIMENTS:
+                p_ = os.path.join(D, "live", f"shadow_{name}.db")
+                _EXP[name] = Model(sqlite3.connect(f"file:{p_}?mode=ro", uri=True)) if os.path.exists(p_) else None
+        mc = _EXP["c"]
+        at = min(NOW.isoformat(), g["tip_utc"])
+        pc = mc.proj(snap["snapshot_id"])[0]
+
+        def gm(m, sid):
+            row = m.c.execute("SELECT payload FROM game_market_forecasts WHERE snapshot_id=?", (sid,)).fetchone()
+            if not row:
+                return {}
+            pl = json.loads(row[0])
+            blk = (pl.get(m.label(sid)) or pl.get("MIX") or next(iter(pl.values()), {})) or {}
+            k = blk.get("markets") or {}
+            return {"p_home_win": k.get("p_home_win"), "projected_home": k.get("projected_home"), "projected_away": k.get("projected_away"),
+                    "margin": (k.get("margin") or {}).get("mean"), "total": (k.get("total") or {}).get("mean"),
+                    "fair_spread_home": k.get("model_fair_spread_home"), "fair_total": k.get("model_fair_total")}
+        gc = gm(mc, snap["snapshot_id"])
+        for name, title, why, kind in EXPERIMENTS:
+            mv = _EXP.get(name)
+            if mv is None:
+                continue
+            sid = mv.same_run(g["game_id"], snap["created_at"], snap["refresh_window"], g["tip_utc"], at)
+            if not sid:
+                continue
+            created = next((ca for ca, s_, _w in mv.snaps.get(g["game_id"], []) if s_ == sid), None)
+            if not created or created >= g["tip_utc"]:
+                continue                          # only snapshots frozen before tip
+            pv = mv.proj(sid)[0]
+            rows = []
+            for (pid, mk), (mean, *_ ) in pc.items():
+                if mk != "PTS" or (pid, "PTS") not in pv:
+                    continue
+                d = {}
+                for k in EXP_MKTS:
+                    a_, b_ = (pc.get((pid, k)) or (None,))[0], (pv.get((pid, k)) or (None,))[0]
+                    if a_ is not None and b_ is not None:
+                        d[k] = [round(a_, 2), round(b_, 2)]
+                if d:
+                    rows.append({"player_id": pid, "player": pname(pid), **d})
+            rows.sort(key=lambda x: -max(abs(v[1] - v[0]) for k, v in x.items() if k in EXP_MKTS and k != "MIN"))
+            ge = gm(mv, sid)
+            big = [r_ for r_ in rows if max(abs(v[1] - v[0]) for k, v in r_.items() if k in ("PTS", "REB", "AST", "3PM")) >= 0.25]
+            out.append({"stack": name, "title": title, "what_changed": why, "label": "NO VALIDADA",
+                        "validation": _exp_status(kind), "champion_snapshot_at": snap["created_at"], "experimental_snapshot_at": created,
+                        "same_run": abs((_dt(created) - _dt(snap["created_at"])).total_seconds()) <= 30 * 60,
+                        "players_compared": len(rows),
+                        "mean_abs_pts_diff": round(float(np.mean([abs(r_["PTS"][1] - r_["PTS"][0]) for r_ in rows if "PTS" in r_])), 2) if rows else None,
+                        "players": big[:15],
+                        "game": {k: [gc.get(k), ge.get(k)] for k in gc if gc.get(k) is not None and ge.get(k) is not None}})
+    except Exception as e:                       # noqa: BLE001  (display only; never blocks the export)
+        return [{"error": f"{type(e).__name__}: {str(e)[:80]}"}]
+    return out
+
+
 def recent_start_five(avail, date, projmin, n=5, decay=0.8):
     """V41 second pregame opinion on the five (rule A2 of the V41 audit): start rate over each available player's last
     n games before this date (weights 0.8^k), ties by projected minutes. Used only to flag disagreement."""
@@ -783,7 +880,7 @@ for g in games:
     if not started:
         REL_COUNT["game_markets"][forecast["reliability"]["state"]] += 1
         REL_COUNT["game_markets_market"][gms] += 1
-    detail = {**base, "forecast": forecast,
+    detail = {**base, "forecast": forecast, "experimental": experimental_compare(g, snap) if snap else [],
               "props": {"labels": [{"label": lb, "conditions": cond_text(pscen.get(lb, {}).get("conditions", {})),
                                     "weight": pscen.get(lb, {}).get("weight")} for lb in plabels],
                         "players": sorted(players.values(), key=lambda x: (x["scenario"], not x["home"], -(x["minutes"].get("mean") or 0)))}}
