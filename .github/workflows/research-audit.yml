@@ -7,7 +7,7 @@ on:
       audit:
         description: "Audit to run"
         type: choice
-        options: [over_under, three_way, v32, odds_plan, v41, a2_audit, a2_followup, a2_tiebreak, v42, v42_exp, v43, v43_mc, v43_exp, v43_prereg]
+        options: [over_under, three_way, v32, odds_plan, v41, a2_audit, a2_followup, a2_tiebreak, v42, v42_exp, v43, v43_mc, v43_exp, v43_prereg, v43_diag]
         default: over_under
 permissions:
   contents: read
@@ -78,6 +78,11 @@ jobs:
       - name: V43 pre-registered D2 / A1 status
         if: inputs.audit == 'v43_prereg'
         run: python scripts/eval/v43_prereg.py "$RUNNER_TEMP/research/v43_prereg.json"
+      - name: V43 independent diagnostic of D2 / A1 (descriptive; verdicts only from v43_prereg)
+        if: inputs.audit == 'v43_diag'
+        run: |
+          python scripts/eval/v43_prereg.py "$RUNNER_TEMP/research/v43_prereg.json"
+          time python scripts/eval/v43_diag.py "$RUNNER_TEMP/research/v43_diag.json" "$RUNNER_TEMP/research/v43_prereg.json"
       - uses: actions/upload-artifact@v4
         with:
           name: research-${{ inputs.audit }}
