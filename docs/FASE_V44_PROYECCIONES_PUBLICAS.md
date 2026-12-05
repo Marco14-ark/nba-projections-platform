@@ -77,6 +77,109 @@
 
 Ninguno se promueve automáticamente. El Champion no se modificó.
 
-## 5. Verificación en un ciclo real
+## 5. Estadísticas congeladas desde el 27 nov: qué se puede actualizar con los box verificados
 
-Ver la sección 6, que se completa con la corrida de la noche del 5 al 6 dic.
+**Fuente:** `scripts/eval/v44_components.py`, opción `v44_comp`, corrida `47578714576`. Cubre 43 partidos posteriores al 27 nov.
+
+**Método:**
+- Cada componente se prueba **por separado**: la historia hasta el 27 nov (lo que ve el Champion) contra la historia completa con los box verificados.
+- Ambas usan el mismo estimador, solo con datos anteriores a cada partido.
+- Las posesiones salen de la fórmula del box en los dos casos.
+- El efecto en props se mide con los **minutos congelados del Champion**.
+- Es un modelo intermedio transparente, no el código del Champion.
+
+### 5.1 Qué da el box y qué no
+
+| Componente | En el box verificado | Clase |
+|---|---|---|
+| Minutos y titulares | Sí, exacto | **Ya incorporado** (V27; el motor de minutos lo usa desde el 28 nov) |
+| FGA, 3PA, 3PM, FTA, FTM, TOV, OREB, DREB, AST, PTS | Sí, exacto | Corrección de datos |
+| 3P%, FT% y 2P% global | Sí, exacto | Corrección de datos |
+| Posesiones del equipo (ritmo) y puntos por posesión | Estimado con la fórmula del box (error 1.29 posesiones frente al play-by-play, V27) | Cambio estadístico |
+| Uso por posesión en cancha y oportunidades de rebote y asistencia | Denominador estimado por la proporción de minutos | Cambio estadístico |
+| Viajes al tiro libre | Estimado: FTA × la proporción propia del jugador | Cambio estadístico |
+| Tiros al aro contra media distancia (2PA y %) | **No:** requiere play-by-play | Imposible sin la fuente; se mantiene el perfil histórico |
+
+### 5.2 Efecto de cada componente
+
+**Diferencia «con box − sin box»** (negativa = mejor; IC por partido NBA):
+
+| Componente, por 36 min | Diferencia | IC 95% | Lectura |
+|---|---|---|---|
+| FGA | −0.025 | [−0.038, −0.013] | Mejora |
+| 3PA | −0.021 | [−0.028, −0.013] | Mejora |
+| 3PM | −0.009 | [−0.015, −0.003] | Mejora |
+| OREB | −0.008 | [−0.014, −0.003] | Mejora |
+| PTS | −0.022 | [−0.043, +0.000] | Mejora al límite |
+| DREB, AST, FTA, TOV | −0.002 a −0.007 | incluyen 0 | Sin efecto demostrado |
+| 3P%, FT%, 2P% | −0.0003 a −0.0005 | ≈ 0 | **Sin ganancia:** los porcentajes son estables y una semana más no aporta |
+
+**Efecto en props**, con los minutos congelados del Champion (878 actuaciones):
+
+| Prop | Diferencia del error medio | IC 95% |
+|---|---|---|
+| PTS | −0.015 | [−0.028, −0.002] |
+| REB | −0.008 | [−0.014, −0.002] |
+| FGA | −0.016 | [−0.024, −0.009] |
+| 3PA | −0.013 | [−0.019, −0.007] |
+| 3PM | −0.005 | [−0.009, −0.002] |
+| AST, FTA | | Sin efecto demostrado |
+
+Las mejoras son reales pero **pequeñas**: entre 0.3% y 0.8% del error.
+
+**Efecto en game markets:**
+- **Ritmo:** el de la liga bajó de 100.4 a 98.7 posesiones por 48 min. El sesgo del ritmo por equipo pasa de +1.25 a +1.07.
+- **Puntos por posesión:** sin cambio (1.119 contra 1.122).
+- **Total**, en los mismos 43 partidos:
+
+| | Sesgo | Error medio |
+|---|---|---|
+| Historia congelada | +2.66 | 14.32 |
+| Historia completa | +2.33 | 14.20 |
+| **Champion** | **+5.22** | 14.37 |
+
+- La diferencia en el error es [−0.60, +0.33], sin concluir.
+
+**Conclusión:**
+- Los datos congelados explican solo una parte menor del sesgo del total. El resto (unos 2.5 puntos) está en cómo el Champion construye el entorno y la eficiencia. Es lo que ataca V13.
+- Incorporar los box mejora un poco el volumen de los jugadores, pero no cambia de forma importante ni las props ni los mercados. Por eso V15 sale neutral.
+
+### 5.3 Clasificación
+
+- **Corrección operativa de datos, ya en producción:** minutos, titulares e inactivos de los box verificados (V27).
+- **Corrección de datos sin estimación** (conteos de volumen y rebote ofensivo):
+  - Mejora demostrada en el modelo intermedio.
+  - En el Champion entraría por la tasa por posesión en cancha, que **sí** necesita un denominador estimado. Por eso cuenta como **cambio estadístico** y requiere validación prospectiva.
+- **No incorporar:**
+  - los porcentajes de tiro, porque no hay ganancia;
+  - la división aro/media distancia, porque no hay dato.
+
+## 6. Propuesta concreta de implementación
+
+**Shadow `STACK_V17_BOX_VOLUME`.** Es un nuevo shadow con un problema propio: actualizar **solo** lo que mejora, a diferencia de V15, que estima todo.
+
+**Qué incorpora de los partidos verificados:** se añade un parámetro nuevo en `RatesConfig`, desactivado por defecto (la huella del Champion no cambia), que mete los partidos con box verificado solo en:
+1. la tasa de uso y el reparto FGA / pérdidas / tiros libres;
+2. la proporción de triples (3PA/FGA);
+3. las tasas de rebote ofensivo y defensivo;
+4. la tasa de asistencias;
+5. el ritmo de cada equipo, con las posesiones del box.
+
+**Qué sigue saliendo solo de partidos con play-by-play oficial:** 3P%, FT%, aro/media distancia (volumen y %) y FTA por viaje.
+
+**Por qué no es un postproceso:**
+- Corre dentro del simulador completo, así que props y mercados se mantienen coherentes.
+- Aparece en la página junto al Champion, en «Proyecciones experimentales», con la etiqueta NO VALIDADA.
+
+**Criterio, que se fija antes de crearlo:**
+- **Muestra:** 30 partidos NBA desde su primer snapshot.
+- **Debe mejorar:** error de PTS, FGA y 3PA con IC por debajo de 0 frente al Champion, en los mismos partidos y con los snapshots congelados del mismo ciclo.
+- **No debe empeorar** (límite superior ≤ +0.02): REB, AST y minutos.
+- **Totales:** sin peor error que el Champion.
+- **Si cumple:** se pide tu autorización para promoverlo. Si no cumple, se descarta.
+
+**Lo que no resuelve:** el sesgo del total. Ese depende de V13 (entorno de liga), que debe seguir con su propio criterio.
+
+## 7. Verificación en ciclos reales
+
+Se completa con las corridas de la noche del 5 al 6 dic.
