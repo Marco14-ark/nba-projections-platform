@@ -237,3 +237,29 @@ Al preparar el cambio aprobado medí cómo corre de verdad `nba-cycle`. El dispa
 - Mover el último disparo de T−13 a T−8 con esa ruta rápida.
 
 Con los tiempos medidos, el Champion congelaría hacia T−6 y A2 hacia T−4. No se adelanta ni se reescribe ninguna marca de tiempo.
+
+## 11. Ruta rápida cerca del inicio (implementada el 5 dic, commit `104fccc`)
+
+**Qué hace.** Cuando un partido empieza dentro de los próximos 25 minutos (`scripts/ci/urgent.py`, paso «Fast-path check»):
+- `prospective_cycle.py --urgent` congela los pronósticos **antes** de liquidar los finales.
+- El orden es el Champion; después A2, V11, V14 y V15; después el resto de los shadows.
+- Se posponen a la corrida siguiente cinco informes de solo lectura: auditoría de props, auditoría de titulares (incluye `a2_compare` y `a2_tracking`), informe de rendimiento, *market gate* y fotos.
+- Las cuotas, la exportación, la persistencia del estado y la publicación se ejecutan siempre.
+
+**Temporizador.** El último disparo pasa de T−13 a **T−10**, no a T−8:
+- Con ventanas activas, cada pronóstico tarda unos 45 s, y T−10 deja margen para que A2 congele antes del inicio.
+- T−10 sigue cayendo dentro de la ventana 15M.
+
+**Qué no cambia:**
+- El modelo y las marcas de tiempo: cada snapshot conserva su hora real.
+- Los criterios prerregistrados.
+- El orden de los shadows se aplica en todas las corridas, para que los modelos en comparación congelen lo más cerca posible del Champion.
+
+**Verificación hasta ahora:**
+- Tests en GitHub: OK (5 nuevos en `tests/test_v42_fast_path.py`).
+- Corrida normal `47537295830`:
+  - `urgent=false`;
+  - orden nuevo aplicado;
+  - tiempos por modelo registrados (`timing_s`; 3.5 s por modelo sin ventanas, 11.9 s la liquidación);
+  - corrida terminada con éxito.
+- **Todavía no se ejecutó una corrida urgente real.** La primera será hacia las 00:20 UTC del 6 dic, para el partido de las 00:30. Debe comprobarse que el Champion y A2 congelen antes del inicio.
