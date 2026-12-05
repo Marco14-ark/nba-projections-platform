@@ -83,12 +83,16 @@ def pre_features(hist, team_games, pid, tid, d):
     active = [x for x in h if not x[6]]
     starts5 = sum(x[5] for x in active[-5:])
     # games of this team since the player's last active game for it (pregame absence streak)
-    last_active = max((x[0] for x in h if x[2] == tid and x[3]), default=None)
+    last_active = max((x[0] for x in h if x[2] == tid and not x[6]), default=None)   # active (dressed), played or not
     streak = None
     if last_active:
         streak = sum(1 for dd, _ in team_games.get(tid, []) if last_active < dd < d)
     pre_avg = float(np.mean([x[4] for x in played[-5:]])) if played else 0.0
     return {"avg10": avg10, "sd10": sd10, "starts5": starts5, "streak": streak, "pre_avg5": pre_avg, "n_played": len(played)}
+
+
+POP = {"label": Counter(), "uncertain_players": 0, "uncertain_in_published_minutes": 0, "uncertain_played": 0, "uncertain_status": Counter()}
+AUTO = []
 
 
 def build(D=D):
@@ -111,12 +115,25 @@ def build(D=D):
         gm = P.execute("SELECT payload FROM game_market_forecasts WHERE snapshot_id=?", (sid,)).fetchone()
         if gm:
             try:
-                mm = json.loads(gm[0]).get("margin") or {}
-                margin_pre = mm.get("mean", mm.get("median"))
-            except (ValueError, AttributeError):
+                pl = json.loads(gm[0])
+                blk = pl.get(lab) or pl.get("MIX") or next(iter(pl.values()))
+                margin_pre = ((blk.get("markets") or {}).get("margin") or {}).get("mean")
+            except (ValueError, AttributeError, StopIteration):
                 pass
         final_margin = (g["hs"] - g["as_"]) if g["hs"] is not None and g["as_"] is not None else None
         ot = max(0, (g["periods"] or 4) - 4)
+        last_check = P.execute("SELECT MAX(started_at) FROM job_runs WHERE job=? AND started_at < ? AND status IN ('OK','SKIPPED')",
+                               (f"refresh:{gid}", g["tip"])).fetchone()[0]
+        wins = sorted({r[0].split(":")[1] for r in P.execute("SELECT job_id FROM job_runs WHERE job=? AND started_at < ?", (f"refresh:{gid}", g["tip"]))})
+        tipdt = datetime.fromisoformat(g["tip"].replace("Z", "+00:00"))
+        lead = lambda t: (tipdt - datetime.fromisoformat(t.replace("Z", "+00:00"))).total_seconds() / 60 if t else None
+        news_after_check = P.execute("SELECT COUNT(DISTINCT player_id), MIN(observed_at) FROM injury_status WHERE game_id=? AND origin='OFFICIAL' "
+                                     "AND observed_at > ? AND observed_at < ?", (gid, last_check or snap_at, g["tip"])).fetchone()
+        news_after_snap = P.execute("SELECT COUNT(DISTINCT player_id) FROM injury_status WHERE game_id=? AND origin='OFFICIAL' "
+                                    "AND observed_at > ? AND observed_at < ?", (gid, snap_at, g["tip"])).fetchone()[0]
+        AUTO.append({"gid": gid, "date": g["date"], "snapshot_lead_min": lead(snap_at), "last_check_lead_min": lead(last_check),
+                     "windows": wins, "official_rows_after_last_check": news_after_check[0], "first_after_check_lead_min": lead(news_after_check[1]),
+                     "official_players_after_snapshot": news_after_snap})
         restr = {r[0] for r in P.execute("SELECT DISTINCT player_id FROM injury_status WHERE game_id=? AND observed_at < ? AND "
                                          "(status='MINUTES_RESTRICTION' OR minutes_cap IS NOT NULL)", (gid, g["tip"]))}
         for side, tid in (("home", g["home"]), ("away", g["away"])):
@@ -142,6 +159,12 @@ def build(D=D):
                      "NEW_ROTATION": any(feats[p]["avg10"] < 8 and (mf[p][1] or 0) >= 12 for p in team_pids),
                      "BLOWOUT_RISK": margin_pre is not None and abs(margin_pre) >= 10}
             sgn = 1 if side == "home" else -1
+            unc = list(((ctx.get(side) or {}).get("uncertain")) or [])
+            POP["label"][lab] += 1
+            POP["uncertain_players"] += len(unc)
+            POP["uncertain_in_published_minutes"] += sum(1 for p in unc if p in mf)
+            POP["uncertain_played"] += sum(1 for p in unc if (logs[gid].get(p) or {}).get("played"))
+            POP["uncertain_status"].update(stt.get(p, "None") for p in unc)
             tm = {"gid": gid, "date": g["date"], "tid": tid, "flags": flags, "ot": ot,
                   "proj_total": sum(mf[p][1] or 0 for p in team_pids),
                   "real_total": sum(x["min"] for p, x in logs[gid].items() if x["tid"] == tid),
@@ -376,6 +399,21 @@ def main(path):
            "A_error_by_type": secA(rows), "B_correct_starters_over_under": secB(rows), "C_mean_calibration": secC(rows),
            "D_predictable_vs_unpredictable": secD(rows), "E_team_coherence": secE(teams), "F_rotation_changes": secF(teams),
            "G_participation": secG(rows), "H_opportunities": secH(rows)}
+    res["G_population_check"] = {"published_label_by_team_game": dict(POP["label"]), "uncertain_players_in_context": POP["uncertain_players"],
+                                 "uncertain_in_published_minutes": POP["uncertain_in_published_minutes"], "uncertain_played": POP["uncertain_played"],
+                                 "uncertain_status": dict(POP["uncertain_status"])}
+    a = AUTO
+    q = lambda v: {"median": _r(np.median(v), 1), "p10": _r(np.percentile(v, 10), 1), "p90": _r(np.percentile(v, 90), 1)} if v else None
+    res["I_automation"] = {"games": len(a), "snapshot_lead_min": q([x["snapshot_lead_min"] for x in a if x["snapshot_lead_min"] is not None]),
+                           "last_check_lead_min": q([x["last_check_lead_min"] for x in a if x["last_check_lead_min"] is not None]),
+                           "games_without_check_in_last_20_min": sum(1 for x in a if (x["last_check_lead_min"] or 999) > 20),
+                           "windows_seen": dict(Counter(w for x in a for w in x["windows"])),
+                           "games_with_official_news_after_last_check": sum(1 for x in a if x["official_rows_after_last_check"]),
+                           "players_with_official_news_after_snapshot": sum(x["official_players_after_snapshot"] for x in a),
+                           "news_after_check_lead_min": q([x["first_after_check_lead_min"] for x in a if x["first_after_check_lead_min"] is not None]),
+                           "by_date": {d: {"games": sum(1 for x in a if x["date"] == d),
+                                           "median_last_check_lead": _r(np.median([x["last_check_lead_min"] for x in a if x["date"] == d and x["last_check_lead_min"] is not None] or [np.nan]), 1)}
+                                       for d in sorted({x["date"] for x in a})[-10:]}}
     since = [r for r in rows if r["date"] >= "2026-12-02"]
     res["G_participation_since_2026_12_02"] = secG(since) if since else None
     json.dump(res, open(path, "w"), indent=1, default=str)

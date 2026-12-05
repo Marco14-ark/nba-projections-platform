@@ -7,7 +7,7 @@ on:
       audit:
         description: "Audit to run"
         type: choice
-        options: [over_under, three_way, v32, odds_plan, v41, a2_audit, a2_followup, a2_tiebreak, v42]
+        options: [over_under, three_way, v32, odds_plan, v41, a2_audit, a2_followup, a2_tiebreak, v42, v42_exp]
         default: over_under
 permissions:
   contents: read
@@ -61,6 +61,9 @@ jobs:
       - name: V42 minutes and participation diagnosis
         if: inputs.audit == 'v42'
         run: python scripts/eval/v42_minutes_audit.py "$RUNNER_TEMP/research/v42_audit.json"
+      - name: V42 isolated minutes experiments (walk-forward on frozen Champion snapshots; pre-registered criteria)
+        if: inputs.audit == 'v42_exp'
+        run: python scripts/eval/v42_experiments.py "$RUNNER_TEMP/research/v42_experiments.json"
       - uses: actions/upload-artifact@v4
         with:
           name: research-${{ inputs.audit }}
