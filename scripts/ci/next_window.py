@@ -1,13 +1,14 @@
 """Next refresh-window target for the precision timer (GitHub cron is best-effort and was observed to
 drift 30-200 min; a workflow that sleeps on a runner is exact to the second and free on public repos).
 
-Targets per upcoming game: tip-355m (6H), tip-87m (90M), tip-28m (30M), tip-13m (15M) — each a few
+Targets per upcoming game: tip-355m (6H), tip-87m (90M), tip-28m (30M), tip-10m (15M; V42: was 13, moved later with the
+urgent fast path of scripts/ci/urgent.py) — each a few
 minutes after the window opens so the cycle (≈3 min) freezes inside the window. Nearby targets
 (< 6 min apart) are merged.  Usage: next_window.py SLATE_JSON [NOW_ISO] -> JSON {target, wait_s, game_ids}"""
 import json, sys
 from datetime import datetime, timedelta, timezone
 
-OFFSETS = (355, 87, 28, 13)
+OFFSETS = (355, 87, 28, 10)
 MAX_WAIT_S = 5 * 3600 + 40 * 60      # stay under the 6 h job limit
 MIN_LEAD_S = 60
 

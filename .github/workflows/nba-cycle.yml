@@ -64,11 +64,16 @@ jobs:
         env:
           HIGHLIGHTLY_API_KEY: ${{ secrets.HIGHLIGHTLY_API_KEY }}
         run: python scripts/lineups_cycle.py
+      - name: Fast-path check (V42; a game tips within 25 min -> freeze first, settle and heavy reports later)
+        id: urgent
+        if: always()
+        continue-on-error: true
+        run: python scripts/ci/urgent.py state/data/live/prospective.db | tee -a "$GITHUB_OUTPUT"
       - name: Model cycle (archive finals, settle published distributions, freeze due snapshots)
         id: cycle
         if: steps.fetch.outcome == 'success' || steps.inbox.outcome == 'success'
         continue-on-error: true
-        run: python scripts/prospective_cycle.py "$RUNNER_TEMP/capture.json" ${{ steps.inbox.outputs.forecast == 'false' && '--no-forecast' || '' }} | tee "$RUNNER_TEMP/cycle.log"
+        run: python scripts/prospective_cycle.py "$RUNNER_TEMP/capture.json" ${{ steps.inbox.outputs.forecast == 'false' && '--no-forecast' || '' }} ${{ steps.urgent.outputs.urgent == 'true' && '--urgent' || '' }} | tee "$RUNNER_TEMP/cycle.log"
       - name: Sportsbook odds capture (own frequency + free-plan budget; never blocks projections)
         id: odds
         if: always()
@@ -153,13 +158,13 @@ jobs:
           fi
       - name: Player props audit (frozen pregame snapshots vs official boxes; read-only)
         id: props_audit
-        if: always()
+        if: always() && steps.urgent.outputs.urgent != 'true'   # V42: deferred to the next run when a tip is near
         continue-on-error: true
         timeout-minutes: 8
         run: python scripts/eval/props_audit.py state/data/live/props_audit.json
       - name: Starter audit (frozen starter predictions vs official box starters; read-only)
         id: starters_audit
-        if: always()
+        if: always() && steps.urgent.outputs.urgent != 'true'   # V42: deferred to the next run when a tip is near
         continue-on-error: true
         timeout-minutes: 8
         run: |
@@ -169,7 +174,7 @@ jobs:
           python scripts/eval/a2_followup.py state/data/live/a2_tracking.json > /dev/null || true   # descriptive: Champion/V11/A2, exclusions
       - name: Performance report (published pregame predictions vs verified results; 7d / 30d / all) + Actions reliability
         id: performance
-        if: always()
+        if: always() && steps.urgent.outputs.urgent != 'true'   # V42: deferred to the next run when a tip is near
         continue-on-error: true
         timeout-minutes: 8
         env:
@@ -182,12 +187,12 @@ jobs:
           python scripts/eval/lines_daily.py state/data/live/lines_report.json --days 7 || true
       - name: Market gate (model vs closing no-vig lines on settled games)
         id: market_gate
-        if: always()
+        if: always() && steps.urgent.outputs.urgent != 'true'   # V42: deferred to the next run when a tip is near
         continue-on-error: true
         run: python scripts/odds/validate_vs_market.py
       - name: Player photos (Wikidata P3647 + Wikimedia Commons free licenses; daily)
         id: photos
-        if: always()
+        if: always() && steps.urgent.outputs.urgent != 'true'   # V42: deferred to the next run when a tip is near
         continue-on-error: true
         timeout-minutes: 5
         run: python scripts/media/player_photos.py state/data/media --from-state state/data --max-age-h 24

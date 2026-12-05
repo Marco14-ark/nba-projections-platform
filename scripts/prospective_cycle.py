@@ -1,5 +1,5 @@
 """One prospective cycle from an already-captured browser bundle (no network needed here).
-  python scripts/prospective_cycle.py CAPTURE.json [--no-forecast] [--no-shadow]
+  python scripts/prospective_cycle.py CAPTURE.json [--no-forecast] [--no-shadow] [--urgent]
 CAPTURE = {"captured_at", "injury_pdf_url", "injury_pdf_b64", "schedule", "pregame_box", "finals": [ {gameId, actions, box} ]}
 Steps: 1 append new finals to the archive (newline-safe, de-duplicated)  2 rebuild 2026-27 frames, segments,
 garbage time  3 settle PUBLISHED distributions (champion DB and shadow DB separately)  4 freeze new
@@ -96,15 +96,32 @@ SHADOW_RATES = {"STACK_V5_PACE": {"pace_norm": "team_mean"},
                 "STACK_V15_EST_RATES": {"pbp_estimate": True}}     # V9: pace without double-counted environment
 SHADOW_JOINT = {"STACK_V9_COHERENT": {"script_coherent_sd": 8.0},
                 "STACK_V8_TEAMVAR": {"team_use_sd": 0.0415, "team_tov_sd": 0.0612, "team_trip_sd": 0.0686}}
+# V42 fast path: Champion first, then the shadows under an active prospective test, then the rest. When a game tips
+# within URGENT_MIN minutes (--urgent, decided by scripts/ci/urgent.py) finals are settled AFTER the snapshots are
+# frozen, so the pregame freeze is not delayed. Snapshot timestamps are always the real wall clock.
+sys.path.insert(0, os.path.join(ROOT, "scripts", "ci"))
+from urgent import freeze_order  # noqa: E402
+URGENT = "--urgent" in sys.argv
+log["urgent"] = URGENT
 if "--no-shadow" not in sys.argv:
-    for name in SHADOWS:
+    for name in freeze_order(SHADOWS):
         dbs["SHADOW:" + name] = os.path.join(D, "live", f"shadow_{name}.db")
-log["settle"] = {}
-for cat, db in dbs.items():
-    if not os.path.exists(db):
-        continue
-    r = subprocess.run([py, os.path.join(ROOT, "scripts/settle_finals.py"), arch, db], capture_output=True, text=True)
-    log["settle"][cat] = r.stdout[-1500:] if r.returncode == 0 else "FAILED " + r.stderr[-800:]
+log["settle"], log["timing_s"] = {}, {}
+
+
+def settle_all():
+    import time
+    t0 = time.time()
+    for cat, db in dbs.items():
+        if not os.path.exists(db):
+            continue
+        r = subprocess.run([py, os.path.join(ROOT, "scripts/settle_finals.py"), arch, db], capture_output=True, text=True)
+        log["settle"][cat] = r.stdout[-1500:] if r.returncode == 0 else "FAILED " + r.stderr[-800:]
+    log["timing_s"]["settle_all"] = round(time.time() - t0, 1)
+
+
+if not URGENT:
+    settle_all()
 # 4) freeze new snapshots
 if "--no-forecast" not in sys.argv:
     bundle = {k: C.get(k) for k in ("captured_at", "injury_pdf_url", "injury_pdf_b64", "schedule", "pregame_box", "rosters", "source", "degraded", "schedule_captured_at", "rosters_captured_at")}
@@ -118,9 +135,14 @@ if "--no-forecast" not in sys.argv:
                          "--rates-cfg", json.dumps(SHADOW_RATES.get(name, {})),
                          "--joint-cfg", json.dumps(SHADOW_JOINT.get(name, {}))] + SHADOW_ARGS.get(name, [])
     log["forecast"] = {}
+    import time as _time
     for cat, args in runs.items():
+        _t0 = _time.time()
         r = subprocess.run([py, os.path.join(ROOT, "scripts/live_forecast.py"), *args], capture_output=True, text=True)
+        log["timing_s"][cat] = round(_time.time() - _t0, 1)
         log["forecast"][cat] = r.stdout[-2500:] if r.returncode == 0 else "FAILED " + r.stderr[-1500:]
         if r.returncode == 0 and "FAILED:" in r.stderr:      # per-game refresh tracebacks (game failed, slate continued)
             log.setdefault("refresh_errors", {})[cat] = r.stderr[r.stderr.find("refresh "):][:4000]
+if URGENT:
+    settle_all()
 print(json.dumps(log, indent=1, default=str))
