@@ -278,3 +278,103 @@ Ningún titular probable se presenta como confirmado. Las clases de la página s
 - A2 sigue en shadow. Su ventaja de la repetición viene del período de descubrimiento; fuera de muestra (11 partidos) no aparece.
 - Sin fuentes de quintetos confirmados, el techo realista para predecir titulares está en las señales de lesiones: hacen falta snapshots más cerca del inicio, no otra regla de titularidades.
 - No se promueve nada.
+
+## 10. Orden de lista, disponibilidad e impacto en las proyecciones (5 dic 2026)
+
+**Fuente:** `scripts/eval/a2_tiebreak.py`, `research-audit` opción `a2_tiebreak`, corrida `47533380073`.
+- Investigación independiente: no se cambió A2 ni su criterio, y no se creó ningún shadow.
+- 0 fechas con datos del mismo día o posteriores.
+
+### 10.1 Publicación y progreso
+
+- **Ciclo `47209431520`:** terminó con éxito.
+- **Página pública:** la tarjeta «Titulares: Champion vs V11 vs A2» aparece dentro de *Advanced Analysis* (Resultados) con datos del 5 dic, 14:35 UTC.
+- **Inventario:** 15 partidos evaluados; 1 pendiente (UTA@POR del 3 dic, sin box por jugador todavía); 0 excluidos.
+- **Criterio prerregistrado (`a2_compare`):** cuenta 16 partidos, porque para los titulares le basta el quinteto real sin box. Estado PENDING, faltan 14.
+  - Titulares: A2 −1.25 pp [−5.0, +3.1].
+  - Minutos: **+0.29 [+0.06, +0.51]**. Hoy no cumpliría la condición de no empeorar.
+- **Calendario:** el 3 y el 4 dic hubo solo 3 y 2 partidos. Lo confirman The Odds API y Highlightly, con 0 partidos sin programar.
+
+### 10.2 Por qué A2 elige jugadores sin titularidades recientes
+
+1. **La puntuación de A2 es solo la tasa reciente.** Con `start_recent_weight = 1.0`, la puntuación es la tasa de titularidades de los últimos 5 partidos activos, con pesos 0.8^k. Así se pierden las dos partes del Champion que eligen al reemplazo:
+   - la condición sobre partidos en que faltaban los mismos titulares regulares;
+   - la similitud de posición ponderada por minutos.
+2. **Empate en 0.** Todo disponible sin titularidades recientes puntúa exactamente 0.
+3. **Desempate arbitrario.** `expected_starters()` ordena de forma estable: los empatados conservan **el orden del roster**, que no tiene sentido deportivo.
+
+**Repetición, 144 partidos y 288 partidos-equipo:**
+- A2 tuvo que llenar puestos con jugadores de puntuación 0 en **18 partidos-equipo** (6.3%): 25 elegidos, de los que **solo 6 fueron titulares reales** (24%).
+- En esos mismos puestos, desempatar por la puntuación del Champion acierta 12 de 25.
+- Empates en el corte: 18 en cero y 13 con puntuación positiva.
+
+### 10.3 Alternativas (repetición con las mismas entradas pregame)
+
+Antes de correrlas se declaró como candidata principal **TB_CHAMP**.
+
+| Regla | Total (144 partidos) | Descubrimiento (128) | Fuera de muestra (16) |
+|---|---|---|---|
+| Champion | −1.67 pp [−2.92, −0.42] | −2.03 | +1.25 [−3.1, +5.6] |
+| V11 | −0.14 [−1.18, +0.83] | −0.47 | +2.50 [−0.6, +6.3] |
+| **A2 (referencia)** | 89.6%, 156 quintetos | 89.8% | 87.5% |
+| **TB_CHAMP:** A2, desempate por la puntuación del Champion | +0.42 [−0.07, +0.97] | +0.16 | +2.50 [0.0, +5.6] |
+| **TB_MIN:** A2, desempate por los minutos proyectados congelados | **+0.76 [+0.21, +1.32]**, 162 quintetos | +0.55 [+0.08, +1.02] | +2.50 [0.0, +5.6] |
+| BLEND 0.5 / 0.7 / 0.9 | +0.07 / +0.07 / +0.49 | −0.23 / −0.31 / +0.23 | +2.5 / +3.1 / +2.5 |
+
+Las cifras son la diferencia contra A2, con IC 95% agrupado por partido NBA.
+
+- **Estado de todas:** INSUFFICIENT (16 de 30 partidos fuera de muestra).
+- **La más prometedora es TB_MIN.** Es la única con IC por encima de 0 en el total y en el descubrimiento, y es la regla que V41 probó offline.
+- **Advertencia:** el descubrimiento es dentro de la muestra para A2. TB_CHAMP (la declarada) va en la misma dirección, con menos efecto.
+- **Las mezclas no son consistentes:** BLEND 0.7 gana fuera de muestra y pierde en el descubrimiento.
+
+### 10.4 Disponibilidad de los titulares proyectados (snapshots congelados desde el 2 dic, 160 por modelo)
+
+| | Champion | V11 | A2 |
+|---|---|---|---|
+| Fuera de la lista de disponibles, u OUT en el snapshot | 0 | 0 | 0 |
+| En duda en el snapshot | 1 | 1 | 1 |
+| OUT o DOUBTFUL publicado después del snapshot y antes del inicio | 0 | 0 | 0 |
+| Con menos de 10 min de media en sus últimos 10 partidos | 2 | 2 | **4** |
+| Sin titularidades en sus últimos 5 | 8 | 7 | 7 |
+
+- Ningún modelo eligió a un jugador que se supiera ausente.
+- Las dos bajas reales de A2 (McCullar y Pickett) eran jugadores de fondo de banca, con 0.0 y 1.1 min de media, y **no figuraban en el reporte oficial**. Las eligió el desempate por orden de lista, no un error de disponibilidad.
+- El conteo «no jugó» de la auditoría incluye el partido UTA@POR, que aún no tiene box por jugador. Por eso esa columna no se usa.
+
+**Cambios de rol sin información posterior al inicio:**
+- **Regresos:** ya los capta la tasa reciente, que solo cuenta partidos activos (4 errores en 294).
+- **Primeras titularidades y suplentes que pasan a iniciar:** el dato decisivo es quién falta hoy y quién lo reemplazó antes. Es justo lo que A2 descarta y TB_CHAMP/TB_MIN recuperan en los empates.
+- **Decisiones del entrenador sin aviso:** no las anticipa ninguna fuente gratuita accesible (sección 9.4).
+
+### 10.5 Impacto de los errores de titularidad en las proyecciones
+
+Champion, snapshots congelados desde el 14 nov, sin quinteto confirmado: 1,551 actuaciones.
+
+| Mercado | Parte del error absoluto total por errores de titular | Titular falso: sesgo | Titular omitido: sesgo | Titular falso: error medio / parte por minutos / con minutos exactos |
+|---|---|---|---|---|
+| MIN | **18.6%** | +7.2 | −8.8 | 8.2 |
+| FGA | 14.5% | +2.6 | −2.6 | 3.66 / 2.69 / 1.95 |
+| 3PA | 13.2% | +1.1 | −1.2 | 1.75 / 1.19 / 1.20 |
+| FTA | 10.2% | +0.7 | −0.1 | 1.49 / 0.78 / 1.10 |
+| PTS | **12.8%** | +3.2 | −3.0 | 5.18 / 3.48 / 2.91 |
+| REB | 15.3% | +1.2 | −1.5 | 2.51 / 1.50 / 1.53 |
+| AST | 12.5% | +0.5 | −0.9 | 1.36 / 0.76 / 1.02 |
+
+- **Contando también los partidos con quinteto confirmado (3,612 actuaciones):** los errores de titular explican solo el 9% del error de MIN y el 6% del de PTS.
+- **El resto (81 a 87%) es distribución de minutos y tasa por minuto en jugadores bien clasificados.** Error medio de MIN: 3.9 en titulares acertados y 5.0 en suplentes acertados.
+- **Prospectivo:** los errores de titular son el 19% del error de MIN de A2 (Champion 15%) y el 13.6% del de PTS (Champion 9.7%). El error medio de MIN de los titulares falsos de A2 es 8.7 (Champion 5.4), porque los suyos son jugadores de fondo de banca. Esto explica su +0.28 en minutos y +0.10 en PTS.
+
+### 10.6 Qué hacer al llegar a 30 partidos
+
+1. **Aplicar `a2_compare` tal cual.**
+   - Si A2 no cumple (hoy falla minutos), se registra como DOES_NOT_MEET_CRITERIA y no se promueve.
+   - Si cumple, se pide autorización: nada se promueve solo.
+2. **Prerregistrar un único shadow nuevo, A2 + desempate por minutos proyectados (TB_MIN).**
+   - Problema nuevo que resuelve: el relleno por orden de lista.
+   - Criterio y muestra propios, desde su creación. Los partidos ya vistos no cuentan.
+   - Para crearlo hace falta tu aprobación.
+3. **Prioridades fuera de la titularidad:**
+   - Minutos de los jugadores bien clasificados, donde está más del 80% del error.
+   - Calibración de P(no juega), que se subestima en la franja de 0.3 a 0.6.
+   - Un snapshot más cerca del inicio para las bajas de último momento.
