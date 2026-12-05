@@ -7,7 +7,7 @@ on:
       audit:
         description: "Audit to run"
         type: choice
-        options: [over_under, three_way, v32, odds_plan, v41, a2_audit, a2_followup, a2_tiebreak]
+        options: [over_under, three_way, v32, odds_plan, v41, a2_audit, a2_followup, a2_tiebreak, v42]
         default: over_under
 permissions:
   contents: read
@@ -58,6 +58,9 @@ jobs:
       - name: A2 list-order fill research (tie-break alternatives, starter availability, projection impact; no shadow)
         if: inputs.audit == 'a2_tiebreak'
         run: python scripts/eval/a2_tiebreak.py "$RUNNER_TEMP/research/a2_tiebreak.json"
+      - name: V42 minutes and participation diagnosis
+        if: inputs.audit == 'v42'
+        run: python scripts/eval/v42_minutes_audit.py "$RUNNER_TEMP/research/v42_audit.json"
       - uses: actions/upload-artifact@v4
         with:
           name: research-${{ inputs.audit }}
