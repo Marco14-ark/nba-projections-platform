@@ -7,7 +7,7 @@ on:
       audit:
         description: "Audit to run"
         type: choice
-        options: [over_under, three_way, v32, odds_plan, v41, a2_audit, a2_followup, a2_tiebreak, v42, v42_exp, v43, v43_mc, v43_exp, v43_prereg, v43_diag, v44, v44_comp]
+        options: [over_under, three_way, v32, odds_plan, v41, a2_audit, a2_followup, a2_tiebreak, v42, v42_exp, v43, v43_mc, v43_exp, v43_prereg, v43_diag, v44, v44_comp, roster_check]
         default: over_under
 permissions:
   contents: read
@@ -89,6 +89,9 @@ jobs:
       - name: V44 value of verified box scores per rate component (stale vs fresh history)
         if: inputs.audit == 'v44_comp'
         run: python scripts/eval/v44_components.py "$RUNNER_TEMP/research/v44_components.json"
+      - name: Roster check for upcoming games (recent players missing from the latest snapshot)
+        if: inputs.audit == 'roster_check'
+        run: python scripts/eval/roster_check.py "$RUNNER_TEMP/research/roster_check.json"
       - uses: actions/upload-artifact@v4
         with:
           name: research-${{ inputs.audit }}
