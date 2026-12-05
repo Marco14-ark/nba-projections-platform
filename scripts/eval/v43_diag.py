@@ -39,6 +39,7 @@ from nba_platform.results.three_way import Model, _boot  # noqa: E402
 D = os.environ.get("NBA_DATA_DIR", "/home/claude/data")
 NOW = datetime.now(timezone.utc)
 rng = np.random.default_rng(4343)
+FIRST = "0000"
 PRIORITY = ("STACK_V16_A2_STARTERS", "STACK_V11_STARTERS", "STACK_V14_USAGE", "STACK_V15_EST_RATES")
 
 
@@ -83,7 +84,8 @@ def d2(P, M, games, dq):
     for g in games:
         sid = M.snapshot_before(g["gid"], g["tip"])
         if not sid:
-            dq["D2:no_pregame_snapshot"] += 1
+            if g["date"] >= FIRST:
+                dq["D2:no_pregame_snapshot"] += 1
             continue
         lab = M.label(sid)
         gd = {m: (lo, json.loads(c)) for m, lo, c in P.execute(
@@ -196,7 +198,8 @@ def a1(P, M, games, dq):
     for g in games:
         sid = M.snapshot_before(g["gid"], g["tip"])
         if not sid:
-            dq["A1:no_pregame_snapshot"] += 1
+            if g["date"] >= FIRST:
+                dq["A1:no_pregame_snapshot"] += 1
             continue
         lab = M.label(sid)
         pr = defaultdict(dict)
@@ -321,8 +324,9 @@ def operations(P, M, games):
 def main(path):
     P = sqlite3.connect(f"file:{os.path.join(D, 'live', 'prospective.db')}?mode=ro", uri=True)
     M = Model(P)
-    first = min((s[0][0] for s in M.snaps.values() if s), default="9")[:10]
-    games = [g for g in PR.games_of(P) if g["date"] >= first]          # only games from the Champion's first prospective snapshot
+    global FIRST
+    FIRST = min((s[0][0] for s in M.snaps.values() if s), default="9")[:10]
+    games = PR.games_of(P)                       # exactly the games v43_prereg uses
     dq = Counter()
     res = {"generated_at": NOW.isoformat(timespec="seconds"), "primary_from": PR.REG_DATE, "min_games": PR.MIN_GAMES,
            "note": ("Diagnóstico descriptivo: no decide nada. Los veredictos son los de v43_prereg (copiados abajo sin cambios). "
