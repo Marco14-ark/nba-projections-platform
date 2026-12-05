@@ -29,5 +29,6 @@ for gid, tip, h, a in P.execute("SELECT game_id, tip_utc, home_team_id, away_tea
                 other.append({"player": names.get(p, p), "last_team": tri.get(lt[0], lt[0]), "date": lt[1]})
         out.append({"game_id": gid, "tip": tip, "team": tri.get(tid, tid), "snapshot_at": ca, "projected": sum(1 for t in proj.values() if t == tid),
                     "played_recently_but_missing": missing, "projected_but_last_played_elsewhere": other})
+os.makedirs(os.path.dirname(os.path.abspath(sys.argv[1])), exist_ok=True)
 json.dump(out, open(sys.argv[1], "w"), indent=1)
 print(json.dumps(out, indent=1)[:6000])
