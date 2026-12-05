@@ -128,7 +128,7 @@ def main(path):
         lab = M.label(sid)
         ver, ctx = P.execute("SELECT model_name || ' ' || model_version, context FROM forecast_snapshots WHERE snapshot_id=?", (sid,)).fetchone()
         versions[ver] += 1
-        k_ = P.execute("SELECT kind FROM forecast_publications WHERE snapshot_id=? LIMIT 1", (sid,)).fetchone()
+        k_ = P.execute("SELECT publication FROM forecast_publications WHERE snapshot_id=? AND component='PROPS' LIMIT 1", (sid,)).fetchone()
         kinds[k_[0] if k_ else "NONE"] += 1
         ctx = json.loads(ctx)
         # pregame injury flag per team: a player OUT who averaged >= 20 min in his last 10 played games before the date
