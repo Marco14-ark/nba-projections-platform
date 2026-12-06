@@ -1,0 +1,814 @@
+{
+ "generated_at": "2026-12-06T00:29:28+00:00",
+ "champion": "STACK_V2_ENV",
+ "calibration": "BETA_MKT@2026-11-13",
+ "results_through": "2026-12-04",
+ "latest_injury_report": {
+  "report_ts": "2026-12-05T19:15:00-05:00",
+  "captured_at": "2026-12-06T00:28:07.979272+00:00"
+ },
+ "snapshots_total": 640,
+ "sportsbook_lines": {
+  "status": "OK",
+  "providers": {
+   "sportsgameodds": {
+    "configured": false,
+    "unit": "objects",
+    "monthly_limit": 2500,
+    "state": "NO_KEY"
+   },
+   "the_odds_api": {
+    "configured": true,
+    "unit": "credits",
+    "monthly_limit": 500,
+    "coverage": {
+     "error": null,
+     "n_events": 9,
+     "games": {
+      "0022601201": {
+       "status": "MATCHED",
+       "tip_utc": "2026-12-06T00:30:00+00:00",
+       "provider_commence": "2026-12-06T00:40:00Z",
+       "delta_min": 10,
+       "provider_teams": "Boston Celtics @ Detroit Pistons"
+      },
+      "0022601204": {
+       "status": "MATCHED",
+       "tip_utc": "2026-12-06T03:00:00+00:00",
+       "provider_commence": "2026-12-06T03:10:00Z",
+       "delta_min": 10,
+       "provider_teams": "Memphis Grizzlies @ Portland Trail Blazers"
+      },
+      "0022601205": {
+       "status": "MATCHED",
+       "tip_utc": "2026-12-06T20:30:00+00:00",
+       "provider_commence": "2026-12-06T20:40:00Z",
+       "delta_min": 10,
+       "provider_teams": "Phoenix Suns @ Houston Rockets"
+      },
+      "0022601206": {
+       "status": "MATCHED",
+       "tip_utc": "2026-12-06T22:00:00+00:00",
+       "provider_commence": "2026-12-06T22:10:00Z",
+       "delta_min": 10,
+       "provider_teams": "Milwaukee Bucks @ Utah Jazz"
+      },
+      "0022601207": {
+       "status": "MATCHED",
+       "tip_utc": "2026-12-06T23:00:00+00:00",
+       "provider_commence": "2026-12-06T23:10:00Z",
+       "delta_min": 10,
+       "provider_teams": "Orlando Magic @ Cleveland Cavaliers"
+      },
+      "0022601208": {
+       "status": "MATCHED",
+       "tip_utc": "2026-12-06T23:00:00+00:00",
+       "provider_commence": "2026-12-06T23:10:00Z",
+       "delta_min": 10,
+       "provider_teams": "Washington Wizards @ New York Knicks"
+      },
+      "0022601209": {
+       "status": "MATCHED",
+       "tip_utc": "2026-12-07T00:00:00+00:00",
+       "provider_commence": "2026-12-07T00:10:00Z",
+       "delta_min": 10,
+       "provider_teams": "Los Angeles Clippers @ Minnesota Timberwolves"
+      },
+      "0022601210": {
+       "status": "MATCHED",
+       "tip_utc": "2026-12-07T00:00:00+00:00",
+       "provider_commence": "2026-12-07T00:10:00Z",
+       "delta_min": 10,
+       "provider_teams": "Los Angeles Lakers @ Oklahoma City Thunder"
+      },
+      "0022601211": {
+       "status": "MATCHED",
+       "tip_utc": "2026-12-07T02:00:00+00:00",
+       "provider_commence": "2026-12-07T02:10:00Z",
+       "delta_min": 10,
+       "provider_teams": "Sacramento Kings @ Denver Nuggets"
+      }
+     },
+     "unmatched_events": []
+    },
+    "decision": "PLAN24H(games=7, per_game=1.50, budget=1.5); ",
+    "budget": {
+     "limit": 500,
+     "effective_limit": 408,
+     "results_reserve": 46,
+     "used_month": 63,
+     "lines_reserve": 81,
+     "games_left_month": 174,
+     "per_game": 1.5,
+     "et_day": "2026-12-05",
+     "window_games": 7,
+     "provider_remaining": 411,
+     "window_budget": 1.5,
+     "spent_on_window_games": 9,
+     "lines_done_today": true,
+     "plan": {
+      "calls": 0,
+      "game_lines": false,
+      "reserved_pts": 1,
+      "spare": 0.53
+     }
+    },
+    "props_priority": [
+     "player_points",
+     "player_rebounds",
+     "player_assists",
+     "player_threes",
+     "player_points_rebounds_assists",
+     "player_points_rebounds",
+     "player_points_assists",
+     "player_rebounds_assists",
+     "team_totals"
+    ],
+    "state": "SKIPPED",
+    "fetched": false,
+    "last_fetch": {
+     "requested_at": "2026-12-06T00:07:36.700035+00:00",
+     "ok": 1,
+     "http_status": 200,
+     "error": null,
+     "n_events": 3,
+     "n_quotes": 232
+    }
+   },
+   "bovada": {
+    "configured": false,
+    "unit": "requests",
+    "monthly_limit": 0,
+    "state": "DISABLED_TERMS"
+   }
+  },
+  "checked_at": "2026-12-06T00:29:08+00:00",
+  "market_gate": {
+   "PTS": "NOT_VALIDATED",
+   "REB": "NOT_VALIDATED",
+   "AST": "NOT_VALIDATED",
+   "3PM": "NOT_VALIDATED",
+   "PRA": "NOT_VALIDATED",
+   "PR": "NOT_VALIDATED",
+   "PA": "NOT_VALIDATED",
+   "RA": "NOT_VALIDATED",
+   "FGA": "NOT_VALIDATED",
+   "FGM": "NOT_VALIDATED",
+   "3PA": "NOT_VALIDATED",
+   "ML": "NOT_VALIDATED",
+   "SPREAD": "NOT_VALIDATED",
+   "TOTAL": "NOT_VALIDATED",
+   "TEAM_TOTAL": "NOT_VALIDATED"
+  }
+ },
+ "calibration_params": {
+  "version": "BETA_MKT@2026-11-13",
+  "markets": {
+   "3PM": {
+    "a": 1.0376171761366118,
+    "b": 0.7496739690308575,
+    "c": 0.15631534407191539
+   },
+   "AST": {
+    "a": 0.8787939242172867,
+    "b": 0.8586663602286082,
+    "c": -0.07425720108747397
+   },
+   "PRA": {
+    "a": 0.8918290445243239,
+    "b": 0.5956102358329131,
+    "c": 0.1790561696537534
+   },
+   "PTS": {
+    "a": 0.9430183832213669,
+    "b": 0.6107767797584192,
+    "c": 0.19378382682432077
+   },
+   "REB": {
+    "a": 0.7945350426313323,
+    "b": 0.824127493634567,
+    "c": -0.11045287902141625
+   }
+  },
+  "eps": 0.0001,
+  "valid_for": "half-point lines; fitted on lines within the model fair line +-1..6"
+ },
+ "integrity": {
+  "team_mismatch": 0,
+  "post_tip_snapshots_exported": 0
+ },
+ "dates": [
+  "2026-12-04",
+  "2026-12-05",
+  "2026-12-06",
+  "2026-12-07"
+ ],
+ "data_source": {
+  "state": "DEGRADED",
+  "at": "2026-12-06T00:28:07.979272+00:00",
+  "detail": [
+   "schedule: stored copy captured 2026-11-28T20:49:13.339Z (cdn.nba.com HTTP 403); verified against the_odds_api_events, highlightly {'VERIFIED': 9, 'NOT_LISTED': 6}",
+   "no new final box scores / play-by-play (results and player history stay at their last update)",
+   "no pregame starters (lineups are the model's expected starters)"
+  ]
+ },
+ "history_through": "2026-12-04",
+ "rosters": {
+  "official_roster_captured_at": "2026-11-28T20:49:13.339Z",
+  "official_roster_players": 527,
+  "teams_with_official_roster": 30,
+  "players_with_official_evidence": 550,
+  "movements_detected": 1,
+  "movements": [
+   {
+    "player_id": "P1627749",
+    "player": "Dejounte Murray",
+    "from": "NOP",
+    "to": "PHX",
+    "evidence": "INJURY",
+    "since": "2026-12-05T19:15:00-05:00"
+   }
+  ],
+  "games_roster_uncertain": 1
+ },
+ "results_backlog": [
+  {
+   "game_id": "0022600326",
+   "tip_utc": "2026-12-02T03:00:00+00:00",
+   "home": "GSW",
+   "away": "UTA",
+   "attempts": 117,
+   "final_score": {
+    "home": 110,
+    "away": 114,
+    "source": "The Odds API final score (team totals only; player stats pending)"
+   }
+  },
+  {
+   "game_id": "0022600340",
+   "tip_utc": "2026-12-04T03:00:00+00:00",
+   "home": "POR",
+   "away": "UTA",
+   "attempts": 53,
+   "final_score": {
+    "home": 118,
+    "away": 109,
+    "source": "The Odds API final score (team totals only; player stats pending)"
+   }
+  }
+ ],
+ "reliability": {
+  "rule": "DATA VALID = operational integrity of the pregame projection only (not betting value); MARKET = quote verification; MODEL VALIDATED only with prospective evidence (Model Performance)",
+  "props": {
+   "CAUTION": 4257,
+   "BLOCKED": 11
+  },
+  "game_markets": {
+   "CAUTION": 12,
+   "BLOCKED": 1
+  },
+  "props_market": {
+   "NO_MARKET_DATA": 4146,
+   "STALE": 51,
+   "VALID": 71
+  },
+  "game_markets_market": {
+   "STALE": 2,
+   "NO_MARKET_DATA": 11
+  },
+  "props_data_and_market": {
+   "CAUTION+NO_MARKET_DATA": 4135,
+   "CAUTION+STALE": 51,
+   "CAUTION+VALID": 71,
+   "BLOCKED+NO_MARKET_DATA": 11
+  },
+  "prop_codes": {
+   "A_ROSTER_STALE": {
+    "n": 4268,
+    "text": "plantillas oficiales con m\u00e1s de 7 d\u00edas"
+   },
+   "A_STATS_INCOMPLETE": {
+    "n": 4268,
+    "text": "tasas de tiro y uso sin los partidos recientes del equipo (no hay jugada por jugada oficial)"
+   },
+   "A_SCHEDULE_STALE": {
+    "n": 1540,
+    "text": "calendario guardado con m\u00e1s de 72 h"
+   },
+   "B_CONDITIONAL": {
+    "n": 946,
+    "text": "depende de jugadores en duda sin probabilidad justificada (escenarios)"
+   },
+   "C_INJURY_REPORT_MISSING": {
+    "n": 330,
+    "text": "reporte oficial de lesiones ausente despu\u00e9s del plazo de la liga"
+   },
+   "B_DOUBTFUL_PARTICIPATION": {
+    "n": 55,
+    "text": "designaci\u00f3n oficial de duda (questionable/doubtful)"
+   },
+   "B_ROSTER_CONFLICT": {
+    "n": 11,
+    "text": "el jugador aparece en otro equipo o sin registro oficial"
+   }
+  },
+  "prop_uncertainty": {
+   "U_LINEUP_EXPECTED": {
+    "n": 4268,
+    "text": "titulares esperados por el modelo (la liga a\u00fan no los confirma)"
+   },
+   "U_LOW_MINUTES": {
+    "n": 1782,
+    "text": "pocos minutos proyectados"
+   },
+   "U_INJURY_REPORT_NOT_DUE": {
+    "n": 1540,
+    "text": "el reporte oficial de lesiones a\u00fan no vence"
+   },
+   "U_ROTATION_RISK": {
+    "n": 1364,
+    "text": "riesgo de no jugar por rotaci\u00f3n (sin designaci\u00f3n de lesi\u00f3n)"
+   }
+  },
+  "model_evidence": {
+   "3PM": {
+    "n": 81,
+    "games": 7,
+    "rule": "n>=300, games>=30, ECE<=0.03 (CI95 hi<=0.05), logloss(model)-logloss(no-vig) CI95 hi<=0.005",
+    "brier": 0.25506000086419756,
+    "brier_novig": 0.24270973883192,
+    "logloss": 0.7055685829446716,
+    "logloss_novig": 0.6782078051277334,
+    "ece": 0.08896666666666667,
+    "hit_rate_over": 0.41975308641975306,
+    "mean_p_over": 0.4183246913580246,
+    "roi_hypothetical": {
+     "n_bets": 81,
+     "roi": -0.10609595959505963,
+     "rule": "1u on the side where model probability > no-vig probability, decision price",
+     "ci95": [
+      -0.3276340061547131,
+      0.13781200007542557
+     ]
+    },
+    "status": "INSUFFICIENT_DATA"
+   },
+   "AST": {
+    "n": 75,
+    "games": 7,
+    "rule": "n>=300, games>=30, ECE<=0.03 (CI95 hi<=0.05), logloss(model)-logloss(no-vig) CI95 hi<=0.005",
+    "brier": 0.2526358186666666,
+    "brier_novig": 0.24705571631087533,
+    "logloss": 0.6971165715898847,
+    "logloss_novig": 0.6873047409484829,
+    "ece": 0.15589066666666673,
+    "hit_rate_over": 0.5866666666666667,
+    "mean_p_over": 0.4517599999999999,
+    "roi_hypothetical": {
+     "n_bets": 75,
+     "roi": -0.06638938296361288,
+     "rule": "1u on the side where model probability > no-vig probability, decision price",
+     "ci95": [
+      -0.2994325684052272,
+      0.12631600327053785
+     ]
+    },
+    "status": "INSUFFICIENT_DATA"
+   },
+   "ML": {
+    "n": 22,
+    "games": 22,
+    "rule": "n>=300, games>=30, ECE<=0.03 (CI95 hi<=0.05), logloss(model)-logloss(no-vig) CI95 hi<=0.005",
+    "brier": 0.24101562454545455,
+    "brier_novig": 0.2513657836790854,
+    "logloss": 0.6802490332685094,
+    "logloss_novig": 0.7079023052796819,
+    "ece": 0.09205454545454549,
+    "hit_rate_over": 0.5454545454545454,
+    "mean_p_over": 0.5319636363636365,
+    "roi_hypothetical": {
+     "n_bets": 22,
+     "roi": 0.598052524766241,
+     "rule": "1u on the side where model probability > no-vig probability, decision price",
+     "ci95": [
+      -0.10141927758559541,
+      1.3767837614852336
+     ]
+    },
+    "status": "INSUFFICIENT_DATA"
+   },
+   "PA": {
+    "n": 65,
+    "games": 6,
+    "rule": "n>=300, games>=30, ECE<=0.03 (CI95 hi<=0.05), logloss(model)-logloss(no-vig) CI95 hi<=0.005",
+    "brier": 0.2718143923076923,
+    "brier_novig": 0.24929168579440983,
+    "logloss": 0.7436482306970071,
+    "logloss_novig": 0.6917280083977103,
+    "ece": 0.15131692307692315,
+    "hit_rate_over": 0.5230769230769231,
+    "mean_p_over": 0.4384,
+    "roi_hypothetical": {
+     "n_bets": 65,
+     "roi": -0.11472708950444924,
+     "rule": "1u on the side where model probability > no-vig probability, decision price",
+     "ci95": [
+      -0.30600060560835685,
+      0.0756916023737085
+     ]
+    },
+    "status": "INSUFFICIENT_DATA"
+   },
+   "PR": {
+    "n": 77,
+    "games": 6,
+    "rule": "n>=300, games>=30, ECE<=0.03 (CI95 hi<=0.05), logloss(model)-logloss(no-vig) CI95 hi<=0.005",
+    "brier": 0.271405054935065,
+    "brier_novig": 0.24639770034866076,
+    "logloss": 0.7441189663573233,
+    "logloss_novig": 0.6859308086015288,
+    "ece": 0.10565844155844156,
+    "hit_rate_over": 0.4805194805194805,
+    "mean_p_over": 0.45188441558441556,
+    "roi_hypothetical": {
+     "n_bets": 77,
+     "roi": -0.08036130033162628,
+     "rule": "1u on the side where model probability > no-vig probability, decision price",
+     "ci95": [
+      -0.2311742525730034,
+      0.045327140142540696
+     ]
+    },
+    "status": "INSUFFICIENT_DATA"
+   },
+   "PRA": {
+    "n": 101,
+    "games": 9,
+    "rule": "n>=300, games>=30, ECE<=0.03 (CI95 hi<=0.05), logloss(model)-logloss(no-vig) CI95 hi<=0.005",
+    "brier": 0.2701190581188119,
+    "brier_novig": 0.24995769069549506,
+    "logloss": 0.7371809753544439,
+    "logloss_novig": 0.6932234950271882,
+    "ece": 0.1321336633663366,
+    "hit_rate_over": 0.45544554455445546,
+    "mean_p_over": 0.4526465346534652,
+    "roi_hypothetical": {
+     "n_bets": 101,
+     "roi": -0.13659546338825884,
+     "rule": "1u on the side where model probability > no-vig probability, decision price",
+     "ci95": [
+      -0.32517713447420976,
+      0.0563965749449769
+     ]
+    },
+    "status": "INSUFFICIENT_DATA"
+   },
+   "PTS": {
+    "n": 290,
+    "games": 22,
+    "rule": "n>=300, games>=30, ECE<=0.03 (CI95 hi<=0.05), logloss(model)-logloss(no-vig) CI95 hi<=0.005",
+    "brier": 0.24911010548275866,
+    "brier_novig": 0.2458526575254818,
+    "logloss": 0.692217423016542,
+    "logloss_novig": 0.6848126503923849,
+    "ece": 0.06269275862068961,
+    "hit_rate_over": 0.47586206896551725,
+    "mean_p_over": 0.43187,
+    "roi_hypothetical": {
+     "n_bets": 290,
+     "roi": 0.006372130264182842,
+     "rule": "1u on the side where model probability > no-vig probability, decision price",
+     "ci95": [
+      -0.12420405053948803,
+      0.12912001143954868
+     ]
+    },
+    "status": "INSUFFICIENT_DATA"
+   },
+   "RA": {
+    "n": 63,
+    "games": 6,
+    "rule": "n>=300, games>=30, ECE<=0.03 (CI95 hi<=0.05), logloss(model)-logloss(no-vig) CI95 hi<=0.005",
+    "brier": 0.23718328428571428,
+    "brier_novig": 0.24211958037684414,
+    "logloss": 0.6642664306084978,
+    "logloss_novig": 0.6765828288066521,
+    "ece": 0.1162111111111111,
+    "hit_rate_over": 0.4126984126984127,
+    "mean_p_over": 0.4262396825396826,
+    "roi_hypothetical": {
+     "n_bets": 63,
+     "roi": -0.06893305830128338,
+     "rule": "1u on the side where model probability > no-vig probability, decision price",
+     "ci95": [
+      -0.3078464738228943,
+      0.1854852662348454
+     ]
+    },
+    "status": "INSUFFICIENT_DATA"
+   },
+   "REB": {
+    "n": 191,
+    "games": 15,
+    "rule": "n>=300, games>=30, ECE<=0.03 (CI95 hi<=0.05), logloss(model)-logloss(no-vig) CI95 hi<=0.005",
+    "brier": 0.24954687481675394,
+    "brier_novig": 0.23799060824133003,
+    "logloss": 0.6974866374977414,
+    "logloss_novig": 0.668798488315558,
+    "ece": 0.10943612565445027,
+    "hit_rate_over": 0.38219895287958117,
+    "mean_p_over": 0.44329057591623033,
+    "roi_hypothetical": {
+     "n_bets": 191,
+     "roi": -0.1248865089655767,
+     "rule": "1u on the side where model probability > no-vig probability, decision price",
+     "ci95": [
+      -0.25995176414768095,
+      0.002951123740975283
+     ]
+    },
+    "status": "INSUFFICIENT_DATA"
+   },
+   "SPREAD": {
+    "n": 22,
+    "games": 22,
+    "rule": "n>=300, games>=30, ECE<=0.03 (CI95 hi<=0.05), logloss(model)-logloss(no-vig) CI95 hi<=0.005",
+    "brier": 0.2514893720175562,
+    "brier_novig": 0.2530156567567911,
+    "logloss": 0.6963387985723662,
+    "logloss_novig": 0.6991795426461139,
+    "ece": 0.10849611350041397,
+    "hit_rate_over": 0.5454545454545454,
+    "mean_p_over": 0.4882680368333562,
+    "roi_hypothetical": {
+     "n_bets": 22,
+     "roi": 0.22656333164877115,
+     "rule": "1u on the side where model probability > no-vig probability, decision price",
+     "ci95": [
+      -0.1291303865134479,
+      0.5895877529206864
+     ]
+    },
+    "status": "INSUFFICIENT_DATA"
+   },
+   "TOTAL": {
+    "n": 22,
+    "games": 22,
+    "rule": "n>=300, games>=30, ECE<=0.03 (CI95 hi<=0.05), logloss(model)-logloss(no-vig) CI95 hi<=0.005",
+    "brier": 0.23103363779026723,
+    "brier_novig": 0.24949937698373495,
+    "logloss": 0.6559756777692739,
+    "logloss_novig": 0.6921409564104622,
+    "ece": 0.11290107032483968,
+    "hit_rate_over": 0.5909090909090909,
+    "mean_p_over": 0.5979597397085157,
+    "roi_hypothetical": {
+     "n_bets": 22,
+     "roi": 0.30775615053249333,
+     "rule": "1u on the side where model probability > no-vig probability, decision price",
+     "ci95": [
+      -0.048414933038809504,
+      0.6602537223148575
+     ]
+    },
+    "status": "INSUFFICIENT_DATA"
+   }
+  },
+  "projection_error": {
+   "3PM": {
+    "n": 81,
+    "games": 7,
+    "mae": 1.019237037037037,
+    "bias": 0.11521481481481481,
+    "group": "PROSPECTIVE (pregame quotes)",
+    "mae_ci95": [
+     0.82899083996328,
+     1.2653436666666666
+    ],
+    "bias_ci95": [
+     -0.1837418685358759,
+     0.42758205914870095
+    ]
+   },
+   "AST": {
+    "n": 75,
+    "games": 7,
+    "mae": 1.788321333333333,
+    "bias": 0.3284333333333334,
+    "group": "PROSPECTIVE (pregame quotes)",
+    "mae_ci95": [
+     1.52324484862013,
+     2.145043333333333
+    ],
+    "bias_ci95": [
+     -0.07842025316455695,
+     0.6632135135135134
+    ]
+   },
+   "PA": {
+    "n": 65,
+    "games": 6,
+    "mae": 4.670267692307692,
+    "bias": 1.391243076923077,
+    "group": "PROSPECTIVE (pregame quotes)",
+    "mae_ci95": [
+     3.878023376623376,
+     5.894170370370371
+    ],
+    "bias_ci95": [
+     0.6533406904761905,
+     1.985132765151515
+    ]
+   },
+   "PR": {
+    "n": 77,
+    "games": 6,
+    "mae": 5.3545233766233755,
+    "bias": 0.8709545454545451,
+    "group": "PROSPECTIVE (pregame quotes)",
+    "mae_ci95": [
+     4.198974923295454,
+     7.072495354082658
+    ],
+    "bias_ci95": [
+     0.06959489372895608,
+     2.0776625710445455
+    ]
+   },
+   "PRA": {
+    "n": 101,
+    "games": 9,
+    "mae": 6.3368257425742565,
+    "bias": 0.1950574257425745,
+    "group": "PROSPECTIVE (pregame quotes)",
+    "mae_ci95": [
+     4.873263025122605,
+     8.409164365029822
+    ],
+    "bias_ci95": [
+     -1.6140966749174919,
+     1.7494436369842228
+    ]
+   },
+   "PTS": {
+    "n": 290,
+    "games": 22,
+    "mae": 5.034320689655173,
+    "bias": 0.9853675862068967,
+    "group": "PROSPECTIVE (pregame quotes)",
+    "mae_ci95": [
+     4.499676261765356,
+     5.7059599793257005
+    ],
+    "bias_ci95": [
+     0.4392362582619339,
+     1.7365120657101045
+    ]
+   },
+   "RA": {
+    "n": 63,
+    "games": 6,
+    "mae": 2.573171428571428,
+    "bias": 0.14810158730158732,
+    "group": "PROSPECTIVE (pregame quotes)",
+    "mae_ci95": [
+     2.113427667374107,
+     3.498127677659574
+    ],
+    "bias_ci95": [
+     -0.2387097364953886,
+     0.6262134615384615
+    ]
+   },
+   "REB": {
+    "n": 191,
+    "games": 15,
+    "mae": 2.1260670157068065,
+    "bias": -0.05768376963350785,
+    "group": "PROSPECTIVE (pregame quotes)",
+    "mae_ci95": [
+     1.8560462730731864,
+     2.3812436155913974
+    ],
+    "bias_ci95": [
+     -0.3571832397959183,
+     0.24077943983089234
+    ]
+   },
+   "TOTAL": {
+    "n": 22,
+    "games": 22,
+    "mae": 14.952336363636363,
+    "bias": 0.4623272727272688,
+    "group": "PROSPECTIVE (pregame quotes)",
+    "mae_ci95": [
+     11.18286909090909,
+     18.972049545454542
+    ],
+    "bias_ci95": [
+     -6.609273409090914,
+     7.705563295454538
+    ]
+   }
+  },
+  "root_causes": {
+   "titulares_no_anunciados": 4268,
+   "datos_desactualizados": 4268,
+   "errores_o_huecos_del_snapshot": 330,
+   "estadisticas_recientes_faltantes": 4268,
+   "cuotas_antiguas": 51,
+   "incertidumbre_minutos": 1815,
+   "escenarios_sin_probabilidad": 946,
+   "participacion_dudosa_oficial": 55,
+   "reporte_aun_no_vence": 1540,
+   "problemas_de_plantilla": 11
+  },
+  "root_cause_note": "props counted once per cause they have; 'titulares anunciados pero no procesados' cannot occur: no authorized cloud source publishes starters (cdn.nba.com refuses GitHub runners)"
+ },
+ "credits": {
+  "generated_at": "2026-12-06T00:29:11+00:00",
+  "provider": "the_odds_api",
+  "month": "2026-12",
+  "monthly_limit": 500,
+  "consumed": {
+   "total": 89,
+   "by_type": {
+    "game_lines": 21,
+    "props": 56,
+    "scores": 12
+   },
+   "calls": {
+    "game_lines": 9,
+    "props": 47,
+    "scores": 6
+   },
+   "calls_with_estimated_cost": 0,
+   "by_day": {
+    "2026-12-01": 18,
+    "2026-12-02": 33,
+    "2026-12-03": 11,
+    "2026-12-04": 10,
+    "2026-12-05": 14,
+    "2026-12-06": 3
+   }
+  },
+  "provider_reported": {
+   "at": "2026-12-06T00:07:36.700035+00:00",
+   "used": 89,
+   "remaining": 411
+  },
+  "reservations": {
+   "effective_limit_90pct": 450,
+   "game_days_left": 23,
+   "results_reserve": 46,
+   "pregame_odds_available": 315,
+   "days_left_in_month": 26
+  }
+ },
+ "odds_validation": {
+  "checked": 1788,
+  "displayed": 1778,
+  "rejected": {
+   "jugador fuera del partido": 10
+  },
+  "caution": {
+   "cuota con m\u00e1s de 90 minutos": 1298
+  }
+ },
+ "odds_audit": {
+  "generated_at": "2026-12-06T00:29:11+00:00",
+  "checks": {
+   "ambiguous_name_keys_in_directory": 0,
+   "captured_after_tip": 224,
+   "duplicates": 8247,
+   "game:checked": 31198,
+   "line:checked": 31198,
+   "line_changes": 10011,
+   "market:checked": 31198,
+   "pairs:checked": 11679,
+   "pairs:one_sided": 407,
+   "player:checked": 24617,
+   "player_not_in_snapshot:fail": 891,
+   "price:checked": 31198,
+   "price_changes": 2531,
+   "provider:bovada": 1016,
+   "provider:the_odds_api": 30326,
+   "rows_offered": 31342,
+   "rows_total": 31444,
+   "unmatched_game": 144
+  },
+  "examples": {
+   "player_not_in_snapshot": [
+    "bovada|33964625|PTS|over|Anthony Black P1641710",
+    "bovada|33964625|PTS|under|Anthony Black P1641710",
+    "bovada|33964625|PTS|over|Anthony Davis P203076",
+    "bovada|33964625|PTS|under|Anthony Davis P203076",
+    "bovada|33964625|REB|over|Anthony Black P1641710",
+    "bovada|33964625|REB|under|Anthony Black P1641710",
+    "bovada|33964625|REB|over|Anthony Davis P203076",
+    "bovada|33964625|REB|under|Anthony Davis P203076"
+   ]
+  },
+  "state": "ISSUES"
+ }
+}

@@ -1,0 +1,136 @@
+{
+ "generated_at": "2026-12-06T00:29:08+00:00",
+ "providers": {
+  "sportsgameodds": {
+   "configured": false,
+   "unit": "objects",
+   "monthly_limit": 2500,
+   "state": "NO_KEY"
+  },
+  "the_odds_api": {
+   "configured": true,
+   "unit": "credits",
+   "monthly_limit": 500,
+   "coverage": {
+    "error": null,
+    "n_events": 9,
+    "games": {
+     "0022601201": {
+      "status": "MATCHED",
+      "tip_utc": "2026-12-06T00:30:00+00:00",
+      "provider_commence": "2026-12-06T00:40:00Z",
+      "delta_min": 10,
+      "provider_teams": "Boston Celtics @ Detroit Pistons"
+     },
+     "0022601204": {
+      "status": "MATCHED",
+      "tip_utc": "2026-12-06T03:00:00+00:00",
+      "provider_commence": "2026-12-06T03:10:00Z",
+      "delta_min": 10,
+      "provider_teams": "Memphis Grizzlies @ Portland Trail Blazers"
+     },
+     "0022601205": {
+      "status": "MATCHED",
+      "tip_utc": "2026-12-06T20:30:00+00:00",
+      "provider_commence": "2026-12-06T20:40:00Z",
+      "delta_min": 10,
+      "provider_teams": "Phoenix Suns @ Houston Rockets"
+     },
+     "0022601206": {
+      "status": "MATCHED",
+      "tip_utc": "2026-12-06T22:00:00+00:00",
+      "provider_commence": "2026-12-06T22:10:00Z",
+      "delta_min": 10,
+      "provider_teams": "Milwaukee Bucks @ Utah Jazz"
+     },
+     "0022601207": {
+      "status": "MATCHED",
+      "tip_utc": "2026-12-06T23:00:00+00:00",
+      "provider_commence": "2026-12-06T23:10:00Z",
+      "delta_min": 10,
+      "provider_teams": "Orlando Magic @ Cleveland Cavaliers"
+     },
+     "0022601208": {
+      "status": "MATCHED",
+      "tip_utc": "2026-12-06T23:00:00+00:00",
+      "provider_commence": "2026-12-06T23:10:00Z",
+      "delta_min": 10,
+      "provider_teams": "Washington Wizards @ New York Knicks"
+     },
+     "0022601209": {
+      "status": "MATCHED",
+      "tip_utc": "2026-12-07T00:00:00+00:00",
+      "provider_commence": "2026-12-07T00:10:00Z",
+      "delta_min": 10,
+      "provider_teams": "Los Angeles Clippers @ Minnesota Timberwolves"
+     },
+     "0022601210": {
+      "status": "MATCHED",
+      "tip_utc": "2026-12-07T00:00:00+00:00",
+      "provider_commence": "2026-12-07T00:10:00Z",
+      "delta_min": 10,
+      "provider_teams": "Los Angeles Lakers @ Oklahoma City Thunder"
+     },
+     "0022601211": {
+      "status": "MATCHED",
+      "tip_utc": "2026-12-07T02:00:00+00:00",
+      "provider_commence": "2026-12-07T02:10:00Z",
+      "delta_min": 10,
+      "provider_teams": "Sacramento Kings @ Denver Nuggets"
+     }
+    },
+    "unmatched_events": []
+   },
+   "decision": "PLAN24H(games=7, per_game=1.50, budget=1.5); ",
+   "budget": {
+    "limit": 500,
+    "effective_limit": 408,
+    "results_reserve": 46,
+    "used_month": 63,
+    "lines_reserve": 81,
+    "games_left_month": 174,
+    "per_game": 1.5,
+    "et_day": "2026-12-05",
+    "window_games": 7,
+    "provider_remaining": 411,
+    "window_budget": 1.5,
+    "spent_on_window_games": 9,
+    "lines_done_today": true,
+    "plan": {
+     "calls": 0,
+     "game_lines": false,
+     "reserved_pts": 1,
+     "spare": 0.53
+    }
+   },
+   "props_priority": [
+    "player_points",
+    "player_rebounds",
+    "player_assists",
+    "player_threes",
+    "player_points_rebounds_assists",
+    "player_points_rebounds",
+    "player_points_assists",
+    "player_rebounds_assists",
+    "team_totals"
+   ],
+   "state": "SKIPPED",
+   "fetched": false,
+   "last_fetch": {
+    "requested_at": "2026-12-06T00:07:36.700035+00:00",
+    "ok": 1,
+    "http_status": 200,
+    "error": null,
+    "n_events": 3,
+    "n_quotes": 232
+   }
+  },
+  "bovada": {
+   "configured": false,
+   "unit": "requests",
+   "monthly_limit": 0,
+   "state": "DISABLED_TERMS"
+  }
+ },
+ "pending_games": 7
+}

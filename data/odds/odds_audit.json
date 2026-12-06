@@ -1,0 +1,36 @@
+{
+ "generated_at": "2026-12-06T00:29:11+00:00",
+ "checks": {
+  "ambiguous_name_keys_in_directory": 0,
+  "captured_after_tip": 224,
+  "duplicates": 8247,
+  "game:checked": 31198,
+  "line:checked": 31198,
+  "line_changes": 10011,
+  "market:checked": 31198,
+  "pairs:checked": 11679,
+  "pairs:one_sided": 407,
+  "player:checked": 24617,
+  "player_not_in_snapshot:fail": 891,
+  "price:checked": 31198,
+  "price_changes": 2531,
+  "provider:bovada": 1016,
+  "provider:the_odds_api": 30326,
+  "rows_offered": 31342,
+  "rows_total": 31444,
+  "unmatched_game": 144
+ },
+ "examples": {
+  "player_not_in_snapshot": [
+   "bovada|33964625|PTS|over|Anthony Black P1641710",
+   "bovada|33964625|PTS|under|Anthony Black P1641710",
+   "bovada|33964625|PTS|over|Anthony Davis P203076",
+   "bovada|33964625|PTS|under|Anthony Davis P203076",
+   "bovada|33964625|REB|over|Anthony Black P1641710",
+   "bovada|33964625|REB|under|Anthony Black P1641710",
+   "bovada|33964625|REB|over|Anthony Davis P203076",
+   "bovada|33964625|REB|under|Anthony Davis P203076"
+  ]
+ },
+ "state": "ISSUES"
+}

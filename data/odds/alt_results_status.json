@@ -1,0 +1,131 @@
+{
+ "checked_at": "2026-12-06T00:29:09+00:00",
+ "providers": {
+  "highlightly": {
+   "key": true,
+   "used_today_calls": 0,
+   "used_month_credits": 0,
+   "state": "NOTHING_TO_DO",
+   "validation": {
+    "games_compared": 30,
+    "games_exact": 29,
+    "status": "VERIFIED",
+    "mode": "EXACT",
+    "gate": {
+     "wrong_games_rejected": 0,
+     "wrong_games_passed": 1,
+     "exact_games_passed": 29
+    },
+    "games_unidentified": 0,
+    "parser": "highlightly@v2"
+   },
+   "validation_problems": {
+    "0022600065": [
+     "P1628398 fg3a",
+     "P1628398 fg3m",
+     "P1628398 fga",
+     "P1628398 fgm",
+     "P1628398 pts",
+     "P1631170 fg3a",
+     "P1631170 fg3m",
+     "P1631170 fga"
+    ]
+   }
+  },
+  "dunkapi": {
+   "key": false,
+   "state": "NO_KEY"
+  }
+ },
+ "accepted": [],
+ "skipped": {
+  "highlightly:0022600326": [
+   "unmatched player with minutes: Cam Thomas"
+  ],
+  "highlightly:0022600340": [
+   "unmatched player with minutes: Cam Thomas"
+  ]
+ },
+ "conditional_not_settled": [
+  "0022600302:PROSPECTIVE",
+  "0022600302:STACK_V3_SIGMA",
+  "0022600302:STACK_V4_BLOWOUT",
+  "0022600302:STACK_V5_PACE",
+  "0022600302:STACK_V6_MINROLE",
+  "0022600302:STACK_V8_TEAMVAR",
+  "0022600302:STACK_V9_COHERENT",
+  "0022600303:PROSPECTIVE",
+  "0022600303:STACK_V3_SIGMA",
+  "0022600303:STACK_V4_BLOWOUT",
+  "0022600303:STACK_V5_PACE",
+  "0022600303:STACK_V6_MINROLE",
+  "0022600303:STACK_V8_TEAMVAR",
+  "0022600303:STACK_V9_COHERENT",
+  "0022600304:PROSPECTIVE",
+  "0022600304:STACK_V3_SIGMA",
+  "0022600304:STACK_V4_BLOWOUT",
+  "0022600304:STACK_V5_PACE",
+  "0022600304:STACK_V6_MINROLE",
+  "0022600304:STACK_V8_TEAMVAR",
+  "0022600304:STACK_V9_COHERENT",
+  "0022600306:PROSPECTIVE",
+  "0022600306:STACK_V3_SIGMA",
+  "0022600306:STACK_V4_BLOWOUT",
+  "0022600306:STACK_V5_PACE",
+  "0022600306:STACK_V6_MINROLE",
+  "0022600306:STACK_V8_TEAMVAR",
+  "0022600306:STACK_V9_COHERENT",
+  "0022600307:PROSPECTIVE",
+  "0022600307:STACK_V3_SIGMA",
+  "0022600307:STACK_V4_BLOWOUT",
+  "0022600307:STACK_V5_PACE",
+  "0022600307:STACK_V6_MINROLE",
+  "0022600307:STACK_V8_TEAMVAR",
+  "0022600307:STACK_V9_COHERENT",
+  "0022600308:PROSPECTIVE",
+  "0022600308:STACK_V3_SIGMA",
+  "0022600308:STACK_V4_BLOWOUT",
+  "0022600308:STACK_V5_PACE",
+  "0022600308:STACK_V6_MINROLE",
+  "0022600308:STACK_V8_TEAMVAR",
+  "0022600308:STACK_V9_COHERENT",
+  "0022600309:PROSPECTIVE",
+  "0022600309:STACK_V3_SIGMA",
+  "0022600309:STACK_V4_BLOWOUT",
+  "0022600309:STACK_V5_PACE",
+  "0022600309:STACK_V6_MINROLE",
+  "0022600309:STACK_V8_TEAMVAR",
+  "0022600309:STACK_V9_COHERENT",
+  "0022600310:PROSPECTIVE",
+  "0022600310:STACK_V3_SIGMA",
+  "0022600310:STACK_V4_BLOWOUT",
+  "0022600310:STACK_V5_PACE",
+  "0022600310:STACK_V6_MINROLE",
+  "0022600310:STACK_V8_TEAMVAR",
+  "0022600310:STACK_V9_COHERENT",
+  "0022600311:PROSPECTIVE",
+  "0022600311:STACK_V3_SIGMA",
+  "0022600311:STACK_V4_BLOWOUT",
+  "0022600311:STACK_V5_PACE",
+  "0022600311:STACK_V6_MINROLE",
+  "0022600311:STACK_V8_TEAMVAR",
+  "0022600311:STACK_V9_COHERENT"
+ ],
+ "settled": [],
+ "pending_games": [
+  "0022600326",
+  "0022600340"
+ ],
+ "backfill": {
+  "missing_fields_games": 0,
+  "waiting_retry": {
+   "0022600300": {
+    "last_attempt": "2026-12-05T14:35:04.741350+00:00",
+    "reason": "P1628983 reboundsTotal differs"
+   }
+  },
+  "supplemented": [],
+  "failed": {},
+  "state": "NOTHING_TO_DO"
+ }
+}

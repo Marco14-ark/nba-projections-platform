@@ -1,0 +1,139 @@
+{
+ "generated_at": "2026-12-05T23:36:05+00:00",
+ "min_n": 300,
+ "rule": "model log loss < closing no-vig log loss (bootstrap 95% CI < 0) with n >= min_n",
+ "markets": {
+  "PTS": {
+   "status": "NOT_VALIDATED",
+   "n": 2122,
+   "logloss_model": 0.6987885617434356,
+   "logloss_market_novig": 0.6867409107250224,
+   "diff_ci95": [
+    0.0012300895608979658,
+    0.02328054697501379
+   ],
+   "brier_model": 0.25185321213006595,
+   "brier_market": 0.24685439395793285
+  },
+  "REB": {
+   "status": "NOT_VALIDATED",
+   "n": 1197,
+   "logloss_model": 0.7127333024862831,
+   "logloss_market_novig": 0.675145661669256,
+   "diff_ci95": [
+    0.02244138363078619,
+    0.05240950493637238
+   ],
+   "brier_model": 0.2585415956307435,
+   "brier_market": 0.24112335640962976
+  },
+  "AST": {
+   "status": "NOT_VALIDATED",
+   "n": 350,
+   "logloss_model": 0.6938253513957454,
+   "logloss_market_novig": 0.6786989039188991,
+   "diff_ci95": [
+    -0.01401732191891541,
+    0.046539868972724996
+   ],
+   "brier_model": 0.24880073331428573,
+   "brier_market": 0.24269871656912836
+  },
+  "3PM": {
+   "status": "NOT_VALIDATED",
+   "n": 385,
+   "logloss_model": 0.6970897946212591,
+   "logloss_market_novig": 0.6742326839515848,
+   "diff_ci95": [
+    0.0036679550950954706,
+    0.04169001118415415
+   ],
+   "brier_model": 0.25162037485714284,
+   "brier_market": 0.24074265319890137
+  },
+  "PRA": {
+   "status": "NOT_VALIDATED",
+   "n": 469,
+   "logloss_model": 0.76140733456988,
+   "logloss_market_novig": 0.684656509315405,
+   "diff_ci95": [
+    0.048809752988894096,
+    0.10882111831694635
+   ],
+   "brier_model": 0.2792433657782516,
+   "brier_market": 0.24576254726287244
+  },
+  "PR": {
+   "status": "NOT_VALIDATED",
+   "n": 0
+  },
+  "PA": {
+   "status": "NOT_VALIDATED",
+   "n": 0
+  },
+  "RA": {
+   "status": "NOT_VALIDATED",
+   "n": 0
+  },
+  "FGA": {
+   "status": "NOT_VALIDATED",
+   "n": 0
+  },
+  "FGM": {
+   "status": "NOT_VALIDATED",
+   "n": 0
+  },
+  "3PA": {
+   "status": "NOT_VALIDATED",
+   "n": 0
+  },
+  "ML": {
+   "status": "NOT_VALIDATED",
+   "n": 267,
+   "logloss_model": 0.6952267554002513,
+   "logloss_market_novig": 0.7245993205757388,
+   "diff_ci95": [
+    -0.045123338229840666,
+    -0.013983999190508392
+   ],
+   "brier_model": 0.2492510871816479,
+   "brier_market": 0.2611818857505609
+  },
+  "SPREAD": {
+   "status": "NOT_VALIDATED",
+   "n": 264,
+   "logloss_model": 0.6838544066187133,
+   "logloss_market_novig": 0.6932446288374313,
+   "diff_ci95": [
+    -0.02339176682424183,
+    0.004938353526366005
+   ],
+   "brier_model": 0.24554008954969886,
+   "brier_market": 0.25004873660816923
+  },
+  "TOTAL": {
+   "status": "NOT_VALIDATED",
+   "n": 271,
+   "logloss_model": 0.7053105096322304,
+   "logloss_market_novig": 0.6917128383029874,
+   "diff_ci95": [
+    -0.018280190920412703,
+    0.046828231621160954
+   ],
+   "brier_model": 0.2553568028358591,
+   "brier_market": 0.24928324474576355
+  },
+  "TEAM_TOTAL": {
+   "status": "NOT_VALIDATED",
+   "n": 10,
+   "logloss_model": 0.7059800981631874,
+   "logloss_market_novig": 0.6911840914303852,
+   "diff_ci95": [
+    -0.09657558950023427,
+    0.14555837298341645
+   ],
+   "brier_model": 0.2558969261090754,
+   "brier_market": 0.24901858742152796
+  }
+ }
+}

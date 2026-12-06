@@ -1,0 +1,1624 @@
+{
+ "generated_at": "2026-12-06T00:29:23+00:00",
+ "group": "PROSPECTIVE (quotes captured before tip)",
+ "rule": "decision = first capture before tip; closing = last capture before tip; voids and pushes excluded from Brier/log loss/ROI",
+ "n_total": 11898,
+ "by_side": {
+  "GAME:over": {
+   "n": 276,
+   "n_scored": 190,
+   "voids": 0,
+   "pushes": 5,
+   "brier": 0.23186580176550342,
+   "brier_ci95": [
+    0.18160780157734133,
+    0.2842783446050193
+   ],
+   "logloss_model": 0.6577505032774918,
+   "logloss_book_novig": 0.6926601666924129,
+   "logloss_diff_ci95": [
+    -0.14094488855334394,
+    0.07585815918045621
+   ],
+   "hit_rate": 0.5842105263157895,
+   "mean_p_model": 0.6024496040722581,
+   "calibration": [
+    {
+     "bin": "0.0-0.1",
+     "n": 0,
+     "p_mean": null,
+     "hit_rate": null
+    },
+    {
+     "bin": "0.1-0.2",
+     "n": 0,
+     "p_mean": null,
+     "hit_rate": null
+    },
+    {
+     "bin": "0.2-0.3",
+     "n": 0,
+     "p_mean": null,
+     "hit_rate": null
+    },
+    {
+     "bin": "0.3-0.4",
+     "n": 0,
+     "p_mean": null,
+     "hit_rate": null
+    },
+    {
+     "bin": "0.4-0.5",
+     "n": 18,
+     "p_mean": 0.4526697341931961,
+     "hit_rate": 0.0
+    },
+    {
+     "bin": "0.5-0.6",
+     "n": 69,
+     "p_mean": 0.5571505917189301,
+     "hit_rate": 0.5942028985507246
+    },
+    {
+     "bin": "0.6-0.7",
+     "n": 89,
+     "p_mean": 0.650808526649001,
+     "hit_rate": 0.7415730337078652
+    },
+    {
+     "bin": "0.7-0.8",
+     "n": 14,
+     "p_mean": 0.7108585612774468,
+     "hit_rate": 0.2857142857142857
+    },
+    {
+     "bin": "0.8-0.9",
+     "n": 0,
+     "p_mean": null,
+     "hit_rate": null
+    },
+    {
+     "bin": "0.9-1.0",
+     "n": 0,
+     "p_mean": null,
+     "hit_rate": null
+    }
+   ],
+   "roi_flat": 0.11773536803299142,
+   "roi_ci95": [
+    -0.2763568110945252,
+    0.4939412304784765
+   ],
+   "clv_mean": null,
+   "clv_n": 0
+  },
+  "PROPS:under": {
+   "n": 5132,
+   "n_scored": 4404,
+   "voids": 51,
+   "pushes": 0,
+   "brier": 0.25638947935059037,
+   "brier_ci95": [
+    0.24451334528760685,
+    0.2705944381102229
+   ],
+   "logloss_model": 0.7100741205865133,
+   "logloss_book_novig": 0.682150329146413,
+   "logloss_diff_ci95": [
+    0.004864939744999501,
+    0.056463218240732846
+   ],
+   "hit_rate": 0.5472297910990009,
+   "mean_p_model": 0.5651958219800182,
+   "calibration": [
+    {
+     "bin": "0.0-0.1",
+     "n": 0,
+     "p_mean": null,
+     "hit_rate": null
+    },
+    {
+     "bin": "0.1-0.2",
+     "n": 1,
+     "p_mean": 0.1915,
+     "hit_rate": 1.0
+    },
+    {
+     "bin": "0.2-0.3",
+     "n": 53,
+     "p_mean": 0.2719132075471698,
+     "hit_rate": 0.6415094339622641
+    },
+    {
+     "bin": "0.3-0.4",
+     "n": 242,
+     "p_mean": 0.36201198347107444,
+     "hit_rate": 0.5661157024793388
+    },
+    {
+     "bin": "0.4-0.5",
+     "n": 968,
+     "p_mean": 0.46199752066115707,
+     "hit_rate": 0.5278925619834711
+    },
+    {
+     "bin": "0.5-0.6",
+     "n": 1548,
+     "p_mean": 0.5494129198966408,
+     "hit_rate": 0.5012919896640827
+    },
+    {
+     "bin": "0.6-0.7",
+     "n": 1047,
+     "p_mean": 0.6442272206303725,
+     "hit_rate": 0.6017191977077364
+    },
+    {
+     "bin": "0.7-0.8",
+     "n": 426,
+     "p_mean": 0.7389373239436619,
+     "hit_rate": 0.5985915492957746
+    },
+    {
+     "bin": "0.8-0.9",
+     "n": 105,
+     "p_mean": 0.8257476190476191,
+     "hit_rate": 0.5619047619047619
+    },
+    {
+     "bin": "0.9-1.0",
+     "n": 14,
+     "p_mean": 0.94365,
+     "hit_rate": 0.5
+    }
+   ],
+   "roi_flat": -0.024040209771418485,
+   "roi_ci95": [
+    -0.06793252831489911,
+    0.032947817118330065
+   ],
+   "clv_mean": null,
+   "clv_n": 0
+  },
+  "PROPS:over": {
+   "n": 5132,
+   "n_scored": 4404,
+   "voids": 51,
+   "pushes": 0,
+   "brier": 0.25638947935059037,
+   "brier_ci95": [
+    0.24426518229320227,
+    0.27084247898360825
+   ],
+   "logloss_model": 0.7100741205865134,
+   "logloss_book_novig": 0.682150329146413,
+   "logloss_diff_ci95": [
+    0.004758046712532413,
+    0.057005979445679325
+   ],
+   "hit_rate": 0.4527702089009991,
+   "mean_p_model": 0.43480417801998184,
+   "calibration": [
+    {
+     "bin": "0.0-0.1",
+     "n": 14,
+     "p_mean": 0.056350000000000004,
+     "hit_rate": 0.5
+    },
+    {
+     "bin": "0.1-0.2",
+     "n": 105,
+     "p_mean": 0.17425238095238096,
+     "hit_rate": 0.4380952380952381
+    },
+    {
+     "bin": "0.2-0.3",
+     "n": 426,
+     "p_mean": 0.26106267605633804,
+     "hit_rate": 0.4014084507042254
+    },
+    {
+     "bin": "0.3-0.4",
+     "n": 1047,
+     "p_mean": 0.35577277936962753,
+     "hit_rate": 0.3982808022922636
+    },
+    {
+     "bin": "0.4-0.5",
+     "n": 1547,
+     "p_mean": 0.45055513897866845,
+     "hit_rate": 0.49838396897220427
+    },
+    {
+     "bin": "0.5-0.6",
+     "n": 969,
+     "p_mean": 0.5379632610939113,
+     "hit_rate": 0.4726522187822497
+    },
+    {
+     "bin": "0.6-0.7",
+     "n": 242,
+     "p_mean": 0.6379880165289257,
+     "hit_rate": 0.43388429752066116
+    },
+    {
+     "bin": "0.7-0.8",
+     "n": 53,
+     "p_mean": 0.7280867924528301,
+     "hit_rate": 0.3584905660377358
+    },
+    {
+     "bin": "0.8-0.9",
+     "n": 1,
+     "p_mean": 0.8085,
+     "hit_rate": 0.0
+    },
+    {
+     "bin": "0.9-1.0",
+     "n": 0,
+     "p_mean": null,
+     "hit_rate": null
+    }
+   ],
+   "roi_flat": -0.10391663461455444,
+   "roi_ci95": [
+    -0.17345749456323775,
+    -0.051872476703913435
+   ],
+   "clv_mean": null,
+   "clv_n": 0
+  },
+  "GAME:away": {
+   "n": 541,
+   "n_scored": 378,
+   "voids": 0,
+   "pushes": 0,
+   "brier": 0.24546529137667422,
+   "brier_ci95": [
+    0.208721913463398,
+    0.2834641964801196
+   ],
+   "logloss_model": 0.6869097672472426,
+   "logloss_book_novig": 0.703608893099663,
+   "logloss_diff_ci95": [
+    -0.05060804266888392,
+    0.015331171762756298
+   ],
+   "hit_rate": 0.4444444444444444,
+   "mean_p_model": 0.48937090675246225,
+   "calibration": [
+    {
+     "bin": "0.0-0.1",
+     "n": 0,
+     "p_mean": null,
+     "hit_rate": null
+    },
+    {
+     "bin": "0.1-0.2",
+     "n": 0,
+     "p_mean": null,
+     "hit_rate": null
+    },
+    {
+     "bin": "0.2-0.3",
+     "n": 26,
+     "p_mean": 0.22468461538461534,
+     "hit_rate": 0.34615384615384615
+    },
+    {
+     "bin": "0.3-0.4",
+     "n": 63,
+     "p_mean": 0.3515857142857142,
+     "hit_rate": 0.42857142857142855
+    },
+    {
+     "bin": "0.4-0.5",
+     "n": 112,
+     "p_mean": 0.45465224663953335,
+     "hit_rate": 0.25
+    },
+    {
+     "bin": "0.5-0.6",
+     "n": 116,
+     "p_mean": 0.5384142338689915,
+     "hit_rate": 0.5862068965517241
+    },
+    {
+     "bin": "0.6-0.7",
+     "n": 25,
+     "p_mean": 0.665868,
+     "hit_rate": 0.36
+    },
+    {
+     "bin": "0.7-0.8",
+     "n": 36,
+     "p_mean": 0.7490749999999999,
+     "hit_rate": 0.75
+    },
+    {
+     "bin": "0.8-0.9",
+     "n": 0,
+     "p_mean": null,
+     "hit_rate": null
+    },
+    {
+     "bin": "0.9-1.0",
+     "n": 0,
+     "p_mean": null,
+     "hit_rate": null
+    }
+   ],
+   "roi_flat": -0.03887190970649036,
+   "roi_ci95": [
+    -0.45248791272606864,
+    0.42847381648021127
+   ],
+   "clv_mean": null,
+   "clv_n": 0
+  },
+  "GAME:home": {
+   "n": 541,
+   "n_scored": 378,
+   "voids": 0,
+   "pushes": 0,
+   "brier": 0.24545446232905518,
+   "brier_ci95": [
+    0.20990119671389276,
+    0.28409815729331905
+   ],
+   "logloss_model": 0.6868822377192648,
+   "logloss_book_novig": 0.703608893099663,
+   "logloss_diff_ci95": [
+    -0.050219702894764,
+    0.017944254822111188
+   ],
+   "hit_rate": 0.5555555555555556,
+   "mean_p_model": 0.5106290932475377,
+   "calibration": [
+    {
+     "bin": "0.0-0.1",
+     "n": 0,
+     "p_mean": null,
+     "hit_rate": null
+    },
+    {
+     "bin": "0.1-0.2",
+     "n": 0,
+     "p_mean": null,
+     "hit_rate": null
+    },
+    {
+     "bin": "0.2-0.3",
+     "n": 36,
+     "p_mean": 0.2509,
+     "hit_rate": 0.25
+    },
+    {
+     "bin": "0.3-0.4",
+     "n": 25,
+     "p_mean": 0.33416799999999997,
+     "hit_rate": 0.64
+    },
+    {
+     "bin": "0.4-0.5",
+     "n": 116,
+     "p_mean": 0.46158576613100866,
+     "hit_rate": 0.41379310344827586
+    },
+    {
+     "bin": "0.5-0.6",
+     "n": 112,
+     "p_mean": 0.5453557890747522,
+     "hit_rate": 0.75
+    },
+    {
+     "bin": "0.6-0.7",
+     "n": 63,
+     "p_mean": 0.6484142857142859,
+     "hit_rate": 0.5714285714285714
+    },
+    {
+     "bin": "0.7-0.8",
+     "n": 26,
+     "p_mean": 0.7752807692307692,
+     "hit_rate": 0.6538461538461539
+    },
+    {
+     "bin": "0.8-0.9",
+     "n": 0,
+     "p_mean": null,
+     "hit_rate": null
+    },
+    {
+     "bin": "0.9-1.0",
+     "n": 0,
+     "p_mean": null,
+     "hit_rate": null
+    }
+   ],
+   "roi_flat": 0.11370920814122035,
+   "roi_ci95": [
+    -0.27936397373506977,
+    0.5543601425790833
+   ],
+   "clv_mean": null,
+   "clv_n": 0
+  },
+  "GAME:under": {
+   "n": 276,
+   "n_scored": 191,
+   "voids": 0,
+   "pushes": 5,
+   "brier": 0.23164528636358978,
+   "brier_ci95": [
+    0.18123925660384174,
+    0.2869513504636337
+   ],
+   "logloss_model": 0.657301506187052,
+   "logloss_book_novig": 0.6926961282445441,
+   "logloss_diff_ci95": [
+    -0.139979750470191,
+    0.0810909112627613
+   ],
+   "hit_rate": 0.41361256544502617,
+   "mean_p_model": 0.39774960851450764,
+   "calibration": [
+    {
+     "bin": "0.0-0.1",
+     "n": 0,
+     "p_mean": null,
+     "hit_rate": null
+    },
+    {
+     "bin": "0.1-0.2",
+     "n": 0,
+     "p_mean": null,
+     "hit_rate": null
+    },
+    {
+     "bin": "0.2-0.3",
+     "n": 14,
+     "p_mean": 0.28914143872255316,
+     "hit_rate": 0.7142857142857143
+    },
+    {
+     "bin": "0.3-0.4",
+     "n": 89,
+     "p_mean": 0.34919147335099887,
+     "hit_rate": 0.25842696629213485
+    },
+    {
+     "bin": "0.4-0.5",
+     "n": 70,
+     "p_mean": 0.44274584530562605,
+     "hit_rate": 0.4
+    },
+    {
+     "bin": "0.5-0.6",
+     "n": 18,
+     "p_mean": 0.5473302658068039,
+     "hit_rate": 1.0
+    },
+    {
+     "bin": "0.6-0.7",
+     "n": 0,
+     "p_mean": null,
+     "hit_rate": null
+    },
+    {
+     "bin": "0.7-0.8",
+     "n": 0,
+     "p_mean": null,
+     "hit_rate": null
+    },
+    {
+     "bin": "0.8-0.9",
+     "n": 0,
+     "p_mean": null,
+     "hit_rate": null
+    },
+    {
+     "bin": "0.9-1.0",
+     "n": 0,
+     "p_mean": null,
+     "hit_rate": null
+    }
+   ],
+   "roi_flat": -0.21197837091367394,
+   "roi_ci95": [
+    -0.6217728501344916,
+    0.1761406633703343
+   ],
+   "clv_mean": null,
+   "clv_n": 0
+  }
+ },
+ "counts": {
+  "quote_sides_settled": 11898,
+  "markets_settled": 5949,
+  "unique_props_or_game_markets": 1188,
+  "games": 33,
+  "by_outcome": {
+   "win": 5893,
+   "loss": 5893,
+   "push": 10,
+   "void": 102
+  },
+  "note": "a quote side is one side of one book's line; it is not a bet. Model evidence counts one decision per game/player/market."
+ },
+ "voids": 102,
+ "pushes": 10,
+ "model_evidence": {
+  "3PM": {
+   "n": 81,
+   "games": 7,
+   "rule": "n>=300, games>=30, ECE<=0.03 (CI95 hi<=0.05), logloss(model)-logloss(no-vig) CI95 hi<=0.005",
+   "brier": 0.25506000086419756,
+   "brier_novig": 0.24270973883192,
+   "logloss": 0.7055685829446716,
+   "logloss_novig": 0.6782078051277334,
+   "ece": 0.08896666666666667,
+   "hit_rate_over": 0.41975308641975306,
+   "mean_p_over": 0.4183246913580246,
+   "calibration": [
+    {
+     "bin": "0.0-0.1",
+     "n": 0,
+     "p_mean": null,
+     "hit_rate": null
+    },
+    {
+     "bin": "0.1-0.2",
+     "n": 1,
+     "p_mean": 0.19799999999999995,
+     "hit_rate": 0.0
+    },
+    {
+     "bin": "0.2-0.3",
+     "n": 12,
+     "p_mean": 0.26276666666666665,
+     "hit_rate": 0.4166666666666667
+    },
+    {
+     "bin": "0.3-0.4",
+     "n": 26,
+     "p_mean": 0.3533,
+     "hit_rate": 0.4230769230769231
+    },
+    {
+     "bin": "0.4-0.5",
+     "n": 20,
+     "p_mean": 0.441515,
+     "hit_rate": 0.4
+    },
+    {
+     "bin": "0.5-0.6",
+     "n": 16,
+     "p_mean": 0.5386875,
+     "hit_rate": 0.4375
+    },
+    {
+     "bin": "0.6-0.7",
+     "n": 5,
+     "p_mean": 0.63924,
+     "hit_rate": 0.6
+    },
+    {
+     "bin": "0.7-0.8",
+     "n": 1,
+     "p_mean": 0.7018,
+     "hit_rate": 0.0
+    },
+    {
+     "bin": "0.8-0.9",
+     "n": 0,
+     "p_mean": null,
+     "hit_rate": null
+    },
+    {
+     "bin": "0.9-1.0",
+     "n": 0,
+     "p_mean": null,
+     "hit_rate": null
+    }
+   ],
+   "roi_hypothetical": {
+    "n_bets": 81,
+    "roi": -0.10609595959505963,
+    "rule": "1u on the side where model probability > no-vig probability, decision price",
+    "ci95": [
+     -0.3276340061547131,
+     0.13781200007542557
+    ]
+   },
+   "status": "INSUFFICIENT_DATA"
+  },
+  "AST": {
+   "n": 75,
+   "games": 7,
+   "rule": "n>=300, games>=30, ECE<=0.03 (CI95 hi<=0.05), logloss(model)-logloss(no-vig) CI95 hi<=0.005",
+   "brier": 0.2526358186666666,
+   "brier_novig": 0.24705571631087533,
+   "logloss": 0.6971165715898847,
+   "logloss_novig": 0.6873047409484829,
+   "ece": 0.15589066666666673,
+   "hit_rate_over": 0.5866666666666667,
+   "mean_p_over": 0.4517599999999999,
+   "calibration": [
+    {
+     "bin": "0.0-0.1",
+     "n": 0,
+     "p_mean": null,
+     "hit_rate": null
+    },
+    {
+     "bin": "0.1-0.2",
+     "n": 2,
+     "p_mean": 0.1613,
+     "hit_rate": 0.0
+    },
+    {
+     "bin": "0.2-0.3",
+     "n": 5,
+     "p_mean": 0.25732,
+     "hit_rate": 0.4
+    },
+    {
+     "bin": "0.3-0.4",
+     "n": 19,
+     "p_mean": 0.34979473684210527,
+     "hit_rate": 0.5789473684210527
+    },
+    {
+     "bin": "0.4-0.5",
+     "n": 20,
+     "p_mean": 0.4566549999999999,
+     "hit_rate": 0.65
+    },
+    {
+     "bin": "0.5-0.6",
+     "n": 23,
+     "p_mean": 0.5476347826086956,
+     "hit_rate": 0.6086956521739131
+    },
+    {
+     "bin": "0.6-0.7",
+     "n": 4,
+     "p_mean": 0.6160749999999999,
+     "hit_rate": 0.5
+    },
+    {
+     "bin": "0.7-0.8",
+     "n": 2,
+     "p_mean": 0.71685,
+     "hit_rate": 1.0
+    },
+    {
+     "bin": "0.8-0.9",
+     "n": 0,
+     "p_mean": null,
+     "hit_rate": null
+    },
+    {
+     "bin": "0.9-1.0",
+     "n": 0,
+     "p_mean": null,
+     "hit_rate": null
+    }
+   ],
+   "roi_hypothetical": {
+    "n_bets": 75,
+    "roi": -0.06638938296361288,
+    "rule": "1u on the side where model probability > no-vig probability, decision price",
+    "ci95": [
+     -0.2994325684052272,
+     0.12631600327053785
+    ]
+   },
+   "status": "INSUFFICIENT_DATA"
+  },
+  "ML": {
+   "n": 22,
+   "games": 22,
+   "rule": "n>=300, games>=30, ECE<=0.03 (CI95 hi<=0.05), logloss(model)-logloss(no-vig) CI95 hi<=0.005",
+   "brier": 0.24101562454545455,
+   "brier_novig": 0.2513657836790854,
+   "logloss": 0.6802490332685094,
+   "logloss_novig": 0.7079023052796819,
+   "ece": 0.09205454545454549,
+   "hit_rate_over": 0.5454545454545454,
+   "mean_p_over": 0.5319636363636365,
+   "calibration": [
+    {
+     "bin": "0.0-0.1",
+     "n": 0,
+     "p_mean": null,
+     "hit_rate": null
+    },
+    {
+     "bin": "0.1-0.2",
+     "n": 0,
+     "p_mean": null,
+     "hit_rate": null
+    },
+    {
+     "bin": "0.2-0.3",
+     "n": 4,
+     "p_mean": 0.250925,
+     "hit_rate": 0.25
+    },
+    {
+     "bin": "0.3-0.4",
+     "n": 2,
+     "p_mean": 0.31055,
+     "hit_rate": 0.5
+    },
+    {
+     "bin": "0.4-0.5",
+     "n": 2,
+     "p_mean": 0.46585,
+     "hit_rate": 0.5
+    },
+    {
+     "bin": "0.5-0.6",
+     "n": 4,
+     "p_mean": 0.57155,
+     "hit_rate": 0.75
+    },
+    {
+     "bin": "0.6-0.7",
+     "n": 7,
+     "p_mean": 0.6484142857142857,
+     "hit_rate": 0.5714285714285714
+    },
+    {
+     "bin": "0.7-0.8",
+     "n": 3,
+     "p_mean": 0.7738666666666667,
+     "hit_rate": 0.6666666666666666
+    },
+    {
+     "bin": "0.8-0.9",
+     "n": 0,
+     "p_mean": null,
+     "hit_rate": null
+    },
+    {
+     "bin": "0.9-1.0",
+     "n": 0,
+     "p_mean": null,
+     "hit_rate": null
+    }
+   ],
+   "roi_hypothetical": {
+    "n_bets": 22,
+    "roi": 0.598052524766241,
+    "rule": "1u on the side where model probability > no-vig probability, decision price",
+    "ci95": [
+     -0.10141927758559541,
+     1.3767837614852336
+    ]
+   },
+   "status": "INSUFFICIENT_DATA"
+  },
+  "PA": {
+   "n": 65,
+   "games": 6,
+   "rule": "n>=300, games>=30, ECE<=0.03 (CI95 hi<=0.05), logloss(model)-logloss(no-vig) CI95 hi<=0.005",
+   "brier": 0.2718143923076923,
+   "brier_novig": 0.24929168579440983,
+   "logloss": 0.7436482306970071,
+   "logloss_novig": 0.6917280083977103,
+   "ece": 0.15131692307692315,
+   "hit_rate_over": 0.5230769230769231,
+   "mean_p_over": 0.4384,
+   "calibration": [
+    {
+     "bin": "0.0-0.1",
+     "n": 0,
+     "p_mean": null,
+     "hit_rate": null
+    },
+    {
+     "bin": "0.1-0.2",
+     "n": 2,
+     "p_mean": 0.16485,
+     "hit_rate": 1.0
+    },
+    {
+     "bin": "0.2-0.3",
+     "n": 5,
+     "p_mean": 0.25102,
+     "hit_rate": 0.2
+    },
+    {
+     "bin": "0.3-0.4",
+     "n": 14,
+     "p_mean": 0.3475428571428572,
+     "hit_rate": 0.5
+    },
+    {
+     "bin": "0.4-0.5",
+     "n": 23,
+     "p_mean": 0.44064782608695635,
+     "hit_rate": 0.6086956521739131
+    },
+    {
+     "bin": "0.5-0.6",
+     "n": 16,
+     "p_mean": 0.53009375,
+     "hit_rate": 0.5
+    },
+    {
+     "bin": "0.6-0.7",
+     "n": 3,
+     "p_mean": 0.6399,
+     "hit_rate": 0.3333333333333333
+    },
+    {
+     "bin": "0.7-0.8",
+     "n": 2,
+     "p_mean": 0.75475,
+     "hit_rate": 0.5
+    },
+    {
+     "bin": "0.8-0.9",
+     "n": 0,
+     "p_mean": null,
+     "hit_rate": null
+    },
+    {
+     "bin": "0.9-1.0",
+     "n": 0,
+     "p_mean": null,
+     "hit_rate": null
+    }
+   ],
+   "roi_hypothetical": {
+    "n_bets": 65,
+    "roi": -0.11472708950444924,
+    "rule": "1u on the side where model probability > no-vig probability, decision price",
+    "ci95": [
+     -0.30600060560835685,
+     0.0756916023737085
+    ]
+   },
+   "status": "INSUFFICIENT_DATA"
+  },
+  "PR": {
+   "n": 77,
+   "games": 6,
+   "rule": "n>=300, games>=30, ECE<=0.03 (CI95 hi<=0.05), logloss(model)-logloss(no-vig) CI95 hi<=0.005",
+   "brier": 0.271405054935065,
+   "brier_novig": 0.24639770034866076,
+   "logloss": 0.7441189663573233,
+   "logloss_novig": 0.6859308086015288,
+   "ece": 0.10565844155844156,
+   "hit_rate_over": 0.4805194805194805,
+   "mean_p_over": 0.45188441558441556,
+   "calibration": [
+    {
+     "bin": "0.0-0.1",
+     "n": 0,
+     "p_mean": null,
+     "hit_rate": null
+    },
+    {
+     "bin": "0.1-0.2",
+     "n": 2,
+     "p_mean": 0.16169999999999998,
+     "hit_rate": 0.5
+    },
+    {
+     "bin": "0.2-0.3",
+     "n": 10,
+     "p_mean": 0.27420999999999995,
+     "hit_rate": 0.7
+    },
+    {
+     "bin": "0.3-0.4",
+     "n": 13,
+     "p_mean": 0.36647692307692314,
+     "hit_rate": 0.38461538461538464
+    },
+    {
+     "bin": "0.4-0.5",
+     "n": 26,
+     "p_mean": 0.4555346153846154,
+     "hit_rate": 0.4230769230769231
+    },
+    {
+     "bin": "0.5-0.6",
+     "n": 19,
+     "p_mean": 0.5499473684210525,
+     "hit_rate": 0.5263157894736842
+    },
+    {
+     "bin": "0.6-0.7",
+     "n": 5,
+     "p_mean": 0.63066,
+     "hit_rate": 0.6
+    },
+    {
+     "bin": "0.7-0.8",
+     "n": 2,
+     "p_mean": 0.7596,
+     "hit_rate": 0.0
+    },
+    {
+     "bin": "0.8-0.9",
+     "n": 0,
+     "p_mean": null,
+     "hit_rate": null
+    },
+    {
+     "bin": "0.9-1.0",
+     "n": 0,
+     "p_mean": null,
+     "hit_rate": null
+    }
+   ],
+   "roi_hypothetical": {
+    "n_bets": 77,
+    "roi": -0.08036130033162628,
+    "rule": "1u on the side where model probability > no-vig probability, decision price",
+    "ci95": [
+     -0.2311742525730034,
+     0.045327140142540696
+    ]
+   },
+   "status": "INSUFFICIENT_DATA"
+  },
+  "PRA": {
+   "n": 101,
+   "games": 9,
+   "rule": "n>=300, games>=30, ECE<=0.03 (CI95 hi<=0.05), logloss(model)-logloss(no-vig) CI95 hi<=0.005",
+   "brier": 0.2701190581188119,
+   "brier_novig": 0.24995769069549506,
+   "logloss": 0.7371809753544439,
+   "logloss_novig": 0.6932234950271882,
+   "ece": 0.1321336633663366,
+   "hit_rate_over": 0.45544554455445546,
+   "mean_p_over": 0.4526465346534652,
+   "calibration": [
+    {
+     "bin": "0.0-0.1",
+     "n": 0,
+     "p_mean": null,
+     "hit_rate": null
+    },
+    {
+     "bin": "0.1-0.2",
+     "n": 1,
+     "p_mean": 0.1753,
+     "hit_rate": 0.0
+    },
+    {
+     "bin": "0.2-0.3",
+     "n": 7,
+     "p_mean": 0.24469999999999997,
+     "hit_rate": 0.7142857142857143
+    },
+    {
+     "bin": "0.3-0.4",
+     "n": 22,
+     "p_mean": 0.36400909090909095,
+     "hit_rate": 0.4090909090909091
+    },
+    {
+     "bin": "0.4-0.5",
+     "n": 41,
+     "p_mean": 0.45036097560975613,
+     "hit_rate": 0.5121951219512195
+    },
+    {
+     "bin": "0.5-0.6",
+     "n": 20,
+     "p_mean": 0.5346,
+     "hit_rate": 0.4
+    },
+    {
+     "bin": "0.6-0.7",
+     "n": 7,
+     "p_mean": 0.6412000000000001,
+     "hit_rate": 0.2857142857142857
+    },
+    {
+     "bin": "0.7-0.8",
+     "n": 3,
+     "p_mean": 0.7252333333333333,
+     "hit_rate": 0.3333333333333333
+    },
+    {
+     "bin": "0.8-0.9",
+     "n": 0,
+     "p_mean": null,
+     "hit_rate": null
+    },
+    {
+     "bin": "0.9-1.0",
+     "n": 0,
+     "p_mean": null,
+     "hit_rate": null
+    }
+   ],
+   "roi_hypothetical": {
+    "n_bets": 101,
+    "roi": -0.13659546338825884,
+    "rule": "1u on the side where model probability > no-vig probability, decision price",
+    "ci95": [
+     -0.32517713447420976,
+     0.0563965749449769
+    ]
+   },
+   "status": "INSUFFICIENT_DATA"
+  },
+  "PTS": {
+   "n": 290,
+   "games": 22,
+   "rule": "n>=300, games>=30, ECE<=0.03 (CI95 hi<=0.05), logloss(model)-logloss(no-vig) CI95 hi<=0.005",
+   "brier": 0.24911010548275866,
+   "brier_novig": 0.2458526575254818,
+   "logloss": 0.692217423016542,
+   "logloss_novig": 0.6848126503923849,
+   "ece": 0.06269275862068961,
+   "hit_rate_over": 0.47586206896551725,
+   "mean_p_over": 0.43187,
+   "calibration": [
+    {
+     "bin": "0.0-0.1",
+     "n": 1,
+     "p_mean": 0.0596,
+     "hit_rate": 0.0
+    },
+    {
+     "bin": "0.1-0.2",
+     "n": 8,
+     "p_mean": 0.16388750000000002,
+     "hit_rate": 0.375
+    },
+    {
+     "bin": "0.2-0.3",
+     "n": 28,
+     "p_mean": 0.26231428571428567,
+     "hit_rate": 0.42857142857142855
+    },
+    {
+     "bin": "0.3-0.4",
+     "n": 67,
+     "p_mean": 0.3584820895522388,
+     "hit_rate": 0.3880597014925373
+    },
+    {
+     "bin": "0.4-0.5",
+     "n": 101,
+     "p_mean": 0.44825049504950504,
+     "hit_rate": 0.49504950495049505
+    },
+    {
+     "bin": "0.5-0.6",
+     "n": 71,
+     "p_mean": 0.5375084507042254,
+     "hit_rate": 0.5633802816901409
+    },
+    {
+     "bin": "0.6-0.7",
+     "n": 12,
+     "p_mean": 0.6376666666666666,
+     "hit_rate": 0.4166666666666667
+    },
+    {
+     "bin": "0.7-0.8",
+     "n": 2,
+     "p_mean": 0.7100500000000001,
+     "hit_rate": 1.0
+    },
+    {
+     "bin": "0.8-0.9",
+     "n": 0,
+     "p_mean": null,
+     "hit_rate": null
+    },
+    {
+     "bin": "0.9-1.0",
+     "n": 0,
+     "p_mean": null,
+     "hit_rate": null
+    }
+   ],
+   "roi_hypothetical": {
+    "n_bets": 290,
+    "roi": 0.006372130264182842,
+    "rule": "1u on the side where model probability > no-vig probability, decision price",
+    "ci95": [
+     -0.12420405053948803,
+     0.12912001143954868
+    ]
+   },
+   "status": "INSUFFICIENT_DATA"
+  },
+  "RA": {
+   "n": 63,
+   "games": 6,
+   "rule": "n>=300, games>=30, ECE<=0.03 (CI95 hi<=0.05), logloss(model)-logloss(no-vig) CI95 hi<=0.005",
+   "brier": 0.23718328428571428,
+   "brier_novig": 0.24211958037684414,
+   "logloss": 0.6642664306084978,
+   "logloss_novig": 0.6765828288066521,
+   "ece": 0.1162111111111111,
+   "hit_rate_over": 0.4126984126984127,
+   "mean_p_over": 0.4262396825396826,
+   "calibration": [
+    {
+     "bin": "0.0-0.1",
+     "n": 0,
+     "p_mean": null,
+     "hit_rate": null
+    },
+    {
+     "bin": "0.1-0.2",
+     "n": 3,
+     "p_mean": 0.18416666666666667,
+     "hit_rate": 0.0
+    },
+    {
+     "bin": "0.2-0.3",
+     "n": 11,
+     "p_mean": 0.26742727272727274,
+     "hit_rate": 0.18181818181818182
+    },
+    {
+     "bin": "0.3-0.4",
+     "n": 15,
+     "p_mean": 0.36679333333333336,
+     "hit_rate": 0.4
+    },
+    {
+     "bin": "0.4-0.5",
+     "n": 16,
+     "p_mean": 0.45399999999999996,
+     "hit_rate": 0.625
+    },
+    {
+     "bin": "0.5-0.6",
+     "n": 11,
+     "p_mean": 0.5457545454545453,
+     "hit_rate": 0.5454545454545454
+    },
+    {
+     "bin": "0.6-0.7",
+     "n": 7,
+     "p_mean": 0.6556714285714286,
+     "hit_rate": 0.2857142857142857
+    },
+    {
+     "bin": "0.7-0.8",
+     "n": 0,
+     "p_mean": null,
+     "hit_rate": null
+    },
+    {
+     "bin": "0.8-0.9",
+     "n": 0,
+     "p_mean": null,
+     "hit_rate": null
+    },
+    {
+     "bin": "0.9-1.0",
+     "n": 0,
+     "p_mean": null,
+     "hit_rate": null
+    }
+   ],
+   "roi_hypothetical": {
+    "n_bets": 63,
+    "roi": -0.06893305830128338,
+    "rule": "1u on the side where model probability > no-vig probability, decision price",
+    "ci95": [
+     -0.3078464738228943,
+     0.1854852662348454
+    ]
+   },
+   "status": "INSUFFICIENT_DATA"
+  },
+  "REB": {
+   "n": 191,
+   "games": 15,
+   "rule": "n>=300, games>=30, ECE<=0.03 (CI95 hi<=0.05), logloss(model)-logloss(no-vig) CI95 hi<=0.005",
+   "brier": 0.24954687481675394,
+   "brier_novig": 0.23799060824133003,
+   "logloss": 0.6974866374977414,
+   "logloss_novig": 0.668798488315558,
+   "ece": 0.10943612565445027,
+   "hit_rate_over": 0.38219895287958117,
+   "mean_p_over": 0.44329057591623033,
+   "calibration": [
+    {
+     "bin": "0.0-0.1",
+     "n": 1,
+     "p_mean": 0.044,
+     "hit_rate": 1.0
+    },
+    {
+     "bin": "0.1-0.2",
+     "n": 5,
+     "p_mean": 0.17547999999999997,
+     "hit_rate": 0.2
+    },
+    {
+     "bin": "0.2-0.3",
+     "n": 19,
+     "p_mean": 0.2627473684210526,
+     "hit_rate": 0.21052631578947367
+    },
+    {
+     "bin": "0.3-0.4",
+     "n": 41,
+     "p_mean": 0.3560780487804878,
+     "hit_rate": 0.3902439024390244
+    },
+    {
+     "bin": "0.4-0.5",
+     "n": 60,
+     "p_mean": 0.4526733333333333,
+     "hit_rate": 0.48333333333333334
+    },
+    {
+     "bin": "0.5-0.6",
+     "n": 45,
+     "p_mean": 0.5367644444444444,
+     "hit_rate": 0.3111111111111111
+    },
+    {
+     "bin": "0.6-0.7",
+     "n": 19,
+     "p_mean": 0.6388842105263158,
+     "hit_rate": 0.3684210526315789
+    },
+    {
+     "bin": "0.7-0.8",
+     "n": 1,
+     "p_mean": 0.7021,
+     "hit_rate": 1.0
+    },
+    {
+     "bin": "0.8-0.9",
+     "n": 0,
+     "p_mean": null,
+     "hit_rate": null
+    },
+    {
+     "bin": "0.9-1.0",
+     "n": 0,
+     "p_mean": null,
+     "hit_rate": null
+    }
+   ],
+   "roi_hypothetical": {
+    "n_bets": 191,
+    "roi": -0.1248865089655767,
+    "rule": "1u on the side where model probability > no-vig probability, decision price",
+    "ci95": [
+     -0.25995176414768095,
+     0.002951123740975283
+    ]
+   },
+   "status": "INSUFFICIENT_DATA"
+  },
+  "SPREAD": {
+   "n": 22,
+   "games": 22,
+   "rule": "n>=300, games>=30, ECE<=0.03 (CI95 hi<=0.05), logloss(model)-logloss(no-vig) CI95 hi<=0.005",
+   "brier": 0.2514893720175562,
+   "brier_novig": 0.2530156567567911,
+   "logloss": 0.6963387985723662,
+   "logloss_novig": 0.6991795426461139,
+   "ece": 0.10849611350041397,
+   "hit_rate_over": 0.5454545454545454,
+   "mean_p_over": 0.4882680368333562,
+   "calibration": [
+    {
+     "bin": "0.0-0.1",
+     "n": 0,
+     "p_mean": null,
+     "hit_rate": null
+    },
+    {
+     "bin": "0.1-0.2",
+     "n": 0,
+     "p_mean": null,
+     "hit_rate": null
+    },
+    {
+     "bin": "0.2-0.3",
+     "n": 0,
+     "p_mean": null,
+     "hit_rate": null
+    },
+    {
+     "bin": "0.3-0.4",
+     "n": 1,
+     "p_mean": 0.3949,
+     "hit_rate": 1.0
+    },
+    {
+     "bin": "0.4-0.5",
+     "n": 12,
+     "p_mean": 0.46370047113928936,
+     "hit_rate": 0.4166666666666667
+    },
+    {
+     "bin": "0.5-0.6",
+     "n": 9,
+     "p_mean": 0.5313990174069294,
+     "hit_rate": 0.6666666666666666
+    },
+    {
+     "bin": "0.6-0.7",
+     "n": 0,
+     "p_mean": null,
+     "hit_rate": null
+    },
+    {
+     "bin": "0.7-0.8",
+     "n": 0,
+     "p_mean": null,
+     "hit_rate": null
+    },
+    {
+     "bin": "0.8-0.9",
+     "n": 0,
+     "p_mean": null,
+     "hit_rate": null
+    },
+    {
+     "bin": "0.9-1.0",
+     "n": 0,
+     "p_mean": null,
+     "hit_rate": null
+    }
+   ],
+   "roi_hypothetical": {
+    "n_bets": 22,
+    "roi": 0.22656333164877115,
+    "rule": "1u on the side where model probability > no-vig probability, decision price",
+    "ci95": [
+     -0.1291303865134479,
+     0.5895877529206864
+    ]
+   },
+   "status": "INSUFFICIENT_DATA"
+  },
+  "TOTAL": {
+   "n": 22,
+   "games": 22,
+   "rule": "n>=300, games>=30, ECE<=0.03 (CI95 hi<=0.05), logloss(model)-logloss(no-vig) CI95 hi<=0.005",
+   "brier": 0.23103363779026723,
+   "brier_novig": 0.24949937698373495,
+   "logloss": 0.6559756777692739,
+   "logloss_novig": 0.6921409564104622,
+   "ece": 0.11290107032483968,
+   "hit_rate_over": 0.5909090909090909,
+   "mean_p_over": 0.5979597397085157,
+   "calibration": [
+    {
+     "bin": "0.0-0.1",
+     "n": 0,
+     "p_mean": null,
+     "hit_rate": null
+    },
+    {
+     "bin": "0.1-0.2",
+     "n": 0,
+     "p_mean": null,
+     "hit_rate": null
+    },
+    {
+     "bin": "0.2-0.3",
+     "n": 0,
+     "p_mean": null,
+     "hit_rate": null
+    },
+    {
+     "bin": "0.3-0.4",
+     "n": 0,
+     "p_mean": null,
+     "hit_rate": null
+    },
+    {
+     "bin": "0.4-0.5",
+     "n": 2,
+     "p_mean": 0.44505,
+     "hit_rate": 0.0
+    },
+    {
+     "bin": "0.5-0.6",
+     "n": 9,
+     "p_mean": 0.5543323315118397,
+     "hit_rate": 0.6666666666666666
+    },
+    {
+     "bin": "0.6-0.7",
+     "n": 9,
+     "p_mean": 0.649628264401542,
+     "hit_rate": 0.6666666666666666
+    },
+    {
+     "bin": "0.7-0.8",
+     "n": 2,
+     "p_mean": 0.7146844551834542,
+     "hit_rate": 0.5
+    },
+    {
+     "bin": "0.8-0.9",
+     "n": 0,
+     "p_mean": null,
+     "hit_rate": null
+    },
+    {
+     "bin": "0.9-1.0",
+     "n": 0,
+     "p_mean": null,
+     "hit_rate": null
+    }
+   ],
+   "roi_hypothetical": {
+    "n_bets": 22,
+    "roi": 0.30775615053249333,
+    "rule": "1u on the side where model probability > no-vig probability, decision price",
+    "ci95": [
+     -0.048414933038809504,
+     0.6602537223148575
+    ]
+   },
+   "status": "INSUFFICIENT_DATA"
+  }
+ },
+ "added_this_run": 0,
+ "pending_groups": 1546,
+ "ledger": {
+  "added": 0,
+  "revised": 0,
+  "pending": 1546,
+  "skipped_post_tip": 0,
+  "total_rows": 12006,
+  "settlements": 11898
+ },
+ "projection_error": {
+  "3PM": {
+   "n": 81,
+   "games": 7,
+   "mae": 1.019237037037037,
+   "bias": 0.11521481481481481,
+   "group": "PROSPECTIVE (pregame quotes)",
+   "mae_ci95": [
+    0.82899083996328,
+    1.2653436666666666
+   ],
+   "bias_ci95": [
+    -0.1837418685358759,
+    0.42758205914870095
+   ]
+  },
+  "AST": {
+   "n": 75,
+   "games": 7,
+   "mae": 1.788321333333333,
+   "bias": 0.3284333333333334,
+   "group": "PROSPECTIVE (pregame quotes)",
+   "mae_ci95": [
+    1.52324484862013,
+    2.145043333333333
+   ],
+   "bias_ci95": [
+    -0.07842025316455695,
+    0.6632135135135134
+   ]
+  },
+  "PA": {
+   "n": 65,
+   "games": 6,
+   "mae": 4.670267692307692,
+   "bias": 1.391243076923077,
+   "group": "PROSPECTIVE (pregame quotes)",
+   "mae_ci95": [
+    3.878023376623376,
+    5.894170370370371
+   ],
+   "bias_ci95": [
+    0.6533406904761905,
+    1.985132765151515
+   ]
+  },
+  "PR": {
+   "n": 77,
+   "games": 6,
+   "mae": 5.3545233766233755,
+   "bias": 0.8709545454545451,
+   "group": "PROSPECTIVE (pregame quotes)",
+   "mae_ci95": [
+    4.198974923295454,
+    7.072495354082658
+   ],
+   "bias_ci95": [
+    0.06959489372895608,
+    2.0776625710445455
+   ]
+  },
+  "PRA": {
+   "n": 101,
+   "games": 9,
+   "mae": 6.3368257425742565,
+   "bias": 0.1950574257425745,
+   "group": "PROSPECTIVE (pregame quotes)",
+   "mae_ci95": [
+    4.873263025122605,
+    8.409164365029822
+   ],
+   "bias_ci95": [
+    -1.6140966749174919,
+    1.7494436369842228
+   ]
+  },
+  "PTS": {
+   "n": 290,
+   "games": 22,
+   "mae": 5.034320689655173,
+   "bias": 0.9853675862068967,
+   "group": "PROSPECTIVE (pregame quotes)",
+   "mae_ci95": [
+    4.499676261765356,
+    5.7059599793257005
+   ],
+   "bias_ci95": [
+    0.4392362582619339,
+    1.7365120657101045
+   ]
+  },
+  "RA": {
+   "n": 63,
+   "games": 6,
+   "mae": 2.573171428571428,
+   "bias": 0.14810158730158732,
+   "group": "PROSPECTIVE (pregame quotes)",
+   "mae_ci95": [
+    2.113427667374107,
+    3.498127677659574
+   ],
+   "bias_ci95": [
+    -0.2387097364953886,
+    0.6262134615384615
+   ]
+  },
+  "REB": {
+   "n": 191,
+   "games": 15,
+   "mae": 2.1260670157068065,
+   "bias": -0.05768376963350785,
+   "group": "PROSPECTIVE (pregame quotes)",
+   "mae_ci95": [
+    1.8560462730731864,
+    2.3812436155913974
+   ],
+   "bias_ci95": [
+    -0.3571832397959183,
+    0.24077943983089234
+   ]
+  },
+  "TOTAL": {
+   "n": 22,
+   "games": 22,
+   "mae": 14.952336363636363,
+   "bias": 0.4623272727272688,
+   "group": "PROSPECTIVE (pregame quotes)",
+   "mae_ci95": [
+    11.18286909090909,
+    18.972049545454542
+   ],
+   "bias_ci95": [
+    -6.609273409090914,
+    7.705563295454538
+   ]
+  }
+ }
+}

@@ -1,0 +1,491 @@
+{
+ "generated_at": "2026-12-05T23:36:03+00:00",
+ "primary_from": "2026-12-06",
+ "min_games": 30,
+ "note": "Diagn\u00f3stico descriptivo: no decide nada. Los veredictos son los de v43_prereg (copiados abajo sin cambios). Proyecci\u00f3n (medias) y probabilidades (distribuciones) se informan por separado.",
+ "D2": {
+  "primary": {
+   "nba_games": 0
+  },
+  "exploratory_seen_data": {
+   "nba_games": 141,
+   "params_last": [
+    0.7,
+    0.85
+   ],
+   "params_used": [
+    [
+     0.7,
+     0.85
+    ],
+    [
+     0.7,
+     0.9
+    ],
+    [
+     0.7,
+     1.0
+    ],
+    [
+     0.75,
+     0.85
+    ],
+    [
+     0.8,
+     0.85
+    ],
+    [
+     1.0,
+     1.0
+    ]
+   ],
+   "margin": {
+    "projection_mean": {
+     "champion": {
+      "mae": 10.13,
+      "bias": 0.59
+     },
+     "d2": {
+      "mae": 10.04,
+      "bias": 0.26
+     }
+    },
+    "probability": {
+     "crps": {
+      "champion": 7.2,
+      "d2": 7.072,
+      "diff": -0.1283,
+      "ci95": [
+       -0.2688,
+       0.022
+      ]
+     },
+     "pit_quintiles": {
+      "champion": [
+       0.17,
+       0.262,
+       0.199,
+       0.22,
+       0.149
+      ],
+      "d2": [
+       0.177,
+       0.241,
+       0.191,
+       0.206,
+       0.184
+      ]
+     },
+     "coverage_50_80_95": {
+      "champion": [
+       0.631,
+       0.844,
+       0.986
+      ],
+      "d2": [
+       0.567,
+       0.809,
+       0.972
+      ]
+     },
+     "p_abs_margin_ge_20": {
+      "champion": 0.24,
+      "d2": 0.178,
+      "observed": 0.149
+     }
+    }
+   },
+   "moneyline": {
+    "champion": {
+     "brier": 0.2315,
+     "logloss": 0.655,
+     "mean_p": 0.534,
+     "observed": 0.511,
+     "bands": [
+      {
+       "band": "0.00-0.20",
+       "n": 4,
+       "mean_p": 0.164,
+       "observed": 0.25
+      },
+      {
+       "band": "0.20-0.35",
+       "n": 25,
+       "mean_p": 0.289,
+       "observed": 0.28
+      },
+      {
+       "band": "0.35-0.50",
+       "n": 32,
+       "mean_p": 0.435,
+       "observed": 0.5
+      },
+      {
+       "band": "0.50-0.65",
+       "n": 34,
+       "mean_p": 0.583,
+       "observed": 0.559
+      },
+      {
+       "band": "0.65-0.80",
+       "n": 41,
+       "mean_p": 0.719,
+       "observed": 0.585
+      },
+      {
+       "band": "0.80-1.00",
+       "n": 5,
+       "mean_p": 0.84,
+       "observed": 1.0
+      }
+     ]
+    },
+    "d2": {
+     "brier": 0.2319,
+     "logloss": 0.6557,
+     "mean_p": 0.53,
+     "observed": 0.511,
+     "bands": [
+      {
+       "band": "0.00-0.20",
+       "n": 3,
+       "mean_p": 0.172,
+       "observed": 0.333
+      },
+      {
+       "band": "0.20-0.35",
+       "n": 22,
+       "mean_p": 0.29,
+       "observed": 0.273
+      },
+      {
+       "band": "0.35-0.50",
+       "n": 37,
+       "mean_p": 0.437,
+       "observed": 0.459
+      },
+      {
+       "band": "0.50-0.65",
+       "n": 39,
+       "mean_p": 0.585,
+       "observed": 0.564
+      },
+      {
+       "band": "0.65-0.80",
+       "n": 37,
+       "mean_p": 0.712,
+       "observed": 0.622
+      },
+      {
+       "band": "0.80-1.00",
+       "n": 3,
+       "mean_p": 0.822,
+       "observed": 1.0
+      }
+     ]
+    },
+    "brier_diff": {
+     "diff": 0.0004,
+     "ci95": [
+      -0.0028,
+      0.0034
+     ]
+    },
+    "logloss_diff": {
+     "diff": 0.0007,
+     "ci95": [
+      -0.0076,
+      0.0085
+     ]
+    }
+   },
+   "total": {
+    "note": "D2 no modifica el total: mismas cifras para Champion y D2",
+    "n": 141,
+    "mae": 15.77,
+    "bias": 4.25,
+    "crps": 11.092,
+    "cover80": 0.752,
+    "pit_quintiles": [
+     0.291,
+     0.213,
+     0.206,
+     0.135,
+     0.156
+    ]
+   },
+   "team_totals": {
+    "note": "con D2 solo se pueden evaluar las MEDIAS impl\u00edcitas (home = (T + Z)/2); la distribuci\u00f3n exigir\u00eda las simulaciones conjuntas",
+    "n_team_games": 282,
+    "champion": {
+     "mae": 9.52,
+     "bias": 2.13,
+     "crps": 6.622,
+     "cover80": 0.819
+    },
+    "d2_implied_means": {
+     "mae": 9.51,
+     "bias": 2.13,
+     "diff": -0.0121,
+     "ci95": [
+      -0.0831,
+      0.0518
+     ]
+    }
+   }
+  }
+ },
+ "A1": {
+  "primary": {
+   "nba_games": 0
+  },
+  "exploratory_seen_data": {
+   "nba_games": 145,
+   "beta_last": -0.3115,
+   "T1": {
+    "player_games": 451,
+    "projection_mean": {
+     "champion": {
+      "mae": 6.108,
+      "bias": -0.881
+     },
+     "a1": {
+      "mae": 6.053,
+      "bias": -0.643
+     },
+     "mae_diff": {
+      "diff": -0.0555,
+      "ci95": [
+       -0.0999,
+       -0.0139
+      ]
+     }
+    },
+    "probability": {
+     "crps": {
+      "n": 441,
+      "champion": 4.303,
+      "a1": 4.248,
+      "diff": -0.0556,
+      "ci95": [
+       -0.0853,
+       -0.0273
+      ]
+     },
+     "over_at_champion_fair_line": {
+      "n": 441,
+      "champion": {
+       "brier": 0.2522,
+       "logloss": 0.6976,
+       "mean_p": 0.473,
+       "observed": 0.533,
+       "bands": [
+        {
+         "band": "0.40-0.50",
+         "n": 441,
+         "mean_p": 0.473,
+         "observed": 0.533
+        }
+       ]
+      },
+      "a1": {
+       "brier": 0.2483,
+       "logloss": 0.6896,
+       "mean_p": 0.484,
+       "observed": 0.533,
+       "bands": [
+        {
+         "band": "0.30-0.40",
+         "n": 6,
+         "mean_p": 0.385,
+         "observed": 0.167
+        },
+        {
+         "band": "0.40-0.50",
+         "n": 335,
+         "mean_p": 0.471,
+         "observed": 0.51
+        },
+        {
+         "band": "0.50-0.60",
+         "n": 100,
+         "mean_p": 0.534,
+         "observed": 0.63
+        }
+       ]
+      },
+      "brier_diff": {
+       "diff": -0.004,
+       "ci95": [
+        -0.0066,
+        -0.0012
+       ]
+      }
+     }
+    }
+   },
+   "ALL": {
+    "player_games": 3699,
+    "projection_mean": {
+     "champion": {
+      "mae": 4.081,
+      "bias": 0.156
+     },
+     "a1": {
+      "mae": 4.051,
+      "bias": 0.102
+     },
+     "mae_diff": {
+      "diff": -0.0306,
+      "ci95": [
+       -0.0449,
+       -0.0168
+      ]
+     }
+    },
+    "probability": {
+     "crps": {
+      "n": 3626,
+      "champion": 2.754,
+      "a1": 2.738,
+      "diff": -0.0162,
+      "ci95": [
+       -0.0246,
+       -0.0075
+      ]
+     },
+     "over_at_champion_fair_line": {
+      "n": 3626,
+      "champion": {
+       "brier": 0.2342,
+       "logloss": 0.6606,
+       "mean_p": 0.427,
+       "observed": 0.4,
+       "bands": [
+        {
+         "band": "0.00-0.10",
+         "n": 36,
+         "mean_p": 0.077,
+         "observed": 0.167
+        },
+        {
+         "band": "0.10-0.20",
+         "n": 144,
+         "mean_p": 0.155,
+         "observed": 0.174
+        },
+        {
+         "band": "0.20-0.30",
+         "n": 202,
+         "mean_p": 0.25,
+         "observed": 0.218
+        },
+        {
+         "band": "0.30-0.40",
+         "n": 258,
+         "mean_p": 0.357,
+         "observed": 0.279
+        },
+        {
+         "band": "0.40-0.50",
+         "n": 2981,
+         "mean_p": 0.462,
+         "observed": 0.437
+        },
+        {
+         "band": "0.50-0.60",
+         "n": 5,
+         "mean_p": 0.5,
+         "observed": 0.4
+        }
+       ]
+      },
+      "a1": {
+       "brier": 0.2321,
+       "logloss": 0.6565,
+       "mean_p": 0.42,
+       "observed": 0.4,
+       "bands": [
+        {
+         "band": "0.00-0.10",
+         "n": 36,
+         "mean_p": 0.077,
+         "observed": 0.167
+        },
+        {
+         "band": "0.10-0.20",
+         "n": 144,
+         "mean_p": 0.155,
+         "observed": 0.174
+        },
+        {
+         "band": "0.20-0.30",
+         "n": 216,
+         "mean_p": 0.252,
+         "observed": 0.231
+        },
+        {
+         "band": "0.30-0.40",
+         "n": 533,
+         "mean_p": 0.362,
+         "observed": 0.308
+        },
+        {
+         "band": "0.40-0.50",
+         "n": 2523,
+         "mean_p": 0.459,
+         "observed": 0.434
+        },
+        {
+         "band": "0.50-0.60",
+         "n": 173,
+         "mean_p": 0.53,
+         "observed": 0.647
+        },
+        {
+         "band": "0.60-1.00",
+         "n": 1,
+         "mean_p": 0.611,
+         "observed": 0.0
+        }
+       ]
+      },
+      "brier_diff": {
+       "diff": -0.0021,
+       "ci95": [
+        -0.0031,
+        -0.001
+       ]
+      }
+     }
+    }
+   }
+  },
+  "coherence_note": "A1 cambia solo PTS: PRA, PR, PA y los puntos del equipo dejar\u00edan de sumar. No se publica como ajuste posterior."
+ },
+ "data_quality": {
+  "D2:no_margin_distribution": 4,
+  "D2:conditional_publication_(label_may_not_match_reality)": 7,
+  "A1:no_PTS_distribution_(no_CRPS)": 73,
+  "A1:prior_volume_below_3_(kept_as_champion)": 580,
+  "A1:fewer_than_5_prior_games_(kept_as_champion)": 314,
+  "A1:projected_player_not_in_box": 53
+ },
+ "operations": {
+  "games": 0,
+  "rows": [],
+  "games_with_15M_window": 0,
+  "games_last_evaluation_within_15_min": 0
+ },
+ "verdicts_from_prereg": {
+  "D2": {
+   "verdict": "PENDING",
+   "games_needed": 30
+  },
+  "A1": {
+   "verdict": "PENDING",
+   "games_needed": 30
+  }
+ },
+ "consistent_with_prereg": true
+}

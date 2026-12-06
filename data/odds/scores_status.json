@@ -1,0 +1,14 @@
+{
+ "checked_at": "2026-12-06T00:29:10+00:00",
+ "provider": "the_odds_api",
+ "pending": [],
+ "budget_remaining_today": 11.0,
+ "hours_since_last_call": 17.9,
+ "state": "NOTHING_TO_DO",
+ "verification": {
+  "games_compared": 11,
+  "games_exact": 11,
+  "status": "VERIFIED"
+ },
+ "still_pending": []
+}

@@ -1,0 +1,153 @@
+{
+ "checked_at": "2026-12-06T00:28:07.979272+00:00",
+ "horizon_h": 72,
+ "tolerance_min": 20,
+ "sources": {
+  "the_odds_api_events": {
+   "events": 9,
+   "error": null
+  },
+  "highlightly": {
+   "events": 9,
+   "error": null
+  }
+ },
+ "games": {
+  "0022601201": {
+   "state": "VERIFIED",
+   "sources": [
+    "highlightly",
+    "the_odds_api_events"
+   ],
+   "delta_min": {
+    "the_odds_api_events": 10,
+    "highlightly": 0
+   }
+  },
+  "0022601204": {
+   "state": "VERIFIED",
+   "sources": [
+    "highlightly",
+    "the_odds_api_events"
+   ],
+   "delta_min": {
+    "the_odds_api_events": 10,
+    "highlightly": 0
+   }
+  },
+  "0022601205": {
+   "state": "VERIFIED",
+   "sources": [
+    "highlightly",
+    "the_odds_api_events"
+   ],
+   "delta_min": {
+    "the_odds_api_events": 10,
+    "highlightly": 0
+   }
+  },
+  "0022601206": {
+   "state": "VERIFIED",
+   "sources": [
+    "highlightly",
+    "the_odds_api_events"
+   ],
+   "delta_min": {
+    "the_odds_api_events": 10,
+    "highlightly": 0
+   }
+  },
+  "0022601207": {
+   "state": "VERIFIED",
+   "sources": [
+    "highlightly",
+    "the_odds_api_events"
+   ],
+   "delta_min": {
+    "the_odds_api_events": 10,
+    "highlightly": 0
+   }
+  },
+  "0022601208": {
+   "state": "VERIFIED",
+   "sources": [
+    "highlightly",
+    "the_odds_api_events"
+   ],
+   "delta_min": {
+    "the_odds_api_events": 10,
+    "highlightly": 0
+   }
+  },
+  "0022601209": {
+   "state": "VERIFIED",
+   "sources": [
+    "highlightly",
+    "the_odds_api_events"
+   ],
+   "delta_min": {
+    "the_odds_api_events": 10,
+    "highlightly": 0
+   }
+  },
+  "0022601210": {
+   "state": "VERIFIED",
+   "sources": [
+    "highlightly",
+    "the_odds_api_events"
+   ],
+   "delta_min": {
+    "the_odds_api_events": 10,
+    "highlightly": 0
+   }
+  },
+  "0022601211": {
+   "state": "VERIFIED",
+   "sources": [
+    "highlightly",
+    "the_odds_api_events"
+   ],
+   "delta_min": {
+    "the_odds_api_events": 10,
+    "highlightly": 0
+   }
+  },
+  "0022601212": {
+   "state": "NOT_LISTED",
+   "sources": [],
+   "delta_min": {}
+  },
+  "0022601213": {
+   "state": "NOT_LISTED",
+   "sources": [],
+   "delta_min": {}
+  },
+  "0022601214": {
+   "state": "NOT_LISTED",
+   "sources": [],
+   "delta_min": {}
+  },
+  "0022601215": {
+   "state": "NOT_LISTED",
+   "sources": [],
+   "delta_min": {}
+  },
+  "0022601229": {
+   "state": "NOT_LISTED",
+   "sources": [],
+   "delta_min": {}
+  },
+  "0022601230": {
+   "state": "NOT_LISTED",
+   "sources": [],
+   "delta_min": {}
+  }
+ },
+ "changes": {},
+ "unscheduled": [],
+ "counts": {
+  "VERIFIED": 9,
+  "NOT_LISTED": 6
+ },
+ "highlightly_at": "2026-12-05T19:38:13.778582+00:00"
+}
