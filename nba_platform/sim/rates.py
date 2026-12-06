@@ -365,9 +365,10 @@ class OpportunityRates:
         lg_ppp = float((te["pts"] * te["w"]).sum() / (te["poss"] * te["w"]).sum())
         cur_pace = float(cur["pace48"].mean())
         cur_ppp = float(ce["pts"].sum() / ce["poss"].sum())
+        ne = len(ce) / 2.0 if self._vol_only else n          # V44: efficiency shrinks on the games it was measured on
         k = self.cfg.k_env_games
         self.env_pace = float((n * cur_pace / lg_pace + k) / (n + k))
-        self.env_eff = float((n * cur_ppp / lg_ppp + k) / (n + k))
+        self.env_eff = float((ne * cur_ppp / lg_ppp + k) / (ne + k))
 
     def team(self, tid: int) -> dict:
         if tid in self.T:
