@@ -1,0 +1,16 @@
+{
+ "protected_since": "2026-12-01T04:30:15+00:00",
+ "writes_under_protection": 10,
+ "state": "VERIFIED",
+ "last": {
+  "at": "2026-12-05T07:57:36+00:00",
+  "run_id": "47496318343",
+  "remote_matches_push": true,
+  "file": "entries/2026-12-05/47496318343.jsonl.gz.enc",
+  "decrypt_ok": true,
+  "rows_in_file": 566,
+  "rows_identical": 566,
+  "duplicates": 0,
+  "ok": true
+ }
+}
