@@ -180,6 +180,34 @@ Las mejoras son reales pero **pequeñas**: entre 0.3% y 0.8% del error.
 
 **Lo que no resuelve:** el sesgo del total. Ese depende de V13 (entorno de liga), que debe seguir con su propio criterio.
 
-## 7. Verificación en ciclos reales
+## 7. Verificación en ciclos reales (noche del 5 al 6 dic)
 
-Se completa con las corridas de la noche del 5 al 6 dic.
+**Corridas previas al inicio** (hora UTC; «Modelo listo» = fin del paso del modelo):
+
+| Partido (inicio) | Ventana | Corrida | Urgente | Modelo listo | Publicado | Resultado del Champion |
+|---|---|---|---|---|---|---|
+| BOS @ DET (00:30) | T−30 | 47585556206 | sí | 00:07:36 | 00:09:57 | Sin cambios en las entradas, se mantiene el snapshot |
+| BOS @ DET (00:30) | T−10 | 47587180846 | sí | **00:23:56** | 00:26:13 | Revisado a las 00:22:28, sin cambios |
+| MEM @ POR (03:00) | T−90 | 47593644577 | no | 01:41:33 | 01:45:31 | Revisado |
+| MEM @ POR (03:00) | T−30 | 47598714285 | sí | 02:35:12 | 02:37:16 | Sin cambios |
+| MEM @ POR (03:00) | T−10 | 47600212371 | sí | **02:54:41** | 02:57:24 | Revisado a las 02:52:46, sin cambios |
+
+- **Antes del inicio:** todas las revisiones terminaron antes del partido.
+- **Informes pospuestos:** las corridas urgentes omitieron el informe de rendimiento y los demás shadows, que se ejecutaron en las corridas siguientes (por ejemplo, la de las 01:33). No retrasaron la congelación.
+- **Duración:** el Champion congela en 20–56 s dentro del paso del modelo. Las corridas urgentes duran 6–8 min en total, frente a unos 18 de una completa.
+
+**Por qué la proyección congelada sigue siendo la de las 18:26 (DET) y las 21:06 (POR):**
+- Las ventanas posteriores evaluaron las entradas (plantilla, lesiones, titulares, modelo) y no encontraron cambios.
+- Por regla no se crea un snapshot nuevo sin información nueva, así que se mantiene el anterior.
+- La página lo muestra ahora junto a la hora: «Pronóstico de las 12:26 p.m. · revisado sin cambios a las 06:22 p.m. (ventana 15 min antes)», en hora de CDMX. Comprobado en la página pública.
+
+**Publicado y comprobado en la página:**
+- Proyecciones experimentales (V15, V14, V13, A2) de los dos partidos, del mismo ciclo que el Champion.
+- Diagnóstico de D2 y A1 (`consistent_with_prereg: true`).
+- Fecha y hora real del snapshot y de la última revisión.
+- Datos sin caché antigua, gracias al parámetro por minuto.
+
+**Pendiente:**
+- **Cuotas de BOS @ DET:** la última verificación fue a las 05:13 UTC. El presupuesto de créditos de ese día no alcanzó para refrescarlas cerca del inicio, y quedaron marcadas como anteriores.
+- **Reporte de lesiones de BOS:** seguía marcado como no enviado.
+- **Estadísticas avanzadas:** siguen congeladas al 27 nov (sección 5). El aviso es visible.
