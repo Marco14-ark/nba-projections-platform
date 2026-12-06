@@ -957,7 +957,7 @@ function lineupBox(d) {
   const both = st.away.state === "CONFIRMED" && st.home.state === "CONFIRMED";
   return `<details class="adv" style="margin:8px 0"><summary>Quintetos ${both ? "confirmados" : "esperados"} · ${esc(d.away.tri)} ${st.away.state === "CONFIRMED" ? "confirmado" : "proyectado"} · ${esc(d.home.tri)} ${st.home.state === "CONFIRMED" ? "confirmado" : "proyectado"}</summary>
     ${row("away")}${row("home")}
-    <div class="small muted">Pronóstico de las ${esc(hfmt(st.home.snapshot_at))} · Un quinteto proyectado es una predicción: no hay una fuente oficial de titulares disponible desde la nube antes del partido.</div></details>`;
+    <div class="small muted">Pronóstico de las ${esc(hfmt(st.home.snapshot_at))}${f.revalidated?.at ? ` · revisado sin cambios a las ${esc(hfmt(f.revalidated.at))} (ventana ${esc(WINDOW[f.revalidated.window] || f.revalidated.window)})` : ""} · Un quinteto proyectado es una predicción: no hay una fuente oficial de titulares disponible desde la nube antes del partido.</div></details>`;
 }
 // V44: experimental projections next to the Champion (existing shadows, frozen pregame snapshots, NOT validated)
 function expBlock(d) {
