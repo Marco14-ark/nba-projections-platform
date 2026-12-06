@@ -211,3 +211,33 @@ Las mejoras son reales pero **pequeñas**: entre 0.3% y 0.8% del error.
 - **Cuotas de BOS @ DET:** la última verificación fue a las 05:13 UTC. El presupuesto de créditos de ese día no alcanzó para refrescarlas cerca del inicio, y quedaron marcadas como anteriores.
 - **Reporte de lesiones de BOS:** seguía marcado como no enviado.
 - **Estadísticas avanzadas:** siguen congeladas al 27 nov (sección 5). El aviso es visible.
+
+
+## 8. STACK_V17_BOX_VOLUME creado (6 dic 2026)
+
+**Qué es:**
+- Shadow con los minutos del Champion y `RatesConfig(box_volume=True)`.
+- `nba_platform/sim/rates.py`: los partidos con box verificado entran **solo** en:
+  - uso y reparto FGA / pérdidas / tiros libres;
+  - proporción de triples;
+  - rebote ofensivo y defensivo, y asistencias;
+  - ritmo, usos por posesión, rebote y asistencia de equipo;
+  - proporciones de volumen del rival y ritmo de la liga.
+- **Se quedan con solo play-by-play oficial,** con pesos de recencia recalculados entre esos partidos para que sean idénticos a los del Champion:
+  - 3P%, FT%, aro/media distancia (volumen y %) y FTA por viaje;
+  - porcentajes que permite el rival;
+  - localía y eficiencia de la liga.
+
+**Pruebas** (`tests/test_v44_box_volume.py`):
+- La huella del Champion no cambia.
+- La eficiencia de V17 es idéntica a la del Champion, y su volumen idéntico al de V15.
+- El shadow está registrado y es prioritario en la ruta rápida.
+
+**Dónde se ve:** en la página, sección «Proyecciones experimentales · NO VALIDADAS», como «Volumen actualizado con los box verificados».
+
+**Prueba prerregistrada** (`scripts/eval/v17_compare.py`, publicada como `v17_compare.json` en cada ciclo):
+- **Muestra:** 30 partidos NBA desde su primer snapshot.
+- **Debe mejorar:** error medio de PTS, FGA y 3PA con IC por partido por debajo de 0.
+- **No debe empeorar:** REB, AST y MIN, con límite superior ≤ +0.02.
+- **Total del partido:** límite superior ≤ +0.25 puntos.
+- **Promoción:** nada se promueve solo; si cumple, se pide autorización.

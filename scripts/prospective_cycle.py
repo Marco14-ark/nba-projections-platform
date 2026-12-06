@@ -88,12 +88,14 @@ SHADOWS = {"STACK_V3_SIGMA": {"sigma_dof_correct": True, "sigma_dof_scope": "sta
            "STACK_V15_EST_RATES": {},
            # V41 rule A2 (pre-registered prospective test): the five from the start share of the last 5 active games,
            # weights 0.8^k; a confirmed official five still wins (expected_starters). Rates, joint model: Champion.
-           "STACK_V16_A2_STARTERS": {"start_recent_games": 5, "start_recent_weight": 1.0, "start_recent_decay": 0.8}}
+           "STACK_V16_A2_STARTERS": {"start_recent_games": 5, "start_recent_weight": 1.0, "start_recent_decay": 0.8},
+           "STACK_V17_BOX_VOLUME": {}}                         # V44: champion minutes; rates below (box_volume)
 SHADOW_ARGS = {"STACK_V12_LINEUPS": ["--reported-lineups", os.path.join(D, "live", "lineups_reported.json")]}
 SHADOW_RATES = {"STACK_V5_PACE": {"pace_norm": "team_mean"},
                 "STACK_V13_TOTALS": {"env_recent_games": 50, "k_env_games": 10.0},
                 "STACK_V14_USAGE": {"k_use": 50.0, "hl_use_games": 20.0},
-                "STACK_V15_EST_RATES": {"pbp_estimate": True}}     # V9: pace without double-counted environment
+                "STACK_V15_EST_RATES": {"pbp_estimate": True},
+                "STACK_V17_BOX_VOLUME": {"box_volume": True}}     # V44: verified boxes feed volume components only     # V9: pace without double-counted environment
 SHADOW_JOINT = {"STACK_V9_COHERENT": {"script_coherent_sd": 8.0},
                 "STACK_V8_TEAMVAR": {"team_use_sd": 0.0415, "team_tov_sd": 0.0612, "team_trip_sd": 0.0686}}
 # V42 fast path: Champion first, then the shadows under an active prospective test, then the rest. When a game tips

@@ -169,6 +169,9 @@ EXPERIMENTS = [
      "La tasa de uso se encoge menos hacia la media y da más peso a los últimos 20 partidos.", "three_way:V14"),
     ("STACK_V13_TOTALS", "Entorno de liga reciente",
      "Ritmo y eficiencia de liga medidos en los últimos 50 partidos (V43: el Champion sobreestima el total en unos 4 puntos).", "none"),
+    ("STACK_V17_BOX_VOLUME", "Volumen actualizado con los box verificados",
+     "Uso, reparto de tiros, proporción de triples, rebotes, asistencias y ritmo incluyen los partidos desde el 28 nov; porcentajes de tiro, zonas y eficiencia siguen siendo los del Champion.",
+     "v17"),
     ("STACK_V16_A2_STARTERS", "Titulares por titularidades recientes",
      "Cuando no hay quinteto confirmado, el quinteto se elige por la proporción de titularidades en los últimos 5 partidos.", "a2"),
 ]
@@ -184,6 +187,10 @@ def _exp_status(kind):
             pts = (((T.get("accuracy") or {}).get("PTS") or {}).get("paired") or {}).get(f"{m}-CHAMPION") or {}
             return {"state": T.get("status") or "PENDING", "games": T.get("games"), "min_games": T.get("min_games"),
                     "pts_mae_diff": pts.get("diff"), "pts_ci95": pts.get("ci95")}
+        if kind == "v17":
+            A = json.load(open(os.path.join(D, "live", "v17_compare.json")))
+            pts = ((A.get("markets") or {}).get("PTS") or {})
+            return {"state": A.get("status"), "games": A.get("games"), "min_games": 30, "pts_mae_diff": pts.get("diff"), "pts_ci95": pts.get("ci95")}
         if kind == "a2":
             A = json.load(open(os.path.join(D, "live", "a2_compare.json")))
             return {"state": A.get("status"), "games": A.get("games"), "min_games": 30}
@@ -1139,7 +1146,7 @@ meta = {"generated_at": NOW.isoformat(timespec="seconds"), "champion": champ["na
 json.dump(meta, open(os.path.join(OUT, "meta.json"), "w"), indent=1)
 # prospective props audit (aggregates only)
 for _f in ("starters_audit.json", "starters_audit_v12.json", "performance_report.json", "performance_nov24_30.json",
-           "actions_audit.json", "lines_report.json", "a2_compare.json", "a2_tracking.json", "v43_prereg.json", "v43_diag.json"):          # V23/V24 aggregates; V40 daily line coverage (counts only) (no licensed prices: top errors carry projections and box stats only)
+           "actions_audit.json", "lines_report.json", "a2_compare.json", "a2_tracking.json", "v43_prereg.json", "v43_diag.json", "v17_compare.json"):          # V23/V24 aggregates; V40 daily line coverage (counts only) (no licensed prices: top errors carry projections and box stats only)
     if os.path.exists(os.path.join(D, "live", _f)):
         _sh0 = __import__("shutil"); _sh0.copyfile(os.path.join(D, "live", _f), os.path.join(OUT, _f))
 _sc = os.path.join(D, "live", "schedule_check.json")                    # V38/V40 schedule verification + discovered games

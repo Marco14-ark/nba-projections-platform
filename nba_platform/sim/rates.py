@@ -68,6 +68,13 @@ class RatesConfig:
     # V29 STACK_V15_EST_RATES (shadow only): estimate the play-by-play fields of verified recent games from their box
     # score (nba_platform/sim/pbp_estimate.py) instead of leaving those games out of the rates. False = champion.
     pbp_estimate: bool = False
+    # V44 STACK_V17_BOX_VOLUME (shadow only): verified recent games (box score, play-by-play fields estimated as in
+    # pbp_estimate) enter ONLY the volume components - usage and its FGA/TOV/FT-trip split, 3PA share, rebound and assist
+    # rates, team pace / uses per possession / rebounding / assisted share, opponent volume ratios, league pace. Shooting
+    # percentages, rim/mid shot zones, FTA per trip, defensive shooting ratios, home-court and league efficiency stay on
+    # games with official play-by-play (V44: the box adds nothing measurable to percentages and has no shot zones).
+    # False = champion.
+    box_volume: bool = False
 
     def digest(self) -> str:
         d = asdict(self)
@@ -79,12 +86,23 @@ class RatesConfig:
             del d["env_recent_games"]
         if not d["pbp_estimate"]:
             del d["pbp_estimate"]
+        if not d["box_volume"]:                 # champion fingerprint stays byte-identical
+            del d["box_volume"]
         return sha(d)
 
 
 def _season_start(d: str) -> int:
     y, m = int(d[:4]), int(d[5:7])
     return y if m >= 8 else y - 1
+
+
+def _recency_w(df: pd.DataFrame, key: str, hl: float, season: int, prior_w: float) -> np.ndarray:
+    """recency weights recomputed inside df (rows sorted by key, date): V44 box_volume uses them so that efficiency
+    fitted on official rows only is identical to the champion's (newer box-only games do not age those rows)"""
+    age = df.groupby(key).cumcount(ascending=False).to_numpy()
+    w = np.power(0.5, age / hl)
+    old = np.array([_season_start(d) != season for d in df["game_date_et"]])
+    return np.where(old, w * prior_w, w)
 
 
 def _eb(num: np.ndarray | float, den: np.ndarray | float, prior: float, k: float):
@@ -101,9 +119,11 @@ class OpportunityRates:
         if len(logs) and (logs["game_date_et"] >= as_of).any():
             raise ValueError("leakage guard: logs contain games on/after as_of")
         self.estimated_games: list[str] = []
-        if self.cfg.pbp_estimate:
+        if self.cfg.pbp_estimate or self.cfg.box_volume:
             from .pbp_estimate import estimate_missing
             logs, games, self.estimated_games = estimate_missing(logs, games[games["game_date_et"] < as_of])
+        # V44: games whose rows may only feed the volume components (empty unless box_volume)
+        self._vol_only = set(self.estimated_games) if self.cfg.box_volume else set()
         games = games[games["game_date_et"] < as_of]
         season = _season_start(as_of)
         p = logs[logs["played"] == 1].copy()
@@ -131,11 +151,19 @@ class OpportunityRates:
         s = p[["uses", "fga", "tov", "ft_trips", "fg3a", "fg3m", "fg2a", "rim_fga", "rim_fgm", "mid_fga",
                "mid_fgm", "fta", "ftm", "oreb", "dreb", "ast", "team_poss_on", "team_miss_on", "opp_miss_on",
                "tm_fgm_ex"]].sum()
+        if self._vol_only:                       # V44 box_volume: efficiency-type league ratios from official rows only
+            so = p[~p["game_id"].isin(self._vol_only)][["fg3a", "fg3m", "fg2a", "rim_fga", "rim_fgm", "mid_fga", "mid_fgm",
+                                                        "fta", "ftm", "ft_trips"]].sum()
+            s = s.copy()
+            for k in ("fg3m", "rim_fga", "rim_fgm", "mid_fga", "mid_fgm", "ftm"):
+                s[k] = so[k]
+            s["fg3a_pct"], s["fg2a_off"], s["fta_off"], s["trips_off"] = so["fg3a"], so["fg2a"], so["fta"], so["ft_trips"]
         self.L = {
             "use": s.uses / s.team_poss_on, "f_fga": s.fga / s.uses, "f_tov": s.tov / s.uses,
-            "f_trip": s.ft_trips / s.uses, "p3": s.fg3a / s.fga, "prim": s.rim_fga / s.fg2a,
-            "pct3": s.fg3m / s.fg3a, "pctrim": s.rim_fgm / s.rim_fga, "pctmid": s.mid_fgm / s.mid_fga,
-            "pctft": s.ftm / s.fta, "fta_trip": s.fta / s.ft_trips, "oreb": s.oreb / s.team_miss_on,
+            "f_trip": s.ft_trips / s.uses, "p3": s.fg3a / s.fga, "prim": s.rim_fga / s.get("fg2a_off", s.fg2a),
+            "pct3": s.fg3m / s.get("fg3a_pct", s.fg3a), "pctrim": s.rim_fgm / s.rim_fga, "pctmid": s.mid_fgm / s.mid_fga,
+            "pctft": s.ftm / s.get("fta_off", s.fta), "fta_trip": s.get("fta_off", s.fta) / s.get("trips_off", s.ft_trips),
+            "oreb": s.oreb / s.team_miss_on,
             "dreb": s.dreb / s.opp_miss_on, "ast": s.ast / s.tm_fgm_ex,
         }
 
@@ -158,12 +186,19 @@ class OpportunityRates:
         out["f_tov"] = (S["tov"] + c.k_split * L["f_tov"]) / split_tot
         out["f_trip"] = (S["ft_trips"] + c.k_split * L["f_trip"]) / split_tot
         out["p3"] = _eb(S["fg3a"], S["fga"], L["p3"], c.k_p3)
-        out["prim"] = _eb(S["rim_fga"], S["fg2a"], L["prim"], c.k_prim)
-        out["pct3"] = _eb(S["fg3m"], S["fg3a"], L["pct3"], c.k_3pct)
-        out["pctrim"] = _eb(S["rim_fgm"], S["rim_fga"], L["pctrim"], c.k_rimpct)
-        out["pctmid"] = _eb(S["mid_fgm"], S["mid_fga"], L["pctmid"], c.k_midpct)
-        out["pctft"] = _eb(S["ftm"], S["fta"], L["pctft"], c.k_ftpct)
-        out["fta_trip"] = _eb(S["fta"], S["ft_trips"], L["fta_trip"], 30.0)
+        Se = S                                   # efficiency / zone sums (V44 box_volume: official rows only)
+        if self._vol_only:
+            po = p[~p["game_id"].isin(self._vol_only)]
+            wo = _recency_w(po, "player_id", c.hl_player_games, _season_start(self.as_of), c.prior_season_weight)
+            Wo = po[cols].multiply(wo, axis=0)
+            Wo["player_id"] = po["player_id"].to_numpy()
+            Se = Wo.groupby("player_id").sum().reindex(S.index).fillna(0.0)
+        out["prim"] = _eb(Se["rim_fga"], Se["fg2a"], L["prim"], c.k_prim)
+        out["pct3"] = _eb(Se["fg3m"], Se["fg3a"], L["pct3"], c.k_3pct)
+        out["pctrim"] = _eb(Se["rim_fgm"], Se["rim_fga"], L["pctrim"], c.k_rimpct)
+        out["pctmid"] = _eb(Se["mid_fgm"], Se["mid_fga"], L["pctmid"], c.k_midpct)
+        out["pctft"] = _eb(Se["ftm"], Se["fta"], L["pctft"], c.k_ftpct)
+        out["fta_trip"] = _eb(Se["fta"], Se["ft_trips"], L["fta_trip"], 30.0)
         if c.hl_use_games > 0 and "w_use" in p:
             U = p[["uses", "fga", "tov", "ft_trips", "team_poss_on"]].multiply(p["w_use"], axis=0)
             U["player_id"] = p["player_id"].to_numpy()
@@ -177,10 +212,10 @@ class OpportunityRates:
         out["dreb"] = _eb(S["dreb"], S["opp_miss_on"], L["dreb"], c.k_reb)
         out["ast"] = _eb(S["ast"], S["tm_fgm_ex"], L["ast"], c.k_ast)
         # effective sample sizes for uncertainty in skill (beta posterior strength)
-        out["n3"] = S["fg3a"] + c.k_3pct
-        out["nrim"] = S["rim_fga"] + c.k_rimpct
-        out["nmid"] = S["mid_fga"] + c.k_midpct
-        out["nft"] = S["fta"] + c.k_ftpct
+        out["n3"] = Se["fg3a"] + c.k_3pct
+        out["nrim"] = Se["rim_fga"] + c.k_rimpct
+        out["nmid"] = Se["mid_fga"] + c.k_midpct
+        out["nft"] = Se["fta"] + c.k_ftpct
         out["games"] = S["n"]
         self.P = out
 
@@ -232,6 +267,11 @@ class OpportunityRates:
             ww = d["w"].to_numpy()
             n_eff = ww.sum()
             sh = lambda val, prior, k: (val * n_eff + prior * k) / (n_eff + k)  # noqa: E731
+            de = d[~d["game_id"].isin(self._vol_only)] if self._vol_only else d     # V44: shooting ratios, official only
+            we = _recency_w(de, "team_id", self.cfg.hl_team_games, season, self.cfg.prior_season_weight) if self._vol_only else de["w"].to_numpy()
+            ne = we.sum()
+            she = (lambda val, prior, k: (val * ne + prior * k) / (ne + k)) if ne > 0 else (lambda val, prior, k: prior)  # noqa: E731
+            wavge = (lambda x: wavg(x, we)) if ne > 0 else (lambda x: 1.0)  # noqa: E731
             r = {
                 "pace48": sh(wavg(d["pace48"], ww), lg["pace48"], 10.0),
                 "kappa": sh(wavg(d["uses"] / d["poss"], ww), lg["kappa"], 10.0),
@@ -240,9 +280,9 @@ class OpportunityRates:
                 "ast_t": sh(wavg(d["ast"] / d["fgm"].clip(lower=1), ww), lg["ast_t"], kd),
                 # defensive ratios: what opponents do against this team relative to league
                 "d_p3": sh(wavg((d["o_fg3a"] / d["o_fga"]) / L["p3"], ww), 1.0, kd),
-                "d_pct3": sh(wavg((d["o_fg3m"] / d["o_fg3a"].clip(lower=1)) / L["pct3"], ww), 1.0, ks),
-                "d_pctrim": sh(wavg((d["o_rim_fgm"] / d["o_rim_fga"].clip(lower=1)) / L["pctrim"], ww), 1.0, ks),
-                "d_pctmid": sh(wavg((d["o_mid_fgm"] / d["o_mid_fga"].clip(lower=1)) / L["pctmid"], ww), 1.0, ks),
+                "d_pct3": she(wavge((de["o_fg3m"] / de["o_fg3a"].clip(lower=1)) / L["pct3"]), 1.0, ks),
+                "d_pctrim": she(wavge((de["o_rim_fgm"] / de["o_rim_fga"].clip(lower=1)) / L["pctrim"]), 1.0, ks),
+                "d_pctmid": she(wavge((de["o_mid_fgm"] / de["o_mid_fga"].clip(lower=1)) / L["pctmid"]), 1.0, ks),
                 "d_trip": sh(wavg((d["o_ft_trips"] / d["o_uses"]) / L["f_trip"], ww), 1.0, kd),
                 "d_tov": sh(wavg((d["o_tov"] / d["o_uses"]) / L["f_tov"], ww), 1.0, kd),
                 "games": int(len(d)),
@@ -250,8 +290,9 @@ class OpportunityRates:
             rows[int(t)] = r
         self.T = rows
         # home court (spec §33): measured, not assumed. Ratio of home to away points per possession.
-        hp = tg[tg["team_id"] == tg["home_team_id"]]
-        ap = tg[tg["team_id"] != tg["home_team_id"]]
+        te = tg[~tg["game_id"].isin(self._vol_only)] if self._vol_only else tg   # V44: efficiency from official games
+        hp = te[te["team_id"] == te["home_team_id"]]
+        ap = te[te["team_id"] != te["home_team_id"]]
         self._fit_score_residuals(games)
         self._fit_league_env(tg, season)
         if len(hp) >= 100:
@@ -315,9 +356,15 @@ class OpportunityRates:
             return
         w = tg["w"].to_numpy()
         lg_pace = float(np.average(tg["pace48"], weights=w))
-        lg_ppp = float((tg["pts"] * tg["w"]).sum() / (tg["poss"] * tg["w"]).sum())
+        te, ce = tg, cur
+        if self._vol_only:                                   # V44 box_volume: league efficiency from official games only
+            te, ce = tg[~tg["game_id"].isin(self._vol_only)].copy(), cur[~cur["game_id"].isin(self._vol_only)]
+            te["w"] = _recency_w(te, "team_id", self.cfg.hl_team_games, season, self.cfg.prior_season_weight)
+            if not len(ce):
+                ce = cur
+        lg_ppp = float((te["pts"] * te["w"]).sum() / (te["poss"] * te["w"]).sum())
         cur_pace = float(cur["pace48"].mean())
-        cur_ppp = float(cur["pts"].sum() / cur["poss"].sum())
+        cur_ppp = float(ce["pts"].sum() / ce["poss"].sum())
         k = self.cfg.k_env_games
         self.env_pace = float((n * cur_pace / lg_pace + k) / (n + k))
         self.env_eff = float((n * cur_ppp / lg_ppp + k) / (n + k))
