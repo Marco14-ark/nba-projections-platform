@@ -204,8 +204,15 @@ jobs:
         if: always()
         continue-on-error: true
         run: |
-          rm -rf state/web/data && python scripts/export_web.py state/web/data
-          python scripts/check_web_export.py state/web/data | tee "$RUNNER_TEMP/check.json"
+          # Champion export (official, writes the pregame ledger) + its validation; then the V17 experimental export
+          # (read-only) and the per-game display merge (scripts/merge_display.py). Rollback: DISPLAY_MODEL=CHAMPION.
+          rm -rf state/web/data "$RUNNER_TEMP/web_champion" "$RUNNER_TEMP/web_v17"
+          python scripts/export_web.py "$RUNNER_TEMP/web_champion"
+          python scripts/check_web_export.py "$RUNNER_TEMP/web_champion" | tee "$RUNNER_TEMP/check.json"
+          EXPORT_STACK=STACK_V17_BOX_VOLUME python scripts/export_web.py "$RUNNER_TEMP/web_v17" > "$RUNNER_TEMP/export_v17.log" 2>&1 || echo "V17 export failed (Champion shown)"
+          EXPORT_STACK=STACK_V17_BOX_VOLUME python scripts/check_web_export.py "$RUNNER_TEMP/web_v17" > "$RUNNER_TEMP/check_v17.json" 2>/dev/null || true
+          python scripts/merge_display.py "$RUNNER_TEMP/web_champion" "$RUNNER_TEMP/web_v17" state/web/data "$RUNNER_TEMP/check_v17.json" \
+            || cp -r "$RUNNER_TEMP/web_champion" state/web/data
           python -c "import json,sys; d=json.load(open('$RUNNER_TEMP/check.json')); sys.exit(1 if d['n_problems'] else 0)"
       - name: Public status
         if: always()

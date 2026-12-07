@@ -299,6 +299,7 @@ details.relbox[open] { background: var(--panel-2); border: 1px solid var(--line)
         <a href="#results" data-v="results">Results</a><a href="#performance" data-v="performance">Model Performance</a>
         <a href="#opps" data-v="opps">Market Opportunities</a><a href="#props" data-v="props">Todas las props</a><a href="#markets" data-v="markets">Todos los mercados</a><a href="#players" data-v="players">Jugadores</a></div></details>
     </nav>
+    <button class="tag" id="modelSel" type="button" title="Elegir qué modelo muestra la página"></button>
     <div class="status" id="status"></div>
   </div>
 </header>
@@ -307,6 +308,9 @@ details.relbox[open] { background: var(--panel-2); border: 1px solid var(--line)
 <aside class="drawer" id="drawer" aria-modal="true" role="dialog"></aside>
 
 <script>
+// V44: which model the page shows. AUTO = V17 experimental where its snapshot is valid (same information as the Champion),
+// the Champion otherwise (data/). CHAMPION = the complete Champion export (data/champion/). Stored in the browser only.
+const MODEL_PICK = localStorage.getItem("nbaModel") === "CHAMPION" ? "CHAMPION" : "AUTO";
 const S = { meta: null, slate: null, results: null, index: null, games: {}, teams: {}, date: null, market: "PTS", team: "ALL", q: "", gtab: "pp" };
 const $ = (sel, el = document) => el.querySelector(sel);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -385,7 +389,9 @@ const MKT2 = { FGA: "Tiros de campo intentados", FGM: "Tiros de campo anotados",
 
 // GitHub Pages' CDN keeps each file up to 10 min (max-age=600, not configurable); a per-minute query string makes every
 // request look new to the CDN, so a cycle's data is visible about a minute after it is published (no stale snapshots)
-async function getJSON(path) { const u = path + (path.includes("?") ? "&" : "?") + "v=" + Math.floor(Date.now() / 60000);
+async function getJSON(path) {
+  if (MODEL_PICK === "CHAMPION" && /^data\/(games\/|slate\.json|opportunities\.json)/.test(path)) path = path.replace(/^data\//, "data/champion/");
+  const u = path + (path.includes("?") ? "&" : "?") + "v=" + Math.floor(Date.now() / 60000);
   const r = await fetch(u, { cache: "no-store" }); if (!r.ok) throw new Error(path + " " + r.status); return r.json(); }
 async function game(gid) { if (!S.games[gid]) S.games[gid] = await getJSON(`data/games/${gid}.json`); return S.games[gid]; }
 async function teamPlayers(tri) { if (!S.teams[tri]) S.teams[tri] = await getJSON(`data/players/${tri}.json`); return S.teams[tri]; }
@@ -941,6 +947,19 @@ async function viewMarkets() {
 }
 
 // V23 compact lineups: CONFIRMED only from an official source; REPORTED (provider, unverified) and PROJECTED (model) apart
+function modelTag(f) {
+  const dp = f?.display;
+  if (MODEL_PICK === "CHAMPION") return `<div class="note">Modelo mostrado: <b>Champion</b> (modelo validado). Elegido en el selector «Modelo».</div>`;
+  if (!dp) return "";
+  return dp.model === "V17"
+    ? `<div class="note warn">Modelo mostrado: <b>${esc(dp.label)}</b>. Props, mercados, probabilidades y cuotas justas de esta página salen de la simulación completa de V17 (volumen actualizado con los box verificados; eficiencia del Champion). No está validado: su prueba prerregistrada de 30 partidos sigue en curso. El Champion se puede ver con el selector «Modelo».</div>`
+    : `<div class="note">Modelo mostrado: <b>${esc(dp.label)}</b>. Motivo: ${esc(dp.fallback_reason || "—")}.</div>`;
+}
+function initModelSel() {
+  const b = document.getElementById("modelSel"); if (!b) return;
+  b.textContent = MODEL_PICK === "CHAMPION" ? "Modelo: Champion" : "Modelo: V17 experimental";
+  b.onclick = () => { localStorage.setItem("nbaModel", MODEL_PICK === "CHAMPION" ? "AUTO" : "CHAMPION"); location.reload(); };
+}
 function lineupBox(d) {
   const f = d.forecast, st = f?.starters;
   if (!st || d.status === "FINAL") return "";
@@ -1005,7 +1024,7 @@ async function viewGame(gid) {
       <div class="lbl">${d.status === "FINAL" ? `<span class="big" style="font-size:40px">${d.final.away}–${d.final.home}</span><br>Final` : `<b style="font:700 22px var(--font-display);color:var(--text)">${hfmt(d.tip_utc)}</b><br>CDMX`}</div>
       <div class="side">${badge(d.home.tri, "lg")}<div style="font:600 15px var(--font-display)">${esc(d.home.city)} ${esc(d.home.name)}</div></div></div>
       ${gameState(d) !== "PREGAME" ? `<div class="bar" style="justify-content:center">${stateBadge(d)}</div>` : ""}</div>
-    ${liveLine(d)}${critAlert(f)}${lineupBox(d)}
+    ${liveLine(d)}${critAlert(f)}${modelTag(f)}${lineupBox(d)}
     <div class="gtabs" role="tablist">${[["pp", "Player Props"], ["gm", "Game Markets"]].map(([k, l]) => `<button role="tab" data-gtab="${k}" class="${k === S.gtab ? "on" : ""}">${l}</button>`).join("")}</div>
     <div data-pane="pp">${propsTab(d)}</div>
     <div data-pane="gm">${gmSimple(d)}
@@ -1951,7 +1970,7 @@ function gameCard(g) {
   const mid = st === "FINAL" ? `<b>Final</b>` : st === "LIVE" ? `<b style="color:var(--bad)">EN VIVO</b>${live ? `${live.away}–${live.home}` : ""}` : `<b>${hfmt(g.tip_utc)}</b>`;
   return `<article class="match" data-game="${g.game_id}" tabindex="0" aria-label="${esc(g.away.tri)} en ${esc(g.home.tri)}">
     <div class="teams2">${side("away")}<div class="mid">${mid}</div>${side("home")}</div>${warn}
-    ${f ? `<div class="quick"><a href="#game-${g.game_id}" data-gotab="pp">Player Props</a><a href="#game-${g.game_id}" data-gotab="gm">Game Markets</a></div>` : ""}
+    ${f ? `<div class="quick"><a href="#game-${g.game_id}" data-gotab="pp">Player Props</a><a href="#game-${g.game_id}" data-gotab="gm">Game Markets</a>${MODEL_PICK !== "CHAMPION" && f.display ? `<span class="small muted">${f.display.model === "V17" ? "V17 experimental" : "Champion (respaldo)"}</span>` : ""}</div>` : ""}
   </article>`;
 }
 function viewOverview() {
@@ -2092,6 +2111,7 @@ function route() {
   S.date = defaultDate();
   renderStatus();
   window.addEventListener("hashchange", route);
+  initModelSel();
   route();
   // keep an open tab current: re-read the published data every 5 min and when the tab becomes visible
   const refresh = async () => {

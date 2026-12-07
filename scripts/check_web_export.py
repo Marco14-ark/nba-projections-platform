@@ -3,7 +3,8 @@
 import json, os, re, sqlite3, sys
 D = os.environ.get("NBA_DATA_DIR", "/home/claude/data")
 W = sys.argv[1]
-c = sqlite3.connect(f"file:{D}/live/prospective.db?mode=ro", uri=True); c.row_factory = sqlite3.Row
+_STACK = os.environ.get("EXPORT_STACK", "").strip()            # V44: validate a shadow export against its own DB
+c = sqlite3.connect(f"file:{D}/live/{'shadow_' + _STACK + '.db' if _STACK else 'prospective.db'}?mode=ro", uri=True); c.row_factory = sqlite3.Row
 ODB = sqlite3.connect(f"file:{D}/odds/odds.db?mode=ro", uri=True) if os.path.exists(f"{D}/odds/odds.db") else None
 problems, checked = [], {"games": 0, "props": 0, "injuries": 0}
 for f in os.listdir(os.path.join(W, "games")):

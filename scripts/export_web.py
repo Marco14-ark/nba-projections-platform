@@ -58,7 +58,11 @@ def db(path):
     return c
 
 
-c = db(os.path.join(D, "live", "prospective.db"))
+# V44: EXPORT_STACK=<shadow> exports that shadow's frozen snapshots instead (read-only: no ledger writes); the public site
+# shows it next to the Champion (scripts/merge_display.py). Unset = the Champion, exactly as before.
+EXPORT_STACK = os.environ.get("EXPORT_STACK", "").strip()
+EXPORT_DB = os.path.join(D, "live", f"shadow_{EXPORT_STACK}.db") if EXPORT_STACK else os.path.join(D, "live", "prospective.db")
+c = db(EXPORT_DB)
 names = {x["player_id"]: dict(x) for x in c.execute("SELECT player_id, full_name, first_name, last_name, position FROM players")}
 
 
@@ -175,6 +179,10 @@ EXPERIMENTS = [
     ("STACK_V16_A2_STARTERS", "Titulares por titularidades recientes",
      "Cuando no hay quinteto confirmado, el quinteto se elige por la proporción de titularidades en los últimos 5 partidos.", "a2"),
 ]
+if EXPORT_STACK:
+    EXPERIMENTS = [("CHAMPION", "Champion (modelo validado, respaldo)",
+                    "Modelo validado STACK_V2_ENV (huella de tasas 9de0a484995c0a49): tasas solo con partidos con play-by-play oficial.",
+                    "champion")] + [e for e in EXPERIMENTS if e[0] != EXPORT_STACK]
 _EXP = {}
 EXP_MKTS = ("PTS", "REB", "AST", "3PM", "PRA", "MIN")
 
@@ -187,6 +195,8 @@ def _exp_status(kind):
             pts = (((T.get("accuracy") or {}).get("PTS") or {}).get("paired") or {}).get(f"{m}-CHAMPION") or {}
             return {"state": T.get("status") or "PENDING", "games": T.get("games"), "min_games": T.get("min_games"),
                     "pts_mae_diff": pts.get("diff"), "pts_ci95": pts.get("ci95")}
+        if kind == "champion":
+            return {"state": "CHAMPION_VALIDADO"}
         if kind == "v17":
             A = json.load(open(os.path.join(D, "live", "v17_compare.json")))
             pts = ((A.get("markets") or {}).get("PTS") or {})
@@ -208,7 +218,7 @@ def experimental_compare(g, snap):
         if "c" not in _EXP:
             _EXP["c"] = Model(c)
             for name, *_ in EXPERIMENTS:
-                p_ = os.path.join(D, "live", f"shadow_{name}.db")
+                p_ = os.path.join(D, "live", "prospective.db" if name == "CHAMPION" else f"shadow_{name}.db")
                 _EXP[name] = Model(sqlite3.connect(f"file:{p_}?mode=ro", uri=True)) if os.path.exists(p_) else None
         mc = _EXP["c"]
         at = min(NOW.isoformat(), g["tip_utc"])
@@ -250,7 +260,7 @@ def experimental_compare(g, snap):
             rows.sort(key=lambda x: -max(abs(v[1] - v[0]) for k, v in x.items() if k in EXP_MKTS and k != "MIN"))
             ge = gm(mv, sid)
             big = [r_ for r_ in rows if max(abs(v[1] - v[0]) for k, v in r_.items() if k in ("PTS", "REB", "AST", "3PM")) >= 0.25]
-            out.append({"stack": name, "title": title, "what_changed": why, "label": "NO VALIDADA",
+            out.append({"stack": name, "title": title, "what_changed": why, "label": "VALIDADO" if name == "CHAMPION" else "NO VALIDADA",
                         "validation": _exp_status(kind), "champion_snapshot_at": snap["created_at"], "experimental_snapshot_at": created,
                         "same_run": abs((_dt(created) - _dt(snap["created_at"])).total_seconds()) <= 30 * 60,
                         "players_compared": len(rows),
@@ -397,7 +407,7 @@ MODEL_EVIDENCE = {m: {k: v for k, v in e.items() if k != "calibration"} for m, e
                   ((json.load(open(_pes)).get("model_evidence") or {}) if os.path.exists(_pes) else {}).items()}
 # immutable pregame record of every displayed real quote with the model's probability and reliability state
 # (licensed prices: lives under data/odds, encrypted in the public state branch)
-PE = sqlite3.connect(os.path.join(D, "odds", "pregame_evals.db")) if os.path.isdir(os.path.join(D, "odds")) else None
+PE = sqlite3.connect(os.path.join(D, "odds", "pregame_evals.db")) if os.path.isdir(os.path.join(D, "odds")) and not EXPORT_STACK else None
 if PE is not None:
     PE.executescript("""CREATE TABLE IF NOT EXISTS evals (game_id TEXT, tip_utc TEXT, provider TEXT, book TEXT, kind TEXT, market TEXT,
         team_side TEXT, player_id TEXT, side TEXT, line REAL, price INTEGER, price_other INTEGER, captured_at TEXT,
@@ -687,7 +697,10 @@ for g in games:
               for jr in c.execute("SELECT job_id, finished_at, status FROM job_runs WHERE job_id LIKE ? ORDER BY finished_at",
                                   (g["game_id"] + ":%",))]
     forecast_checked = [x for x in checks if x["status"] == "SKIPPED" and x["at"] and x["at"] > snap["created_at"]]
-    forecast = {"snapshot_id": sid, "revalidated": forecast_checked[-1] if forecast_checked else None, "window": snap["refresh_window"], "created_at": snap["created_at"], "flag": snap["flag"],
+    _hz = json.loads(snap["hashes"]) if snap["hashes"] else {}
+    forecast = {"snapshot_id": sid, "stack": EXPORT_STACK or "STACK_V2_ENV",
+                "input_layers": {k: _hz.get(k) for k in ("ROSTER", "INJURY", "STARTERS")},   # V44: same information check
+                "revalidated": forecast_checked[-1] if forecast_checked else None, "window": snap["refresh_window"], "created_at": snap["created_at"], "flag": snap["flag"],
                 "model": snap["model_name"], "model_version": snap["model_version"], "stack": ctx.get("stack"),
                 "calibration": ctx.get("calibration"), "input_hash": snap["input_hash"][:12],
                 "minutes_before_tip": r(ctx.get("minutes_before_tip"), 0), "data_flags": ctx.get("data_flags", []),
@@ -892,7 +905,7 @@ for g in games:
                                     "weight": pscen.get(lb, {}).get("weight")} for lb in plabels],
                         "players": sorted(players.values(), key=lambda x: (x["scenario"], not x["home"], -(x["minutes"].get("mean") or 0)))}}
     json.dump(detail, open(os.path.join(OUT, "games", f"{g['game_id']}.json"), "w"), separators=(",", ":"))
-    lite = {k: forecast[k] for k in ("snapshot_id", "window", "created_at", "flag", "publication", "starters", "key_players",
+    lite = {k: forecast[k] for k in ("snapshot_id", "stack", "input_layers", "window", "created_at", "flag", "publication", "starters", "key_players",
                                      "minutes_before_tip", "has_distributions", "late_status_conflicts")}
     lite["injury_count"] = {s: len(v) for s, v in injuries.items()}
     lite["has_game_distributions"] = forecast["has_game_distributions"]
