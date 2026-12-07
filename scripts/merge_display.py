@@ -8,8 +8,9 @@ recomputed and no number is adjusted: every game page is ONE model's own snapsho
 Per game, V17 is shown only if ALL hold, otherwise the Champion is shown with the reason:
   * the V17 export ran and passed its own validation (check_web_export against the V17 DB);
   * V17 has a game page with a pregame snapshot (created before tip) and full distributions;
-  * that snapshot used the SAME information as the Champion's snapshot shown for the game: identical ROSTER, INJURY and
-    STARTERS input hashes (same injury report, rosters and lineups; no mixing of different information cycles).
+  * that snapshot used the SAME information as the Champion's snapshot shown for the game: identical official statuses,
+    available players and confirmed fives for the game (`info_fp`; the INJURY input hash also carries each model's own
+    fitted play rates, so it is not a comparison of information).
 For V17 pages no quote is labelled VALOR (the model is not validated): VALUE decisions become NO BET with the blocker
 MODEL_NOT_VALIDATED. Results, performance, diagnostics, ledgers and every aggregate stay the Champion's. The complete
 Champion export is also published under OUT/champion/ so the page can switch models. Rollback: skip this step (or set
@@ -81,9 +82,8 @@ def main(ch_dir, v_dir, out_dir, check_path=None):
                 why = "el snapshot de V17 no es previo al inicio"
             elif not vf.get("has_distributions") or not vf.get("game_markets"):
                 why = "V17 sin distribuciones completas"
-            elif any(vf.get("input_layers", {}).get(k) != cf.get("input_layers", {}).get(k) for k in ("ROSTER", "INJURY", "STARTERS")) \
-                    or not cf.get("input_layers") or not all((cf.get("input_layers") or {}).values()):
-                why = "V17 y el Champion no usaron la misma información (plantilla, lesiones o titulares de ciclos distintos)"
+            elif not cf.get("info_fp") or vf.get("info_fp") != cf.get("info_fp"):
+                why = "V17 y el Champion no usaron la misma información (estados oficiales, jugadores disponibles o titulares distintos)"
         if why is None:
             demote_value(vf.get("odds", {}).get("rows"))
             vf["display"] = {"model": "V17", "label": LABEL_V17, "stack": V17, "fallback_reason": None,

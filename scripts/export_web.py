@@ -699,7 +699,12 @@ for g in games:
     forecast_checked = [x for x in checks if x["status"] == "SKIPPED" and x["at"] and x["at"] > snap["created_at"]]
     _hz = json.loads(snap["hashes"]) if snap["hashes"] else {}
     forecast = {"snapshot_id": sid, "stack": EXPORT_STACK or "STACK_V2_ENV",
-                "input_layers": {k: _hz.get(k) for k in ("ROSTER", "INJURY", "STARTERS")},   # V44: same information check
+                "input_layers": {k: _hz.get(k) for k in ("ROSTER", "INJURY", "STARTERS")},
+                # V44 same-information check across models: what the snapshot KNEW (official statuses, available players,
+                # confirmed fives for this game), independent of each model's fitted play rates and of which 15-minute
+                # report file carried those same statuses
+                "info_fp": __import__("nba_platform.core.hashing", fromlist=["sha"]).sha(
+                    {"st": ctx.get("statuses"), "av": ctx.get("available"), "cs": ctx.get("confirmed_starters")}),
                 "revalidated": forecast_checked[-1] if forecast_checked else None, "window": snap["refresh_window"], "created_at": snap["created_at"], "flag": snap["flag"],
                 "model": snap["model_name"], "model_version": snap["model_version"], "stack": ctx.get("stack"),
                 "calibration": ctx.get("calibration"), "input_hash": snap["input_hash"][:12],
@@ -905,7 +910,7 @@ for g in games:
                                     "weight": pscen.get(lb, {}).get("weight")} for lb in plabels],
                         "players": sorted(players.values(), key=lambda x: (x["scenario"], not x["home"], -(x["minutes"].get("mean") or 0)))}}
     json.dump(detail, open(os.path.join(OUT, "games", f"{g['game_id']}.json"), "w"), separators=(",", ":"))
-    lite = {k: forecast[k] for k in ("snapshot_id", "stack", "input_layers", "window", "created_at", "flag", "publication", "starters", "key_players",
+    lite = {k: forecast[k] for k in ("snapshot_id", "stack", "input_layers", "info_fp", "window", "created_at", "flag", "publication", "starters", "key_players",
                                      "minutes_before_tip", "has_distributions", "late_status_conflicts")}
     lite["injury_count"] = {s: len(v) for s, v in injuries.items()}
     lite["has_game_distributions"] = forecast["has_game_distributions"]

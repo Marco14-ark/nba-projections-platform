@@ -6,7 +6,7 @@ import os
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 spec = importlib.util.spec_from_file_location("merge_display", os.path.join(ROOT, "scripts", "merge_display.py"))
 M = importlib.util.module_from_spec(spec); spec.loader.exec_module(M)
-LAY = {"ROSTER": "r1", "INJURY": "i1", "STARTERS": "s1"}
+LAY = "info-1"
 
 
 def _export(d, stack, layers, created="2026-12-07T23:00:00+00:00", value=False):
@@ -16,11 +16,11 @@ def _export(d, stack, layers, created="2026-12-07T23:00:00+00:00", value=False):
         lay = layers.get(gid)
         if lay is None:
             continue
-        f = {"snapshot_id": f"{stack}:{gid}", "stack": stack, "input_layers": lay, "created_at": created, "has_distributions": True,
+        f = {"snapshot_id": f"{stack}:{gid}", "stack": stack, "info_fp": lay, "created_at": created, "has_distributions": True,
              "game_markets": [{"label": "BASE", "markets": {"p_home_win": 0.6 if stack == "V17" else 0.5}}],
              "odds": {"rows": [{"decision": "VALUE" if value else "NO_BET", "game_id": gid}]}}
         json.dump({"game_id": gid, "tip_utc": "2026-12-08T00:00:00+00:00", "forecast": f}, open(os.path.join(d, "games", f"{gid}.json"), "w"))
-        games.append({"game_id": gid, "tip_utc": "2026-12-08T00:00:00+00:00", "forecast": {k: f[k] for k in ("snapshot_id", "stack", "input_layers", "created_at", "has_distributions")}})
+        games.append({"game_id": gid, "tip_utc": "2026-12-08T00:00:00+00:00", "forecast": {k: f[k] for k in ("snapshot_id", "stack", "info_fp", "created_at", "has_distributions")}})
     json.dump({"games": games}, open(os.path.join(d, "slate.json"), "w"))
     json.dump({"rows": [{"game_id": g["game_id"], "decision": "VALUE" if value else "NO_BET"} for g in games], "n_total": len(games)},
               open(os.path.join(d, "opportunities.json"), "w"))
@@ -46,7 +46,7 @@ def _run(tmp, v_layers, check=None, value=False, env=None):
 
 
 def test_same_information_shows_v17_and_keeps_champion_copy(tmp_path):
-    out, s = _run(str(tmp_path), {"G1": LAY, "G2": {**LAY, "INJURY": "i2"}}, check={"n_problems": 0}, value=True)
+    out, s = _run(str(tmp_path), {"G1": LAY, "G2": "info-2"}, check={"n_problems": 0}, value=True)
     assert s["games"]["G1"]["model"] == "V17"
     assert s["games"]["G2"]["model"] == "CHAMPION" and "misma información" in s["games"]["G2"]["reason"]
     g1 = json.load(open(os.path.join(out, "games", "G1.json")))
