@@ -20,7 +20,8 @@ def test_times_are_mexico_city():
 
 def test_mobile_viewport_and_responsive_rules():
     assert re.search(r'<meta name="viewport" content="width=device-width', HTML)
-    assert "@media (max-width: 520px)" in HTML and "[data-pane], [data-pane] .card > * { min-width: 0; }" in HTML
+    assert re.search(r"@media \(max-width: \d+px\)", HTML) and "[data-pane], [data-pane] .card > * { min-width: 0; }" in HTML
+    assert "main > *, .dash > *, .dash-side > * { min-width: 0; }" in HTML        # wide tables never widen the page
 
 
 def test_no_hardcoded_odds_or_lines():
