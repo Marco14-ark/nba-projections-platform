@@ -256,6 +256,7 @@ Diferencias pareadas contra el Champion, en los mismos partidos y jugadores, con
 ## 8. Plan para mejorar la precisión sin romper la plataforma
 
 1. **Ahora, con tu autorización:** decidir sobre **V14**.
+   - **Decisión del 7 dic 2026: dejarlo acumular más partidos antes de promoverlo.** Sigue como shadow; el diagnóstico V47 actualiza su comparación pareada tras cada partido, vigilando sobre todo los minutos (+0.10, sin significancia).
    - Es el único shadow con mejora demostrada en props (PTS y PRA).
    - Si lo autorizas, se promueve con reversión inmediata (como V17, primero como visible principal).
    - El Champion actual se conserva como respaldo y su prueba de minutos sigue vigilada.
