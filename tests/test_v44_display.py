@@ -78,3 +78,30 @@ def test_post_tip_v17_snapshot_rejected(tmp_path):
     M.main(ch, v, out, None)
     s = json.load(open(os.path.join(out, "display.json")))
     assert all(x["model"] == "CHAMPION" for x in s["games"].values())
+
+
+def test_v14_primary_over_v17_view_with_fallback(tmp_path):
+    """V47: V14 is the main view; a game V14 cannot show keeps the V17 view (last working model), else the Champion."""
+    t = str(tmp_path)
+    ch, v17, v14, base, out = (os.path.join(t, x) for x in ("ch", "v17", "v14", "base", "out"))
+    _export(ch, "CHAMPION", {"G1": LAY, "G2": LAY})
+    _export(v17, "V17", {"G1": LAY, "G2": LAY})
+    _export(v14, "V14", {"G1": LAY, "G2": "info-2"}, value=True)          # G2: V14 used other information
+    os.environ["MERGE_CHAMPION_COPY"] = "0"
+    try:
+        M.main(ch, v17, base, None)
+    finally:
+        os.environ.pop("MERGE_CHAMPION_COPY")
+    os.environ["MERGE_MODEL"] = "V14"
+    try:
+        M.main(ch, v14, out, None, base)
+    finally:
+        os.environ.pop("MERGE_MODEL")
+    s = json.load(open(os.path.join(out, "display.json")))
+    assert s["games"]["G1"]["model"] == "V14" and s["games"]["G2"]["model"] == "V17"
+    g1 = json.load(open(os.path.join(out, "games", "G1.json")))["forecast"]
+    assert g1["stack"] == "V14" and g1["display"]["stack"] == "STACK_V14_USAGE" and g1["odds"]["rows"][0]["decision"] == "NO_BET"
+    g2 = json.load(open(os.path.join(out, "games", "G2.json")))["forecast"]
+    assert g2["stack"] == "V17" and g2["display"]["primary_unavailable"]["model"] == "V14"
+    assert json.load(open(os.path.join(out, "champion", "games", "G2.json")))["forecast"]["stack"] == "CHAMPION"
+    assert not os.path.exists(os.path.join(base, "champion"))

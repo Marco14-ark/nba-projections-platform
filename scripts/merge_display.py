@@ -26,6 +26,9 @@ from datetime import datetime, timezone
 V17 = "STACK_V17_BOX_VOLUME"
 LABEL_V17 = "V17 experimental — validación en curso"
 LABEL_CH = "Champion (respaldo)"
+# V47: the same merge for any shadow (MERGE_MODEL / MERGE_STACK / MERGE_LABEL). With a BASE_DIR (an earlier merge, e.g. the
+# V17 view) a game the shadow cannot show keeps the base's model (the last working one) instead of dropping to the Champion.
+MODELS = {"V17": (V17, LABEL_V17), "V14": ("STACK_V14_USAGE", "V14 experimental (uso reciente) — principal, autorizado; validación en curso")}
 
 
 def load(p):
@@ -46,26 +49,29 @@ def demote_value(rows):
     return n
 
 
-def main(ch_dir, v_dir, out_dir, check_path=None):
-    mode = os.environ.get("DISPLAY_MODEL", "V17").upper()
+def main(ch_dir, v_dir, out_dir, check_path=None, base_dir=None):
+    model = os.environ.get("MERGE_MODEL", "V17").upper()
+    stack, label = MODELS.get(model, (os.environ.get("MERGE_STACK", ""), os.environ.get("MERGE_LABEL", model)))
+    mode = os.environ.get("DISPLAY_MODEL", model).upper()
     if os.path.exists(out_dir):
         shutil.rmtree(out_dir)
-    shutil.copytree(ch_dir, out_dir)                       # base: the Champion export, byte for byte
-    shutil.copytree(ch_dir, os.path.join(out_dir, "champion"))
+    shutil.copytree(base_dir or ch_dir, out_dir, ignore=shutil.ignore_patterns("champion", "v17"))   # base: Champion export (or earlier merge)
+    if os.environ.get("MERGE_CHAMPION_COPY", "1") == "1":
+        shutil.copytree(ch_dir, os.path.join(out_dir, "champion"))
     slate = load(os.path.join(out_dir, "slate.json")) or {"games": []}
     v_ok, why_all = True, None
-    if mode != "V17":
+    if mode != model:
         v_ok, why_all = False, "visualización fijada en el Champion (DISPLAY_MODEL)"
     elif not os.path.isdir(os.path.join(v_dir, "games")):
-        v_ok, why_all = False, "la exportación de V17 no se generó en este ciclo"
+        v_ok, why_all = False, f"la exportación de {model} no se generó en este ciclo"
     else:
         chk = load(check_path) if check_path else None
         if check_path and (chk is None or chk.get("n_problems")):
-            v_ok, why_all = False, "la exportación de V17 no pasó su validación contra sus snapshots"
+            v_ok, why_all = False, f"la exportación de {model} no pasó su validación contra sus snapshots"
     vslate = {g["game_id"]: g for g in (load(os.path.join(v_dir, "slate.json")) or {}).get("games", [])} if v_ok else {}
     vopp = load(os.path.join(v_dir, "opportunities.json")) if v_ok else None
-    summary = {"generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "mode": mode,
-               "label_v17": LABEL_V17, "label_champion": LABEL_CH, "games": {}}
+    summary = {"generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "mode": mode, "model": model, "stack": stack,
+               "label_v17": LABEL_V17, "label": label, "label_champion": LABEL_CH, "games": {}}
     v_games = set()
     for i, g in enumerate(slate["games"]):
         gid = g["game_id"]
@@ -77,23 +83,31 @@ def main(ch_dir, v_dir, out_dir, check_path=None):
             if not cf:
                 why = "sin pronóstico del Champion para comparar la información"
             elif not vp or not vf:
-                why = "V17 no tiene snapshot de este partido"
+                why = f"{model} no tiene snapshot de este partido"
             elif vf.get("created_at", "9") >= g["tip_utc"]:
-                why = "el snapshot de V17 no es previo al inicio"
+                why = f"el snapshot de {model} no es previo al inicio"
             elif not vf.get("has_distributions") or not vf.get("game_markets"):
-                why = "V17 sin distribuciones completas"
+                why = f"{model} sin distribuciones completas"
             elif not cf.get("info_fp") or vf.get("info_fp") != cf.get("info_fp"):
-                why = "V17 y el Champion no usaron la misma información (estados oficiales, jugadores disponibles o titulares distintos)"
+                why = f"{model} y el Champion no usaron la misma información (estados oficiales, jugadores disponibles o titulares distintos)"
         if why is None:
             demote_value(vf.get("odds", {}).get("rows"))
-            vf["display"] = {"model": "V17", "label": LABEL_V17, "stack": V17, "fallback_reason": None,
+            vf["display"] = {"model": model, "label": label, "stack": stack, "fallback_reason": None,
                              "champion_snapshot_id": cf.get("snapshot_id")}
             json.dump(vp, open(os.path.join(out_dir, "games", f"{gid}.json"), "w"), separators=(",", ":"))
             vlite = dict(vg["forecast"])
             vlite["display"] = vf["display"]
             slate["games"][i] = {**g, "forecast": vlite}
             v_games.add(gid)
-            summary["games"][gid] = {"model": "V17"}
+            summary["games"][gid] = {"model": model}
+        elif (cf.get("display") or {}).get("model") not in (None, "CHAMPION"):
+            # the base (earlier merge) already shows another experimental model for this game: keep it, note why
+            cf["display"]["primary_unavailable"] = {"model": model, "reason": why}
+            cp = load(os.path.join(out_dir, "games", f"{gid}.json"))
+            if cp:
+                cp["forecast"]["display"]["primary_unavailable"] = {"model": model, "reason": why}
+                json.dump(cp, open(os.path.join(out_dir, "games", f"{gid}.json"), "w"), separators=(",", ":"))
+            summary["games"][gid] = {"model": cf["display"]["model"], "reason": why}
         else:
             if cf:
                 cp = load(os.path.join(out_dir, "games", f"{gid}.json"))
@@ -112,15 +126,17 @@ def main(ch_dir, v_dir, out_dir, check_path=None):
             vrows = [o for o in vopp.get("rows", []) if o.get("game_id") in v_games]
             demote_value(vrows)
             for o in vrows:
-                o["model"] = "V17"
+                o["model"] = model
             rows += vrows
         opp["rows"] = rows
         opp["n_total"] = len(rows)
         json.dump(opp, open(os.path.join(out_dir, "opportunities.json"), "w"), separators=(",", ":"))
-    summary["v17_games"], summary["champion_games"] = len(v_games), len(slate["games"]) - len(v_games)
+    summary["v17_games"] = sum(1 for v in summary["games"].values() if v["model"] == "V17")
+    summary[f"{model.lower()}_games"] = len(v_games)
+    summary["champion_games"] = sum(1 for v in summary["games"].values() if v["model"] == "CHAMPION")
     json.dump(summary, open(os.path.join(out_dir, "display.json"), "w"), indent=1)
-    print(json.dumps({k: summary[k] for k in ("mode", "v17_games", "champion_games")} | {"reasons": sorted({v.get("reason") for v in summary["games"].values() if v.get("reason")})}))
+    print(json.dumps({k: summary[k] for k in ("mode", "model", f"{model.lower()}_games", "v17_games", "champion_games")} | {"reasons": sorted({v.get("reason") for v in summary["games"].values() if v.get("reason")})}))
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:5])
+    main(*sys.argv[1:6])
