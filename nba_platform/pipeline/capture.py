@@ -59,7 +59,7 @@ def capture_finals(f: Fetcher, archive: str | Path) -> dict:
                 needs_newline = not line.endswith("\n")
     sched = json.loads(f.get(nba_cdn.SCHEDULE_URL, "nba_cdn").body)
     finals = [g["gameId"] for d in sched["leagueSchedule"]["gameDates"] for g in d["games"]
-              if g["gameId"].startswith("002") and g.get("gameStatus") == 3 and g["gameId"] not in have]
+              if g["gameId"][:3] in ("002", "006") and g.get("gameStatus") == 3 and g["gameId"] not in have]
     added, failed = 0, []
     with gzip.open(archive, "at") as out:
         if needs_newline and finals:      # archives written without a trailing newline must not glue records

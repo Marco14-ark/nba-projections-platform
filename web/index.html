@@ -400,6 +400,8 @@ td.n { font-size: 12.5px; }
 .model-seg button.on[data-mp="CHAMPION"] { background: var(--panel-3); color: var(--text); }
 .mdot { width: 6px; height: 6px; border-radius: 50%; background: var(--faint); }
 .mdot.exp { background: var(--exp); } .mdot.ch { background: var(--text-2); }
+.tag.cup { color: #7fd3c4; border-color: rgba(127,211,196,.45); background: rgba(127,211,196,.08); font-weight: 650; letter-spacing: .02em; }
+.note.cupnote { border-left-color: #7fd3c4; }
 .model-chip.v14 { background: var(--exp-soft); color: var(--exp); }
 .model-chip.v17 { background: rgba(155,135,245,.14); color: #a998f5; }
 .mdot.v17 { background: #a998f5; }
@@ -1192,7 +1194,8 @@ async function viewProps() {
   for (const x of lrows) { const k = x.gid + "|" + x.player_id + "|" + x.market; if (!S.bestLine[k] || x.gap < S.bestLine[k].gap) S.bestLine[k] = x; }
   const F = S.px || (S.px = { g: "", t: "", m: "", b: "", st: "", mo: "", q: "", all: false, sort: "diff", dir: -1 });
   const gids = [...new Set(lrows.map(x => x.gid).concat(players.map(p => p._gid)))];
-  const gname = Object.fromEntries(S.slate.games.map(g => [g.game_id, `${g.away.tri} @ ${g.home.tri} · ${hfmt(g.tip_utc)}`]));
+  const gname = Object.fromEntries(S.slate.games.map(g => [g.game_id, `${g.away.tri} @ ${g.home.tri} · ${hfmt(g.tip_utc)}${g.cup ? " · NBA Cup " + g.cup.phase_label : ""}`]));
+  const gcup = Object.fromEntries(S.slate.games.map(g => [g.game_id, g]));
   const teams = teamsAll.sort(), bks = [...new Set(lrows.map(x => x.book))].sort();
   const opt = (v, lab, cur) => `<option value="${esc(v)}" ${v === cur ? "selected" : ""}>${esc(lab)}</option>`;
   $("#app").innerHTML = head + `
@@ -1204,6 +1207,7 @@ async function viewProps() {
         <select id="xt" aria-label="Equipo">${opt("", "Todos los equipos", F.t)}${teams.map(t => opt(t, t, F.t)).join("")}</select>
         <select id="xb" aria-label="Casa de apuestas">${opt("", "Mejor línea · todas las casas", F.b)}${bks.map(b => opt(b, BOOK_ES(b), F.b)).join("")}</select>
         <select id="xmo" aria-label="Modelo">${opt("", "Modelo: todos", F.mo)}${opt("V14", "V14 experimental", F.mo)}${opt("V17", "V17 experimental", F.mo)}${opt("CHAMPION", "Champion", F.mo)}</select>
+        <select id="xc" aria-label="Competición">${opt("", "Competición: todas", F.c || "")}${opt("CUP", "NBA Cup", F.c || "")}${opt("REG", "Sin NBA Cup", F.c || "")}</select>
         <select id="xs" aria-label="Estado de la línea">${opt("", "Cualquier antigüedad", F.st)}${opt("CURRENT", "Solo líneas actuales", F.st)}</select>
         <select id="xo" aria-label="Ordenar por">${PX_SORTS.map(([k, l]) => opt(k, "Orden: " + l, F.sort)).join("")}</select>
         <label class="toggle"><input type="checkbox" id="xa" ${F.all ? "checked" : ""}> Incluir sin línea</label>
@@ -1225,13 +1229,14 @@ async function viewProps() {
   const draw = () => {
     const q = F.q.trim().toLowerCase();
     let r = lrows.filter(x => (!F.g || x.gid === F.g) && (!F.t || x.team === F.t) && (!F.m || x.market === F.m) && (!F.b || x.book === F.b)
-      && (!F.mo || x.model === F.mo) && (!F.st || x.state === F.st) && (!q || x.player.toLowerCase().includes(q)));
+      && (!F.mo || x.model === F.mo) && (!F.st || x.state === F.st) && (!q || x.player.toLowerCase().includes(q))
+      && (!F.c || (F.c === "CUP") === !!gcup[x.gid]?.cup));
     if (!F.b) { const best = {}; for (const x of r) { const k = x.gid + x.player_id + x.market; if (!best[k] || x.gap < best[k].gap) best[k] = { ...x, n_books: (best[k]?.n_books || 0) + 1 }; else best[k].n_books++; } r = Object.values(best); }
     if (F.all && !F.b && !F.st) {
       const have = new Set(r.map(x => x.gid + x.player_id + x.market)), mks = F.m ? [F.m] : ["PTS"];
       for (const p of players) for (const mk of mks) {
         if (!p.markets[mk] || have.has(p._gid + p.player_id + mk)) continue;
-        if ((F.g && p._gid !== F.g) || (F.t && p.team !== F.t) || (F.mo && gmodel[p._gid] !== F.mo) || (q && !p.player.toLowerCase().includes(q))) continue;
+        if ((F.g && p._gid !== F.g) || (F.t && p.team !== F.t) || (F.mo && gmodel[p._gid] !== F.mo) || (F.c && (F.c === "CUP") !== !!gcup[p._gid]?.cup) || (q && !p.player.toLowerCase().includes(q))) continue;
         const g = S.slate.games.find(x => x.game_id === p._gid);
         r.push({ gid: p._gid, player_id: p.player_id, player: p.player, team: p.team, opp: p.opp, market: mk, line: null, proj: p.markets[mk].mean, tip: g?.tip_utc, minutes: p.minutes?.mean ?? 0, model: gmodel[p._gid], noline: true });
       }
@@ -1244,7 +1249,7 @@ async function viewProps() {
     $("#xcount").textContent = `${r.length} fila${r.length === 1 ? "" : "s"}${r.length > 500 ? " · se muestran 500" : ""}`;
     const mob = matchMedia("(max-width: 760px)").matches;
     const na = '<span class="na">N/A</span>';
-    const mchip = x => x.model && x.model !== "CHAMPION" ? `<span class="model-chip ${x.model === "V17" ? "v17" : "v14"}">${esc(x.model)}</span>` : "";
+    const mchip = x => (x.model && x.model !== "CHAMPION" ? `<span class="model-chip ${x.model === "V17" ? "v17" : "v14"}">${esc(x.model)}</span>` : "") + (gcup[x.gid]?.cup ? ' <span class="tag cup">CUP</span>' : "");
     if (!r.length) {
       $("#xtab").innerHTML = `<div class="empty">${F.mo && F.mo !== "CHAMPION" && F.mo !== modelOf({ display: { model: F.mo } }) ? `Estás viendo otro modelo: elige «${esc(F.mo)} exp.» en el selector de modelo para ver sus filas.` : F.mo ? `Ningún partido de esta fecha muestra ${F.mo === "CHAMPION" ? "el Champion" : esc(F.mo)} en esta vista. Elige otro modelo en el selector «Modelo».` : "Sin líneas para este filtro. NO DISPONIBLE: no se capturó ninguna línea válida (el cupo gratuito prioriza Puntos de todos los partidos). Activa «Incluir sin línea» para ver solo proyecciones."}</div>`;
     } else if (mob) {
@@ -1278,11 +1283,11 @@ async function viewProps() {
     bindLineRows();
   };
   const on = (id, fn) => { const el = $(id); if (el) el.onchange = e => { fn(e.target); draw(); }; };
-  on("#xg", t => F.g = t.value); on("#xt", t => F.t = t.value); on("#xb", t => F.b = t.value); on("#xmo", t => F.mo = t.value); on("#xs", t => F.st = t.value);
+  on("#xg", t => F.g = t.value); on("#xt", t => F.t = t.value); on("#xb", t => F.b = t.value); on("#xmo", t => F.mo = t.value); on("#xs", t => F.st = t.value); on("#xc", t => F.c = t.value);
   on("#xa", t => F.all = t.checked); on("#xo", t => { F.sort = t.value; F.dir = ["player"].includes(F.sort) ? 1 : -1; });
   $("#xq").oninput = e => { F.q = e.target.value; draw(); };
   document.querySelectorAll("[data-xm]").forEach(b => b.onclick = () => { F.m = b.dataset.xm; document.querySelectorAll("[data-xm]").forEach(z => z.classList.toggle("on", z === b)); draw(); });
-  $("#xreset").onclick = () => { Object.assign(F, { g: "", t: "", m: "", b: "", st: "", mo: "", q: "", all: false, sort: "diff", dir: -1 }); viewProps(); };
+  $("#xreset").onclick = () => { Object.assign(F, { g: "", t: "", m: "", b: "", st: "", mo: "", c: "", q: "", all: false, sort: "diff", dir: -1 }); viewProps(); };
   if (!S.pxMq) { S.pxMq = matchMedia("(max-width: 760px)"); S.pxMq.addEventListener("change", () => { if ((location.hash.slice(1) || "overview") === "props" && S.pxDraw) S.pxDraw(); }); }
   S.pxDraw = draw;
   draw();
@@ -1344,7 +1349,7 @@ function gmBlock(d) {
   const tt = gd ? pmf(gd.TOTAL) : null;
   return `<section class="panel" data-gmb="${d.game_id}">
     <div class="gmb-h"><a class="mt" href="#game-${d.game_id}">${badge(A, "sm")} ${esc(A)} <span class="muted">@</span> ${badge(H, "sm")} ${esc(H)}</a>
-      ${st === "PREGAME" ? `<b class="num">${hfmt(d.tip_utc)}</b>` : stateBadge(d)} ${modelChip(f)}
+      ${st === "PREGAME" ? `<b class="num">${hfmt(d.tip_utc)}</b>` : stateBadge(d)} ${modelChip(f)} ${cupTag(d)}
       <span class="small muted">Snapshot ${snapAt ? esc(hfmt(new Date(snapAt).toISOString())) : "—"} · ${(f.odds?.books || []).length ? `${f.odds.books.length} casas` : "sin cuotas"}</span>
       <span class="grow"></span>${GM.length > 1 ? `<div class="seg" role="group" aria-label="Escenario">${GM.map((y, k) => `<button type="button" data-gsc="${d.game_id}|${k}" class="${k === i ? "on" : ""}">${esc(scLab(y))}</button>`).join("")}</div>` : ""}
       <a class="small" href="#game-${d.game_id}">Partido →</a></div>
@@ -1387,6 +1392,14 @@ function initModelSel() {
   const el = document.getElementById("modelSel"); if (!el) return;
   el.innerHTML = `<span class="msel-l">Modelo</span><button type="button" data-mp="AUTO" class="${MODEL_PICK === "AUTO" ? "on" : ""}" title="V14 experimental (principal) donde su snapshot usa la misma información que el Champion; si no, V17; si no, Champion"><span class="mdot exp"></span>V14 <em>exp.</em></button><button type="button" data-mp="V17" class="${MODEL_PICK === "V17" ? "on" : ""}" title="V17 experimental (volumen con box verificados) donde su snapshot es válido; Champion en los demás partidos"><span class="mdot v17"></span>V17 <em>exp.</em></button><button type="button" data-mp="CHAMPION" class="${MODEL_PICK === "CHAMPION" ? "on" : ""}" title="Modelo validado (respaldo)"><span class="mdot ch"></span>Champion</button>`;
   el.querySelectorAll("[data-mp]").forEach(b => b.onclick = () => { if (b.dataset.mp === MODEL_PICK) return; localStorage.setItem("nbaModel", b.dataset.mp); location.reload(); });
+}
+// V47 NBA Cup: official label and phase (data from the NBA schedule); knockout / neutral / rest notes, no adjustment
+const cupTag = g => g?.cup ? `<span class="tag cup" title="${esc(g.cup.counts_regular_season ? "Cuenta para la temporada regular" : "No cuenta para la temporada regular")}">NBA CUP · ${esc(g.cup.phase_label)}</span>` : "";
+function cupNote(g) {
+  if (!g?.cup) return "";
+  const c = g.cup, r = g.rest_days || {};
+  const rest = r.home != null || r.away != null ? ` Descanso: ${esc(g.away.tri)} ${r.away ?? "—"} d · ${esc(g.home.tri)} ${r.home ?? "—"} d.` : "";
+  return `<div class="note cupnote"><b>NBA Cup · ${esc(c.phase_label)}</b>${c.counts_regular_season ? " · cuenta para la temporada regular" : " · <b>no</b> cuenta para la temporada regular"}.${c.knockout ? " Eliminación directa: el modelo usa lesiones, titulares, minutos recientes y descanso como en cualquier partido; no aplica ajustes por la importancia del partido ni rotaciones más cortas sin evidencia (su precisión se mide aparte por fase)." : ""}${c.neutral ? " <b>Cancha neutral</b>: el modelo aplica la ventaja de local estándar al equipo designado como local; no se ajusta sin evidencia y tu autorización." : ""}${rest}</div>`;
 }
 const modelOf = f => MODEL_PICK === "CHAMPION" ? "CHAMPION" : (f?.display?.model || "CHAMPION");
 const modelChip = f => modelOf(f) !== "CHAMPION" ? `<span class="model-chip ${modelOf(f) === "V17" ? "v17" : "v14"}" title="${esc(f?.display?.label || modelOf(f))}">${esc(modelOf(f))} EXP</span>` : `<span class="model-chip ch" title="${esc(f?.display?.fallback_reason ? "Champion (respaldo): " + f.display.fallback_reason : "Champion")}">CHAMPION</span>`;
@@ -1459,9 +1472,9 @@ async function viewGame(gid) {
       <div class="mh-mid"><div class="t">${st0 === "PREGAME" ? hfmt(d.tip_utc) : stateBadge(d)}</div>
         ${gm0.p_home_win != null ? `<div class="wp"><div class="bar2"><span style="width:${(100 * gm0.p_home_win).toFixed(1)}%"></span></div><div class="lbl">P(gana ${esc(d.home.tri)}) ${pct(gm0.p_home_win)} · Total ${f1(gm0.total?.mean)}</div></div>` : ""}
         <div class="small muted">Snapshot ${esc(tfmt(f.created_at))}${f.revalidated?.at ? ` · revisado ${esc(hfmt(f.revalidated.at))}` : ""}</div>
-        <div>${modelChip(f)} ${pubTag(f)}</div></div>
+        <div>${modelChip(f)} ${pubTag(f)} ${cupTag(d)}</div></div>
       ${team("home", true)}</div>
-    ${liveLine(d)}${critAlert(f)}${modelTag(f)}${lineupBox(d)}
+    ${liveLine(d)}${critAlert(f)}${cupNote(d)}${modelTag(f)}${lineupBox(d)}
     <div class="gtabs" role="tablist">${[["pp", "Player Props"], ["gm", "Game Markets"], ["inj", "Lesiones y escenarios"]].map(([k, l]) => `<button role="tab" data-gtab="${k}" class="${k === S.gtab ? "on" : ""}">${l}</button>`).join("")}</div>
     <div data-pane="pp">${propsTab(d)}</div>
     <div data-pane="gm" style="display:grid;gap:12px">${gmSimple(d)}
@@ -2506,7 +2519,7 @@ function boardRow(g) {
   const ph = m?.p_home_win, I = injSum(g), snapAt = snapTime(f);
   const team = s => `<div class="t">${badge(g[s].tri, "sm")}<b>${esc(g[s].tri)}</b><span class="small muted">${esc(g[s].name)}</span><span class="sc ${s === fav && !fin ? "fav" : ""}">${sc(s)}</span></div>`;
   return `<tr class="click" data-game="${g.game_id}">
-    <td>${st === "PREGAME" ? `<b class="num">${hfmt(g.tip_utc)}</b>` : stateBadge(g)}</td>
+    <td>${st === "PREGAME" ? `<b class="num">${hfmt(g.tip_utc)}</b>` : stateBadge(g)}${g.cup ? `<div style="margin-top:4px">${cupTag(g)}</div>` : ""}</td>
     <td><div class="mu">${team("away")}${team("home")}</div></td>
     <td>${ph != null ? `<div class="wp"><div class="bar2"><span style="width:${(100 * ph).toFixed(1)}%"></span></div><div class="lbl">${esc(g.home.tri)} ${pct(ph)}${m?.conditional ? ' <span class="muted">· esc.</span>' : ""}</div></div>` : "—"}</td>
     <td class="n">${m?.fair_spread_home != null ? `${esc(g.home.tri)} ${sgn(m.fair_spread_home)}` : "—"}</td>
@@ -2524,7 +2537,7 @@ function gameRowM(g) {
   const fav = m ? (m.proj_home >= m.proj_away ? "home" : "away") : null;
   const I = injSum(g), snapAt = snapTime(f);
   return `<a class="grow-m" href="#game-${g.game_id}">
-    <div class="gm-top">${st === "PREGAME" ? `<b class="num">${hfmt(g.tip_utc)}</b>` : stateBadge(g)}${f ? modelChip(f) : ""}<span class="grow"></span>${!f ? "" : f.odds_status === "OK" ? `<span class="tag good">${(f.odds_books || []).length} casas</span>` : `<span class="tag">Sin cuotas</span>`}</div>
+    <div class="gm-top">${st === "PREGAME" ? `<b class="num">${hfmt(g.tip_utc)}</b>` : stateBadge(g)}${f ? modelChip(f) : ""}${cupTag(g)}<span class="grow"></span>${!f ? "" : f.odds_status === "OK" ? `<span class="tag good">${(f.odds_books || []).length} casas</span>` : `<span class="tag">Sin cuotas</span>`}</div>
     <div class="gm-teams">${["away", "home"].map(s => `<div class="t">${badge(g[s].tri, "sm")}<b>${esc(g[s].tri)}</b><span class="small muted">${esc(g[s].name)}</span><span class="sc ${s === fav && !fin ? "fav" : ""}">${sc(s)}</span></div>`).join("")}</div>
     <div class="gm-meta">${m?.p_home_win != null ? `<span>P(${esc(g.home.tri)}) <b>${pct(m.p_home_win)}</b></span>` : ""}${m?.fair_spread_home != null ? `<span>Spread <b>${sgn(m.fair_spread_home)}</b></span>` : ""}${m?.fair_total != null ? `<span>Total <b>${f1(m.fair_total)}</b></span>` : ""}${f ? `<span>Lesiones <b>${I.o.length}</b> fuera · <b>${I.q.length}</b> duda</span>` : ""}${snapAt ? `<span>Snapshot <b>${hfmt(new Date(snapAt).toISOString())}</b></span>` : ""}</div>
     ${I.key.length ? `<div class="gm-inj">Bajas clave: ${esc(I.key.join(", "))}</div>` : ""}</a>`;

@@ -33,8 +33,10 @@ py = sys.executable
 log["settle"] = subprocess.run([py, os.path.join(ROOT, "scripts/settle_finals.py"), arch, db], capture_output=True, text=True).stdout[-2000:]
 sched = json.loads(f.get(nba_cdn.SCHEDULE_URL, "nba_cdn").body)
 games = [{"gameId": g["gameId"], "t": g["gameDateTimeUTC"], "h": g["homeTeam"]["teamId"], "a": g["awayTeam"]["teamId"],
-          "ht": g["homeTeam"].get("teamTricode"), "at": g["awayTeam"].get("teamTricode"), "st": g["gameStatus"]}
-         for d in sched["leagueSchedule"]["gameDates"] for g in d["games"] if g["gameId"].startswith("002")]
+          "ht": g["homeTeam"].get("teamTricode"), "at": g["awayTeam"].get("teamTricode"), "st": g["gameStatus"],
+          **({"cl": g.get("gameLabel"), "csl": g.get("gameSubLabel"), "cst": g.get("gameSubtype"), "neu": bool(g.get("isNeutral"))}
+             if "cup" in str(g.get("gameLabel") or "").lower() else {})}
+         for d in sched["leagueSchedule"]["gameDates"] for g in d["games"] if g["gameId"][:3] in ("002", "006")]
 now = utcnow()
 pdf, url = None, None
 for u in candidate_urls(now.astimezone(ET), lookback_minutes=240):

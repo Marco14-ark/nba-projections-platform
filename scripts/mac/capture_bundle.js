@@ -9,9 +9,12 @@ async function captureBundle(knownFinalIds = [], fname = "nba_capture.json", pos
   const now = new Date();
   const sched = await fetch("https://cdn.nba.com/static/json/staticData/scheduleLeagueV2.json").then(r => r.json());
   const games = [];
-  for (const d of sched.leagueSchedule.gameDates) for (const g of d.games) if (g.gameId.startsWith("002"))
+  // regular season (002, incl. NBA Cup group / quarterfinal / semifinal games) + the NBA Cup Championship (006);
+  // cl/csl/cst/neu keep the official Cup label, phase, subtype and neutral-site flag (nba_platform/sources/cup.py)
+  for (const d of sched.leagueSchedule.gameDates) for (const g of d.games) if (g.gameId.startsWith("002") || g.gameId.startsWith("006"))
     games.push({gameId: g.gameId, t: g.gameDateTimeUTC, h: g.homeTeam.teamId, a: g.awayTeam.teamId,
-                ht: g.homeTeam.teamTricode, at: g.awayTeam.teamTricode, st: g.gameStatus});
+                ht: g.homeTeam.teamTricode, at: g.awayTeam.teamTricode, st: g.gameStatus,
+                ...(/cup/i.test(g.gameLabel || "") ? {cl: g.gameLabel, csl: g.gameSubLabel, cst: g.gameSubtype, neu: !!g.isNeutral} : {})});
   // latest injury report: walk back 15-minute slots (ET)
   let pdf = null, url = null;
   const et = new Date(now.toLocaleString("en-US", {timeZone: "America/New_York"}));

@@ -38,6 +38,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.path.insert(0, ROOT)
 from nba_platform.results.finals import final_boxes  # noqa: E402
 from nba_platform.results.three_way import Model, _actual, _boot  # noqa: E402
+from nba_platform.sources.cup import competition_key  # noqa: E402
 
 D = os.environ.get("NBA_DATA_DIR", "/home/claude/data")
 MIN_GAMES = 30
@@ -402,6 +403,27 @@ def errors_by_era(P):
     return out
 
 
+def by_competition(P, G):
+    """V47 NBA Cup: the same errors split by competition and phase (REGULAR, NBA_CUP_GROUP, NBA_CUP_KNOCKOUT); the
+    starters' minutes show whether knockout rotations differ from what the model expected (measured, never assumed)."""
+    out = {}
+    keys = sorted({competition_key(r["gid"]) for r in P} | {competition_key(g["gid"]) for g in G})
+    for k in keys:
+        pk = [r for r in P if competition_key(r["gid"]) == k and r["played"]]
+        gk = [g for g in G if competition_key(g["gid"]) == k]
+        blk = {"games": len({r["gid"] for r in pk} | {g["gid"] for g in gk})}
+        for mk in ("MIN", "PTS", "REB", "AST", "PRA"):
+            s = summarize([dict(r["m"][mk], gid=r["gid"]) for r in pk if mk in r["m"]])
+            blk[mk] = {x: s.get(x) for x in ("n", "mae", "bias", "crps", "cov80")}
+        s = summarize([dict(r["m"]["MIN"], gid=r["gid"]) for r in pk if "MIN" in r["m"] and r["started"]])
+        blk["MIN_starters"] = {x: s.get(x) for x in ("n", "mae", "bias")}
+        for mk in ("TOTAL", "MARGIN"):
+            s = summarize([g["m"][mk] for g in gk if mk in g["m"]])
+            blk["GAME_" + mk] = {x: s.get(x) for x in ("n", "mae", "bias", "crps", "cov80")}
+        out[k] = blk
+    return out
+
+
 def paired(PC, GC, PS, GS):
     """Shadow - Champion on the same (game, player, market) of players who played; and the same games."""
     idx = {(r["gid"], r["pid"]): r for r in PC if r["played"]}
@@ -475,6 +497,8 @@ def main(path):
         dates = sorted({r["date"] for r in P} | {g["date"] for g in G})
         block = {"games": len({r["gid"] for r in P} | {g["gid"] for g in G}), "from": dates[0] if dates else None, "to": dates[-1] if dates else None,
                  "players": player_tables(P), "games_markets": game_tables(G)}
+        if name in ("CHAMPION", "V14_USAGE", "V17_BOX_VOLUME"):
+            block["by_competition"] = by_competition(P, G)
         if name in ("CHAMPION", "V17_BOX_VOLUME"):
             block["participation"] = participation(P, U)
             block["participation"]["dnp_by_information"] = dnp_reasons(P, cg)

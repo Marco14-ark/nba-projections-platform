@@ -15,6 +15,7 @@ import numpy as np, pandas as pd
 from nba_platform.core.timeutil import ET
 from nba_platform.sim.calibration_v2 import apply_production
 from nba_platform.sources.teams import TEAMS
+from nba_platform.sources.cup import classify as cup_classify
 from nba_platform.odds import evaluate as odds_eval
 from nba_platform.injuries import impact as inj_impact
 from nba_platform.odds.store import OddsStore
@@ -496,6 +497,18 @@ for g in games:
     base = {"game_id": g["game_id"], "date_et": g["game_date_et"], "tip_utc": g["tip_utc"], "status": status,
             "home": home, "away": away,
             "final": {"home": g["home_score"], "away": g["away_score"]} if status == "FINAL" else None}
+    # V47 NBA Cup: competition, phase, whether it counts for the regular season, neutral site (official schedule facts),
+    # and days of rest of each team (schedule only; the model applies no knockout or rest adjustment beyond its own)
+    cup_ = cup_classify(g["game_id"])
+    if cup_:
+        base["cup"] = cup_
+    if status != "FINAL":
+        rest_ = {}
+        for s_, tid_ in (("home", g["home_team_id"]), ("away", g["away_team_id"])):
+            prev_ = c.execute("""SELECT MAX(game_date_et) FROM games WHERE (home_team_id=? OR away_team_id=?) AND game_date_et < ?""",
+                              (tid_, tid_, g["game_date_et"])).fetchone()[0]
+            rest_[s_] = (pd.Timestamp(g["game_date_et"]) - pd.Timestamp(prev_)).days - 1 if prev_ else None
+        base["rest_days"] = rest_
     if status != "FINAL" and g["game_id"] in SCORES and not SCORES[g["game_id"]]["has_box"]:
         # final score known (team totals only): shown as such; player props stay pending until a box exists
         base["final_score"] = {k: SCORES[g["game_id"]][k] for k in ("home", "away", "source")}

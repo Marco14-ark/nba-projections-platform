@@ -108,9 +108,12 @@ def _hl_schedule():
 st, sched = get("https://cdn.nba.com/static/json/staticData/scheduleLeagueV2.json")
 degraded = []
 if st == 200:
+    # regular season (002, incl. NBA Cup group / QF / SF) + the NBA Cup Championship (006); Cup label/phase/neutral kept
     games = [{"gameId": g["gameId"], "t": g["gameDateTimeUTC"], "h": g["homeTeam"]["teamId"], "a": g["awayTeam"]["teamId"],
-              "ht": g["homeTeam"]["teamTricode"], "at": g["awayTeam"]["teamTricode"], "st": g["gameStatus"]}
-             for d in sched["leagueSchedule"]["gameDates"] for g in d["games"] if g["gameId"].startswith("002")]
+              "ht": g["homeTeam"]["teamTricode"], "at": g["awayTeam"]["teamTricode"], "st": g["gameStatus"],
+              **({"cl": g.get("gameLabel"), "csl": g.get("gameSubLabel"), "cst": g.get("gameSubtype"), "neu": bool(g.get("isNeutral"))}
+                 if "cup" in str(g.get("gameLabel") or "").lower() else {})}
+             for d in sched["leagueSchedule"]["gameDates"] for g in d["games"] if g["gameId"][:3] in ("002", "006")]
 else:
     # cdn.nba.com refuses this runner (e.g. Akamai 403). Degraded, honest mode: the season schedule from the last
     # stored capture (only games still in the future or already final, so no status is ever regressed) plus the
@@ -121,6 +124,19 @@ else:
         sys.exit(f"schedule HTTP {st} and no stored schedule")
     B0 = json.load(open(stored[-1]))
     games = [g for g in B0["schedule"] if g["st"] == 3 or datetime.fromisoformat(g["t"].replace("Z", "+00:00")) > now]
+    # V47 NBA Cup: official Cup games the stored copy lacks (e.g. the Championship, gameId 006, published after the
+    # copy was taken) are added from the official reference (models/nba_cup_<season>.json) as placeholders: teams only
+    # when that reference has them, otherwise 0 until two independent sources agree (schedule_verify.fill_placeholders)
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    from nba_platform.sources.cup import reference as _cup_ref
+    from nba_platform.sources.teams import TEAMS as _TEAMS
+    _tid = {t[1]: t[0] for t in _TEAMS}
+    _have = {g["gameId"] for g in B0["schedule"]}
+    for _gid, _r in (_cup_ref().get("games") or {}).items():
+        if _gid not in _have and datetime.fromisoformat(_r["tip_utc"].replace("Z", "+00:00")) > now:
+            games.append({"gameId": _gid, "t": _r["tip_utc"], "h": _tid.get(_r.get("home"), 0), "a": _tid.get(_r.get("away"), 0),
+                          "ht": _r.get("home"), "at": _r.get("away"), "st": 1, "cl": "Emirates NBA Cup", "csl": _r.get("sub_label"),
+                          "cst": _r.get("subtype"), "neu": _r.get("neutral"), "from_reference": True})
     sched_at = B0.get("schedule_captured_at")                          # origin of the schedule, carried across degraded runs
     if not sched_at:
         for f_ in reversed(stored):                                    # older bundles without the field: first full capture
