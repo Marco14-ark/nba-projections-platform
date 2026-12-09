@@ -50,8 +50,8 @@ def forecast_team(engine: MinutesEngine, ctx: TeamContext, bx: np.ndarray, n_ot:
 
 
 def forecast_game(engine: MinutesEngine, home: TeamContext, away: TeamContext, home_id: int, away_id: int,
-                  n_sims: int = 10_000, seed: int = 0, play_rates: dict | None = None) -> dict:
-    bx, n_ot = engine.margin_draws(home_id, away_id, n_sims, seed)
+                  n_sims: int = 10_000, seed: int = 0, play_rates: dict | None = None, neutral: bool = False) -> dict:
+    bx, n_ot = engine.margin_draws(home_id, away_id, n_sims, seed, neutral=neutral)
     return {"engine": engine.NAME, "engine_version": engine.VERSION, "engine_fingerprint": engine.fingerprint(),
             "n_sims": n_sims, "seed": seed, "p_ot": float(np.mean(n_ot > 0)),
             "p_blowout": float(np.mean(bx > 0)), "margin_flags": list(engine.margin_flags),

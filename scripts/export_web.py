@@ -1127,6 +1127,16 @@ if os.path.exists(lp):
 json.dump(live, open(os.path.join(OUT, "live.json"), "w"), separators=(",", ":"))
 last_final = c.execute("SELECT MAX(game_date_et) FROM games WHERE status=3").fetchone()[0]
 inj_last = c.execute("SELECT MAX(report_ts), MAX(observed_at) FROM injury_status WHERE origin='OFFICIAL'").fetchone()
+def _official_stats():
+    try:
+        import importlib.util as _iu
+        _sp = _iu.spec_from_file_location("_health", os.path.join(os.path.dirname(os.path.abspath(__file__)), "ci", "health.py"))
+        _h = _iu.module_from_spec(_sp); _sp.loader.exec_module(_h)
+        return _h.official_stats_lag(D, NOW)
+    except Exception as e:  # noqa: BLE001  never blocks the export
+        return {"error": repr(e)[:200]}
+
+
 meta = {"generated_at": NOW.isoformat(timespec="seconds"), "champion": champ["name"],
         "calibration": CAL.get("version"), "results_through": last_final,
         "latest_injury_report": {"report_ts": inj_last[0], "captured_at": inj_last[1]},
@@ -1142,6 +1152,8 @@ meta = {"generated_at": NOW.isoformat(timespec="seconds"), "champion": champ["na
         "data_source": (json.load(open(os.path.join(D, "live", "data_source.json")))
                         if os.path.exists(os.path.join(D, "live", "data_source.json")) else None),
         "history_through": c.execute("SELECT MAX(game_date_et) FROM games WHERE status=3").fetchone()[0],
+        # V49: newest OFFICIAL box + play-by-play in the archive (what the model's rates contain) vs finished games
+        "official_stats": _official_stats(),
         "rosters": {"official_roster_captured_at": ROSTER_AT, "official_roster_players": ROSTER_N,
                     "teams_with_official_roster": len({e.team_id for v in BOOK.evidence.values() for e in v if e.source == "ROSTER"}),
                     "players_with_official_evidence": len(BOOK.evidence),
@@ -1177,7 +1189,7 @@ meta = {"generated_at": NOW.isoformat(timespec="seconds"), "champion": champ["na
 json.dump(meta, open(os.path.join(OUT, "meta.json"), "w"), indent=1)
 # prospective props audit (aggregates only)
 for _f in ("starters_audit.json", "starters_audit_v12.json", "performance_report.json", "performance_nov24_30.json",
-           "actions_audit.json", "lines_report.json", "a2_compare.json", "a2_tracking.json", "v43_prereg.json", "v43_diag.json", "v17_compare.json", "v47_accuracy.json", "v48_integrity.json", "v48_experiments.json"):          # V23/V24 aggregates; V40 daily line coverage (counts only) (no licensed prices: top errors carry projections and box stats only)
+           "actions_audit.json", "lines_report.json", "a2_compare.json", "a2_tracking.json", "v43_prereg.json", "v43_diag.json", "v17_compare.json", "v47_accuracy.json", "v48_integrity.json", "v48_experiments.json", "v49_research.json"):          # V23/V24 aggregates; V40 daily line coverage (counts only) (no licensed prices: top errors carry projections and box stats only)
     if os.path.exists(os.path.join(D, "live", _f)):
         _sh0 = __import__("shutil"); _sh0.copyfile(os.path.join(D, "live", _f), os.path.join(OUT, _f))
 _sc = os.path.join(D, "live", "schedule_check.json")                    # V38/V40 schedule verification + discovered games

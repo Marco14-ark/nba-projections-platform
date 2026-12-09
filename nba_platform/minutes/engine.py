@@ -702,9 +702,10 @@ class MinutesEngine:
         return streak
 
     # ------------------------------------------------------------------ simulation
-    def margin_draws(self, home_id: int, away_id: int, n: int, seed: int, return_margin: bool = False):
+    def margin_draws(self, home_id: int, away_id: int, n: int, seed: int, return_margin: bool = False,
+                     neutral: bool = False):
         rng = np.random.default_rng([seed, 0])
-        mu = self.ratings.get(home_id, 0.0) - self.ratings.get(away_id, 0.0) + self.home_edge
+        mu = self.ratings.get(home_id, 0.0) - self.ratings.get(away_id, 0.0) + (0.0 if neutral else self.home_edge)
         m = rng.normal(mu, self.sd_margin, n)
         tau = self.sd_margin * norm.ppf(0.5 + self.p_ot / 2)
         tie = np.abs(m) < tau

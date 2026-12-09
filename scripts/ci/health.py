@@ -15,6 +15,9 @@ Checks (CRITICAL opens/updates the alert issue and turns the run red at the end;
                              by the watchdog) (CRITICAL; optional sources WARN)
   CYCLES_MISSED              gap since the previous cycle > 75 min (WARN; CRITICAL > 3 h)
   SETTLEMENT_STALLED         pregame quotes of games final > 12 h ago still pending (WARN)
+  OFFICIAL_STATS_STALE       (V49) finished games whose official box + play-by-play is not in the archive, so the model's
+                             rates do not contain them: WARN when the oldest such game finished > 18 h ago, CRITICAL > 48 h
+                             (the model must never run on frozen stats for days without an alert)
 Incidents are appended to data/live/incidents.jsonl (append-only, deduplicated by key)."""
 import json, os, re, sqlite3, sys
 from datetime import datetime, timedelta, timezone
@@ -199,13 +202,48 @@ def check(D=D, cycle_log=None, steps=None, now=None):
         stalled = sorted((old & fin) - done)
         if stalled:
             add("SETTLEMENT_STALLED", "WARN", f"{len(stalled)} final game(s) with quotes not settled: {','.join(stalled[:6])}")
+    # ------------------------------------------------ official stats freshness (V49)
+    st = official_stats_lag(D, now)
+    if st and st["missing_games"]:
+        age = st["oldest_missing_age_h"]
+        sev = "CRITICAL" if age > 48 else ("WARN" if age > 18 else None)
+        if sev:
+            add("OFFICIAL_STATS_STALE", sev, f"official box/play-by-play through {st['official_through_utc'][:16]}Z; "
+                f"{st['missing_games']} finished game(s) missing, oldest finished {age:.0f} h ago. Recover with a browser "
+                f"capture to the inbox branch (scripts/mac/receive_capture.py + push_capture.py) or when nba.com unblocks")
     # ------------------------------------------------ steps
     for k in MUST_SUCCEED:
         if steps.get(k) not in (None, "success", "skipped"):
             add("STEP_FAILED", "CRITICAL", f"step {k}: {steps.get(k)}")
     crit = [i for i in issues if i["severity"] == "CRITICAL"]
     return {"checked_at": now.isoformat(timespec="seconds"), "status": "CRITICAL" if crit else ("WARN" if issues else "OK"),
-            "n_critical": len(crit), "issues": issues, "incidents_new": incidents}
+            "n_critical": len(crit), "issues": issues, "incidents_new": incidents, "official_stats": st}
+
+
+def official_stats_lag(D, now):
+    """Newest official final in the archive (data_quality_log, written by every cycle) vs finished games in the schedule."""
+    lp, pp = os.path.join(D, "live", "data_quality_log.jsonl"), os.path.join(D, "live", "prospective.db")
+    if not (os.path.exists(lp) and os.path.exists(pp)):
+        return None
+    last = None
+    with open(lp) as f:
+        for line in f:
+            if line.strip():
+                last = line
+    through = (json.loads(last) if last else {}).get("stats_through_utc") or ""
+    if not through:
+        return None                       # no archive record yet: unknown, never a false alarm
+    c = sqlite3.connect(f"file:{pp}?mode=ro", uri=True)
+    try:
+        rows = c.execute("""SELECT tip_utc FROM games WHERE tip_utc > ? AND tip_utc < ? AND home_team_id > 0 AND away_team_id > 0
+                            AND (game_id LIKE '002%' OR game_id LIKE '006%')""",
+                         (through.replace("Z", "+00:00")[:19], (now - timedelta(hours=3)).isoformat())).fetchall()
+    finally:
+        c.close()
+    rows = [r[0] for r in rows if _dt(r[0]) > _dt(through)]
+    oldest = min(rows) if rows else None
+    return {"official_through_utc": through, "missing_games": len(rows),
+            "oldest_missing_age_h": ((now - _dt(oldest)).total_seconds() / 3600 - 3) if oldest else 0.0}
 
 
 def record_incidents(D, incidents):

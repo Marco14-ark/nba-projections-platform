@@ -7,7 +7,7 @@ on:
       audit:
         description: "Audit to run"
         type: choice
-        options: [over_under, three_way, v32, odds_plan, v41, a2_audit, a2_followup, a2_tiebreak, v42, v42_exp, v43, v43_mc, v43_exp, v43_prereg, v43_diag, v44, v44_comp, roster_check, v47, v47_three, unrecorded, v48]
+        options: [over_under, three_way, v32, odds_plan, v41, a2_audit, a2_followup, a2_tiebreak, v42, v42_exp, v43, v43_mc, v43_exp, v43_prereg, v43_diag, v44, v44_comp, roster_check, v47, v47_three, unrecorded, v48, v49]
         default: over_under
       game_id:
         description: "unrecorded: NBA gameId"
@@ -128,6 +128,14 @@ jobs:
           python scripts/eval/v17_compare.py "$RUNNER_TEMP/research/v17_compare.json"
           python scripts/eval/v43_prereg.py "$RUNNER_TEMP/research/v43_prereg.json"
           cp state/data/odds/pregame_eval_summary.json state/data/odds/alt_results_status.json "$RUNNER_TEMP/research/" || true
+      - name: V49 research (O/U calibration challengers, FT/totals bias, NBA Cup, role changes, Nov 29 settlements)
+        if: inputs.audit == 'v49'
+        run: |
+          python scripts/eval/v49_research.py "$RUNNER_TEMP/research/v49_research.json"
+          python scripts/eval/settlement_check.py "$RUNNER_TEMP/research/settle_nov29.json" --from 2026-11-29 --to 2026-11-29
+          python scripts/eval/settlement_check.py "$RUNNER_TEMP/research/settle_nov27_dec08.json" --from 2026-11-27 --to 2026-12-08
+          python scripts/eval/v48_integrity.py "$RUNNER_TEMP/research/v48_integrity.json" --days 3
+          cp state/data/live/alt_results_status.json state/data/odds/alt_results_status.json "$RUNNER_TEMP/research/" 2>/dev/null || true
       - uses: actions/upload-artifact@v4
         with:
           name: research-${{ inputs.audit }}

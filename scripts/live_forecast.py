@@ -17,7 +17,7 @@ from nba_platform.core.timeutil import ET, game_date_et, parse_utc, season_for_d
 from nba_platform.db.store import Store
 from nba_platform.injuries.monitor import InjuryMonitor
 from nba_platform.minutes.engine import MinutesConfig
-from nba_platform.pipeline.autopilot import Autopilot, load_frames
+from nba_platform.pipeline.autopilot import Autopilot, is_neutral, load_frames
 from nba_platform.pipeline.ingest import ensure_teams
 from nba_platform.rating.team_rating import LineupRating, PointDiffRating, RatingConfig, rest_days
 from nba_platform.roster.sync import RosterEntry, RosterSync
@@ -172,9 +172,11 @@ def anchor(g, hi, ai):
                     rest_days(allg).set_index(["game_id", "team_id"])["rest"], mp)
     lr, pdr, rd, mp = cache[d]
     r = pilot.rates_for(d)
+    neu = is_neutral(g)                         # NBA Cup Championship: neutral site, no home edge
     pr = lr.predict({p: float(mp.get(p, 5.0)) for p in hi.available}, {p: float(mp.get(p, 5.0)) for p in ai.available},
-                    r.expected_pace(hi.team_id, ai.team_id), rd.get((g["game_id"], hi.team_id), 2), rd.get((g["game_id"], ai.team_id), 2))
-    return 0.295 * pdr.margin(hi.team_id, ai.team_id) + 0.845 * pr["margin"]
+                    r.expected_pace(hi.team_id, ai.team_id), rd.get((g["game_id"], hi.team_id), 2), rd.get((g["game_id"], ai.team_id), 2),
+                    neutral=neu)
+    return 0.295 * pdr.margin(hi.team_id, ai.team_id, neutral=neu) + 0.845 * pr["margin"]
 
 
 from nba_platform.injuries.play_rates import fit_status_play_rates

@@ -61,8 +61,9 @@ class PointDiffRating:
                          for h, a in zip(g["home_team_id"], g["away_team_id"])])
         self.sd = float(np.std(g["m"].to_numpy() - pred)) if len(g) >= 30 else 13.0
 
-    def margin(self, home: int, away: int) -> float:
-        return self.ratings.get(home, 0.0) - self.ratings.get(away, 0.0) + self.home_edge
+    def margin(self, home: int, away: int, neutral: bool = False) -> float:
+        # neutral site (e.g. NBA Cup Championship): no home edge for either team
+        return self.ratings.get(home, 0.0) - self.ratings.get(away, 0.0) + (0.0 if neutral else self.home_edge)
 
 
 def rest_days(games: pd.DataFrame) -> pd.DataFrame:
@@ -161,11 +162,13 @@ class LineupRating:
             self.b2b_effect = 0.0
 
     def predict(self, home_min: dict[str, float], away_min: dict[str, float], poss: float,
-                home_rest: float = 2.0, away_rest: float = 2.0) -> dict:
+                home_rest: float = 2.0, away_rest: float = 2.0, neutral: bool = False) -> dict:
         ho, hd = self.team_ratings(home_min)
         ao, ad = self.team_ratings(away_min)
-        h_ortg = self.mean_ortg + self.home_off + ho + ad
-        a_ortg = self.mean_ortg + ao + hd
+        # neutral site: the measured home offence bonus is split evenly (no margin edge, same expected total)
+        h_home, a_home = (self.home_off / 2, self.home_off / 2) if neutral else (self.home_off, 0.0)
+        h_ortg = self.mean_ortg + h_home + ho + ad
+        a_ortg = self.mean_ortg + a_home + ao + hd
         rest = self.b2b_effect * (float(home_rest <= 1) - float(away_rest <= 1))
         hp, ap = poss * h_ortg / 100.0, poss * a_ortg / 100.0
         return {"home_pts": hp + rest / 2, "away_pts": ap - rest / 2, "margin": hp - ap + rest, "total": hp + ap}

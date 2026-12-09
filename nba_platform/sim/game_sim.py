@@ -203,7 +203,8 @@ class GameSimulator:
         fg2a = fga - fg3a
         rim = rng.binomial(fg2a, np.clip(g("prim"), 0.0, 1.0)[None, :])
         mid = fg2a - rim
-        home_f = (self.r.home_eff if home else 1.0 / self.r.home_eff) * getattr(self.r, "env_eff", 1.0)
+        h_eff = 1.0 if getattr(self, "_neutral", False) else self.r.home_eff     # neutral site: no home efficiency edge
+        home_f = (h_eff if home else 1.0 / h_eff) * getattr(self.r, "env_eff", 1.0)
 
         def skill(pct, nn, dmult):
             a, b = pct * nn, (1 - pct) * nn
@@ -288,11 +289,11 @@ class GameSimulator:
 
     def rating_margin(self, home_id: int, away_id: int) -> float:
         m = self.m
-        return m.ratings.get(home_id, 0.0) - m.ratings.get(away_id, 0.0) + m.home_edge
+        return m.ratings.get(home_id, 0.0) - m.ratings.get(away_id, 0.0) + (0.0 if getattr(self, "_neutral", False) else m.home_edge)
 
     def simulate(self, home: TeamInput, away: TeamInput, n: int = 10_000, seed: int = 0,
                  pilot_n: int = 2000, oversample: float = 1.6, anchor: str = "rating",
-                 anchor_margin: float | None = None) -> GameSim:
+                 anchor_margin: float | None = None, neutral: bool = False) -> GameSim:
         """Two passes:
         1. pilot (no script) -> bottom-up mean margin mu and expected points.
         2. main run: latent script L ~ N(mu, sd_margin_t) sets blowouts/OT for minutes and shifts
@@ -302,6 +303,7 @@ class GameSimulator:
            match the predictive SDs measured on real data, keeping the bottom-up means. Every kept
            simulation is an intact, accounting-consistent game.
         """
+        self._neutral = bool(neutral)        # neutral site: no home edge in efficiency, rating margin or rotation script
         H0, A0, _, _ = self._run(home, away, pilot_n, seed + 7, None)
         m0 = H0["pts"].sum(1) - A0["pts"].sum(1)
         mu = float(m0.mean())
@@ -362,7 +364,7 @@ class GameSimulator:
             return TeamSim(t.team_id, list(t.available), st, st["pts"].sum(1), X["miss"][idx], X["team_fgm"][idx],
                            X["assist_clip"])
         meta = {"sim": self.NAME, "version": self.VERSION, "n": n, "seed": seed, "pilot_mu": mu,
-                "anchor": anchor, "script_mu": mu_script,
+                "anchor": anchor, "script_mu": mu_script, "neutral_site": bool(neutral),
                 "raw_sd_margin": float(np.sqrt(C[0, 0])), "raw_sd_total": float(np.sqrt(C[1, 1])),
                 "target_sd_margin": sd_m, "target_sd_total": sd_t, "ess": ess, "tilt_applied": bool(tilt_ok),
                 "corr_latent_final": float(np.corrcoef(latent, mg)[0, 1]),

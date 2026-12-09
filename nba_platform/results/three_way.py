@@ -467,7 +467,7 @@ def evaluate(D, detail=False, cal=None):
     return out
 
 
-def _lines(D, M, games, boxes, snap_of, cal, rank_of, player_rows, names):
+def _lines(D, M, games, boxes, snap_of, cal, rank_of, player_rows, names, rows_out=None):
     ep = os.path.join(D, "odds", "pregame_evals.db")
     if not os.path.exists(ep):
         return {"status": "PENDING", "reason": "sin cuotas verificadas en este entorno"}
@@ -509,6 +509,8 @@ def _lines(D, M, games, boxes, snap_of, cal, rank_of, player_rows, names):
                 break
             pr[k] = page_probs(cal, x["mk"], d[0], d[1], x["line"])
             pr[k]["proj"] = m.proj(sid)[0].get((x["pid"], x["mk"]), (None,))[0]
+            if rows_out is not None:
+                pr[k]["_dist"] = d          # research only (V49 calibration challengers); never exported
         if len(pr) < len(M):
             continue
         if x["stored_over"] is not None:
@@ -530,6 +532,8 @@ def _lines(D, M, games, boxes, snap_of, cal, rank_of, player_rows, names):
             pr_row["line"] = x["line"]
             pr_row["p_over"] = {k: _r(pr[k]["over"]) for k in M}
             pr_row["p_under"] = {k: _r(pr[k]["under"]) for k in M}
+    if rows_out is not None:
+        rows_out.extend(rows)
     n_games = len({r["gid"] for r in rows})
     res = {"instances_shown": len(rows), "games": n_games, "status": "OK" if n_games >= MIN_GAMES else "PENDING",
            "integrity": {"champion_recomputed_vs_stored_max_abs": _r(max(chk), 4) if chk else None, "n_checked": len(chk)},

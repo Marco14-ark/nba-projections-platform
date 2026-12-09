@@ -64,6 +64,17 @@ def load_frames(store: Store, before_date: str) -> tuple[pd.DataFrame, pd.DataFr
 
 
 @dataclass
+
+def is_neutral(g) -> bool:
+    """True for a game played at a neutral site (official NBA Cup reference / schedule flag)."""
+    from ..sources.cup import classify
+    try:
+        gid = g["game_id"]
+    except (KeyError, TypeError, IndexError):
+        return False
+    c = classify(str(gid))
+    return bool(c and c.get("neutral"))
+
 class RefreshResult:
     game_id: str
     window: str
@@ -146,7 +157,7 @@ class Autopilot:
                                                                         ctx.confirmed_starters), ctx.minutes_caps,
                                      bool(ctx.confirmed_starters) and len(ctx.confirmed_starters) == 5))
             am = self.anchor_margin_fn(g, ti[0], ti[1]) if self.anchor_margin_fn else None
-            gs = sim.simulate(ti[0], ti[1], n=self.sim_n, seed=seed, anchor_margin=am)
+            gs = sim.simulate(ti[0], ti[1], n=self.sim_n, seed=seed, anchor_margin=am, neutral=is_neutral(g))
             if not all(accounting_check(gs).values()):
                 raise RuntimeError("team accounting failed")
             self._insert_props(snap_id, gs, label)
@@ -214,9 +225,11 @@ class Autopilot:
                                 "play_rates": self.play_rates_fn(g["game_date_et"]) if self.play_rates_fn else None})
         ht.set_input("STARTERS", {"h": [home.lineup_state.value, home.confirmed_starters],
                                   "a": [away.lineup_state.value, away.confirmed_starters]})
-        ht.set_input("MODEL", {"engine": eng.fingerprint(), "n_sims": self.n_sims,
-                               "sim": [self.rates_for(g["game_date_et"]).fingerprint(), self.sim_n]
-                               if self.with_sim else None})
+        model_in = {"engine": eng.fingerprint(), "n_sims": self.n_sims,
+                    "sim": [self.rates_for(g["game_date_et"]).fingerprint(), self.sim_n] if self.with_sim else None}
+        if is_neutral(g):                  # only neutral-site games carry the key: every other game's hash is unchanged
+            model_in["venue"] = "NEUTRAL"
+        ht.set_input("MODEL", model_in)
         return home, away, ht, eng
 
     def _coverage_flag(self, game_id: str, team_ids: tuple[int, int], as_of: str) -> list[str]:
@@ -248,7 +261,8 @@ class Autopilot:
             if rates and mbt > (rates.get("_meta") or {}).get("max_minutes_before_tip", float("inf")):
                 rates = None          # rates measured closer to tip than this window: not applicable -> CONDITIONAL
             self._rates_source = ((rates or {}).get("_meta") or {}).get("source", self.play_rates_source)
-            fc = forecast_game(eng, home, away, g["home_team_id"], g["away_team_id"], self.n_sims, seed, rates)
+            fc = forecast_game(eng, home, away, g["home_team_id"], g["away_team_id"], self.n_sims, seed, rates,
+                               neutral=is_neutral(g))
             data_flags = self._coverage_flag(g["game_id"], (g["home_team_id"], g["away_team_id"]), as_of)
             data_flags += home.flags + away.flags + fc["margin_flags"] + fc["global_flags"]
             flag = ForecastFlag.PARTIAL_DATA if data_flags else ForecastFlag.OK
@@ -259,7 +273,7 @@ class Autopilot:
                        "tip_utc": g["tip_utc"], "minutes_before_tip": round((parse_utc(g["tip_utc"]) - now).total_seconds() / 60, 1),
                        "available": {"home": home.available(), "away": away.available()},
                        "confirmed_starters": {"home": home.confirmed_starters, "away": away.confirmed_starters},
-                       "p_blowout": fc["p_blowout"],
+                       "p_blowout": fc["p_blowout"], "neutral_site": is_neutral(g),
                        "home": {k: fc["home"][k] for k in ("team_id", "lineup_state", "out", "uncertain", "flags")},
                        "away": {k: fc["away"][k] for k in ("team_id", "lineup_state", "out", "uncertain", "flags")},
                        "statuses": {"home": {p: s.value for p, s in home.statuses.items()},

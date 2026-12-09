@@ -796,11 +796,17 @@ function absencesCard(d) {
       ${rest.map(x => `<div class="small">${esc(x.o.player)} · ${esc(x.tri)} · ${esc(STATUS_ES[x.o.status] || x.o.status)}${x.o.role ? ` · ${f1(x.o.role.min)} min habituales` : ""}${x.o.reason ? ` · ${esc(x.o.reason)}` : ""}</div>`).join("")}</details>` : ""}
     ${f.injury_report?.injury_report_url ? `<div class="small muted">Fuente: <a href="${esc(f.injury_report.injury_report_url)}" rel="noopener">reporte oficial de lesiones de la NBA</a>, capturado ${tfmt(f.injury_report.captured_at)}</div>` : ""}</div>`;
 }
+function staleBanner() {
+  const o = S.meta?.official_stats;
+  if (!o || !o.missing_games || !(o.oldest_missing_age_h > 18)) return "";
+  const crit = o.oldest_missing_age_h > 48;
+  return `<div class="note warn datebanner"${crit ? ' style="border-left-color:var(--bad)"' : ""}><b>${crit ? "ESTADÍSTICAS OFICIALES CONGELADAS" : "ESTADÍSTICAS OFICIALES ATRASADAS"}</b> · el modelo tiene box y play-by-play oficiales hasta <b>${esc(tfmt(o.official_through_utc))}</b>; faltan <b>${o.missing_games}</b> partido(s) terminados (el más antiguo hace ${Math.round(o.oldest_missing_age_h / 24 * 10) / 10} días). Las proyecciones no incluyen esos partidos.</div>`;
+}
 function dataBanner() {
   const ds = S.meta?.data_source, ht = S.meta?.history_through;
-  if (!ds || ds.state === "FULL") return "";
-  if (ds.state === "DEGRADED") return `<div class="note warn datebanner"><b>STALE DATA</b> · estadísticas y resultados hasta <b>${esc(ht || "—")}</b> (nba.com bloquea la descarga automática).</div>`;
-  if (ds.state === "BROWSER_CAPTURE") return `<div class="note datebanner">Datos de una captura de respaldo (${esc((ds.detail || [])[0] || "")}).</div>`;
+  if (!ds || ds.state === "FULL") return staleBanner();
+  if (ds.state === "DEGRADED") return staleBanner() || `<div class="note warn datebanner"><b>STALE DATA</b> · estadísticas y resultados hasta <b>${esc(ht || "—")}</b> (nba.com bloquea la descarga automática).</div>`;
+  if (ds.state === "BROWSER_CAPTURE") return staleBanner() + `<div class="note datebanner">Datos de una captura de respaldo (${esc((ds.detail || [])[0] || "")}).</div>`;
   return `<div class="note warn datebanner" style="border-left-color:var(--bad)"><b>DATA UNAVAILABLE</b> — no hay datos suficientes para pronósticos nuevos. Se conservan los últimos pronósticos válidos con su fecha.</div>`;
 }
 function updatesStrip() {

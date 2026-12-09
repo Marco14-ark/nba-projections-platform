@@ -191,6 +191,7 @@ jobs:
           timeout 180 python scripts/eval/v47_accuracy.py state/data/live/v47_accuracy.json || true   # V47 accuracy diagnosis, every model (read-only)
           timeout 120 python scripts/eval/v48_integrity.py state/data/live/v48_integrity.json --days 3 || true   # V48 snapshot integrity guard (read-only)
           timeout 180 python scripts/eval/v48_experiments.py state/data/live/v48_experiments.json || true   # V48 walk-forward experiments + E1 pre-registration
+          timeout 300 python scripts/eval/v49_research.py state/data/live/v49_research.json || true   # V49 O/U calibration challengers (pre-registered), FT bias, Cup, role changes
       - name: Market gate (model vs closing no-vig lines on settled games)
         id: market_gate
         if: always() && steps.urgent.outputs.urgent != 'true'   # V42: deferred to the next run when a tip is near
