@@ -13,6 +13,12 @@ E2 TEMP  P(home win) temperature: p' = sigmoid(logit(p) / T), T in {0.8 .. 2.0} 
 E3 DNP   P(did not play) recalibration: logit(p') = a + b logit(p), least log loss on earlier player-games (>= 500).
          Scored with Brier on later player-games.
 
+PRE-REGISTERED (2026-12-09, before any game of the primary sample was played): E1 ENV on the CHAMPION.
+  primary sample: games dated >= 2026-12-09; verdict needs >= 30 such games, else PENDING.
+  PASS iff game TOTAL CRPS difference (E1 - Champion) has CI upper < 0 AND team-points MAE difference has CI upper < 0
+  AND player PTS MAE difference has CI upper <= +0.01. Games before 2026-12-09 are EXPLORATORY (already seen).
+  A PASS only makes E1 a candidate shadow; nothing is promoted without the owner's approval.
+
   python scripts/eval/v48_experiments.py OUT.json"""
 from __future__ import annotations
 
@@ -33,6 +39,7 @@ from nba_platform.results.finals import final_boxes  # noqa: E402
 from nba_platform.results.three_way import Model, _boot  # noqa: E402
 
 D = os.environ.get("NBA_DATA_DIR", "/home/claude/data")
+PRIMARY_FROM, MIN_GAMES = "2026-12-09", 30
 STACKS = {"CHAMPION": "prospective.db", "V14": "shadow_STACK_V14_USAGE.db", "V17": "shadow_STACK_V17_BOX_VOLUME.db"}
 _r = V._r
 
@@ -101,6 +108,15 @@ def run_model(name, m, games, boxes):
             e1["MARGIN_mae"][g["gid"]].append(abs(x["pred"] * k - x["act"]) - abs(x["pred"] - x["act"]))
         for x in pts_by_game.get(g["gid"], []):
             e1["PTS_mae"][g["gid"]].append(abs(x["pred"] * k - x["act"]) - abs(x["pred"] - x["act"]))
+    def sub(dd, primary):
+        keep = {g for g in dd if (dates.get(g, "") >= PRIMARY_FROM) == primary}
+        return {g: v for g, v in dd.items() if g in keep}
+    prim = {k: paired(sub(v, True)) for k, v in e1.items()}
+    ng = (prim.get("TOTAL_crps") or {}).get("games") or 0
+    ok = all((prim.get(k) or {}).get("ci95") and prim[k]["ci95"][1] < lim for k, lim in (("TOTAL_crps", 0), ("TEAM_mae", 0))) \
+        and (prim.get("PTS_mae") or {}).get("ci95") and prim["PTS_mae"]["ci95"][1] <= 0.01
+    out["E1_PREREG"] = {"primary_from": PRIMARY_FROM, "games": ng, "verdict": "PENDING" if ng < MIN_GAMES else ("PASS" if ok else "NOT_PASS"),
+                        "primary": prim, "exploratory_seen_data": {k: paired(sub(v, False)) for k, v in e1.items()}}
     out["E1_ENV"] = {"k_last": _r(kk[-1] if kk else None, 4), "k_range": [_r(min(kk), 4), _r(max(kk), 4)] if kk else None,
                      "total_bias_raw": _r(np.mean(bias_raw)), "total_bias_adj": _r(np.mean(bias_adj)),
                      **{k: paired(v) for k, v in e1.items()}}
