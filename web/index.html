@@ -1444,9 +1444,34 @@ function expBlock(d) {
     <div class="note">Comparación con modelos en observación. La proyección oficial sigue siendo la del Champion. Que una proyección cambie no significa que sea más precisa: cada experimento se valida con su propio criterio prerregistrado.</div>
     ${E.map(one).join("")}</details>`;
 }
+// Owner-requested UNRECORDED projection: full simulation made after tip with pre-tip information only (never a snapshot,
+// never settled or evaluated); shown with both models and a permanent banner
+function viewUnrecorded(gid) {
+  const u = S.unrec[gid], g = S.slate.games.find(x => x.game_id === gid) || {}, mk = MODEL_PICK === "CHAMPION" ? "CHAMPION" : "V14";
+  const M = u.models, A = g.away?.tri || u.teams.split(" @ ")[0], H = g.home?.tri || u.teams.split(" @ ")[1];
+  const row = (lab, f) => `<tr><td>${lab}</td>${["V14", "CHAMPION"].map(k => `<td class="n">${M[k] ? f(M[k].game) : "—"}</td>`).join("")}</tr>`;
+  const P = (M[mk] || M.CHAMPION).players.filter(p => p.min >= 5);
+  $("#app").innerHTML = `<div><a href="#overview" class="back">← Dashboard</a></div>
+    <div class="mhead"><div class="mh-team">${badge(A, "lg")}<div><div class="mh-name">${esc(A)}</div><div class="small muted">Visitante · proyección</div></div><div class="mh-proj">${f1(M[mk].game.projected_away)}</div></div>
+      <div class="mh-mid"><div class="t">${g.status === "FINAL" ? "Final " + (g.final?.away ?? "") + "–" + (g.final?.home ?? "") : hfmt(u.tip_utc)}</div><div><span class="tag warn">PROYECCIÓN NO REGISTRADA</span> ${cupTag(g)}</div></div>
+      <div class="mh-team r">${badge(H, "lg")}<div><div class="mh-name">${esc(H)}</div><div class="small muted">Local · proyección</div></div><div class="mh-proj">${f1(M[mk].game.projected_home)}</div></div></div>
+    <div class="note warn"><b>No es un pronóstico pregame.</b> ${esc(u.why)} Información hasta ${esc(tfmt(u.information_as_of))} · creada ${esc(tfmt(u.created_at))} · ${M[mk].n_sims.toLocaleString("es-MX")} simulaciones por modelo.</div>
+    ${cupNote(g)}
+    <div class="panel"><div class="panel-h"><h3>Game Markets (modelo, sin margen)</h3></div><div class="table-wrap flat"><table><thead><tr><th>Mercado</th><th class="n">V14</th><th class="n">Champion</th></tr></thead><tbody>
+      ${row("Marcador", x => `${esc(A)} ${f1(x.projected_away)} – ${esc(H)} ${f1(x.projected_home)}`)}
+      ${row(`P(gana ${esc(A)}) / P(gana ${esc(H)})`, x => `${pct(x.p_away_win)} / ${pct(x.p_home_win)}`)}
+      ${row("Moneyline justa", x => `${esc(A)} ${odds(Math.round(x.fair_ml_away))} / ${esc(H)} ${odds(Math.round(x.fair_ml_home))}`)}
+      ${row(`Spread justo ${esc(H)}`, x => sgn(x.model_fair_spread_home))}
+      ${row("Total justo (P10–P90)", x => `${f1(x.model_fair_total)} (${f0(x.total.p10)}–${f0(x.total.p90)})`)}
+      ${row("Team totals", x => `${esc(A)} ${f1(x.team_total_away.mean)} · ${esc(H)} ${f1(x.team_total_home.mean)}`)}
+      ${row("P(prórroga)", x => pct(x.p_overtime))}</tbody></table></div></div>
+    <div class="panel"><div class="panel-h"><h3>Player Props · ${mk === "V14" ? "V14 experimental" : "Champion"}</h3><span class="small muted">media (P10–P90)</span></div><div class="table-wrap flat"><table><thead><tr><th>Jugador</th><th class="n">MIN</th><th class="n">PTS</th><th class="n">REB</th><th class="n">AST</th><th class="n">3PM</th><th class="n">PRA</th></tr></thead><tbody>
+      ${P.map(p => `<tr><td>${esc(p.player)} <span class="small muted">${esc(p.team)}</span>${p.p_dnp > .05 ? ` <span class="small warnline">P(no juega) ${pct(p.p_dnp)}</span>` : ""}</td><td class="n">${f1(p.min)}</td>${["PTS", "REB", "AST", "3PM", "PRA"].map(k => `<td class="n">${p[k] ? `${f1(p[k][0])} <span class="muted">(${p[k][1]}–${p[k][2]})</span>` : "—"}</td>`).join("")}</tr>`).join("")}</tbody></table></div></div>
+    <div class="small muted">Sin cuotas, EV ni señales: las líneas de las casas no se evalúan contra una proyección no registrada.</div>`;
+}
 async function viewGame(gid) {
   $("#app").innerHTML = `<div class="empty">Cargando partido…</div>`;
-  let d; try { d = await game(gid); } catch (e) { $("#app").innerHTML = `<div class="empty">Este partido no tiene snapshot publicado.</div>`; return; }
+  let d; try { d = await game(gid); } catch (e) { if (S.unrec?.[gid]) return viewUnrecorded(gid); $("#app").innerHTML = `<div class="empty">Este partido no tiene snapshot publicado.</div>`; return; }
   const f = d.forecast;
   const mk = f.game_markets;
   const scen = mk.map(x => `<div class="card"><h3>${x.conditions.length ? x.conditions.map(c => `${esc(c.player)} ${c.state === "OUT" ? "no juega" : "juega"}`).join(" · ") : "Proyección publicada"}</h3>
@@ -2486,8 +2511,14 @@ function gameCard(g) {
     ${f ? `<div class="quick"><a href="#game-${g.game_id}" data-gotab="pp">Player Props</a><a href="#game-${g.game_id}" data-gotab="gm">Game Markets</a>${MODEL_PICK !== "CHAMPION" && f.display ? `<span class="small muted">${f.display.model !== "CHAMPION" ? esc(f.display.model) + " experimental" : "Champion (respaldo)"}</span>` : ""}</div>` : ""}
   </article>`;
 }
+function unrecOf(gid) {
+  const u = S.unrec?.[gid]; if (!u) return null;
+  return u.models[MODEL_PICK === "CHAMPION" ? "CHAMPION" : "V14"] || u.models.CHAMPION || null;
+}
 function gameMk(g) {
-  const f = g.forecast; if (!f) return null;
+  const f = g.forecast;
+  if (!f) { const u = unrecOf(g.game_id)?.game; return u ? { proj_home: u.projected_home, proj_away: u.projected_away, p_home_win: u.p_home_win,
+    fair_spread_home: u.model_fair_spread_home, fair_total: u.model_fair_total, unrecorded: true } : null; }
   if (f.markets) return f.markets;
   const sc = f.scenarios?.[0];
   return sc ? { proj_home: sc.proj_home, proj_away: sc.proj_away, p_home_win: sc.p_home_win, fair_total: sc.total, conditional: true } : null;
@@ -2527,8 +2558,8 @@ function boardRow(g) {
     <td class="small inj">${f ? `<span class="nowrap"><b>${I.o.length}</b> fuera · <b>${I.q.length}</b> duda</span>${I.key.length ? `<div class="muted" title="${esc(I.key.join(", "))}">${esc(I.key.join(", "))}</div>` : ""}` : '<span class="na">—</span>'}</td>
     <td>${!f ? "—" : f.odds_status === "OK" ? `<span class="tag good">${(f.odds_books || []).length} casas</span>` : `<span class="tag">Sin cuotas</span>`}</td>
     <td class="small">${snapAt ? `<span class="num">${hfmt(new Date(snapAt).toISOString())}</span><div class="muted">${esc(WINDOW[f.revalidated?.window || f.window] || f.window)}</div>` : "—"}</td>
-    <td>${f ? modelChip(f) : ""}</td>
-    <td>${valShort(f) || '<span class="tag good">OK</span>'}</td></tr>`;
+    <td>${f ? modelChip(f) : m?.unrecorded ? '<span class="tag warn" title="Creada después del inicio con información previa; no registrada ni evaluada">NO REGISTRADA</span>' : ""}</td>
+    <td>${f ? (valShort(f) || '<span class="tag good">OK</span>') : ""}</td></tr>`;
 }
 function gameRowM(g) {
   const f = g.forecast, m = gameMk(g), st = gameState(g), live = S.live?.games?.[g.game_id];
@@ -2537,7 +2568,7 @@ function gameRowM(g) {
   const fav = m ? (m.proj_home >= m.proj_away ? "home" : "away") : null;
   const I = injSum(g), snapAt = snapTime(f);
   return `<a class="grow-m" href="#game-${g.game_id}">
-    <div class="gm-top">${st === "PREGAME" ? `<b class="num">${hfmt(g.tip_utc)}</b>` : stateBadge(g)}${f ? modelChip(f) : ""}${cupTag(g)}<span class="grow"></span>${!f ? "" : f.odds_status === "OK" ? `<span class="tag good">${(f.odds_books || []).length} casas</span>` : `<span class="tag">Sin cuotas</span>`}</div>
+    <div class="gm-top">${st === "PREGAME" ? `<b class="num">${hfmt(g.tip_utc)}</b>` : stateBadge(g)}${f ? modelChip(f) : m?.unrecorded ? '<span class="tag warn">NO REGISTRADA</span>' : ""}${cupTag(g)}<span class="grow"></span>${!f ? "" : f.odds_status === "OK" ? `<span class="tag good">${(f.odds_books || []).length} casas</span>` : `<span class="tag">Sin cuotas</span>`}</div>
     <div class="gm-teams">${["away", "home"].map(s => `<div class="t">${badge(g[s].tri, "sm")}<b>${esc(g[s].tri)}</b><span class="small muted">${esc(g[s].name)}</span><span class="sc ${s === fav && !fin ? "fav" : ""}">${sc(s)}</span></div>`).join("")}</div>
     <div class="gm-meta">${m?.p_home_win != null ? `<span>P(${esc(g.home.tri)}) <b>${pct(m.p_home_win)}</b></span>` : ""}${m?.fair_spread_home != null ? `<span>Spread <b>${sgn(m.fair_spread_home)}</b></span>` : ""}${m?.fair_total != null ? `<span>Total <b>${f1(m.fair_total)}</b></span>` : ""}${f ? `<span>Lesiones <b>${I.o.length}</b> fuera · <b>${I.q.length}</b> duda</span>` : ""}${snapAt ? `<span>Snapshot <b>${hfmt(new Date(snapAt).toISOString())}</b></span>` : ""}</div>
     ${I.key.length ? `<div class="gm-inj">Bajas clave: ${esc(I.key.join(", "))}</div>` : ""}</a>`;
@@ -2735,6 +2766,7 @@ function route() {
   try { S.sys = await getJSON("data/status.json"); } catch (e) { S.sys = null; }
   try { S.photos = (await getJSON("data/media/photos.json")).players; } catch (e) { S.photos = {}; }
   try { S.perf = await getJSON("data/performance.json"); } catch (e) { S.perf = null; }
+  try { const ui = await rawJSON("data/unrecorded/index.json"); S.unrec = {}; for (const gid of ui?.games || []) { const u = await rawJSON(`data/unrecorded/${gid}.json`); if (u) S.unrec[gid] = u; } } catch (e) { S.unrec = {}; }
   S.date = defaultDate();
   renderStatus();
   window.addEventListener("hashchange", route);
