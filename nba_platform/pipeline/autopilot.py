@@ -355,6 +355,18 @@ class Autopilot:
 
     RECHECK_HOURS = 12
 
+    def neutral_unflagged(self, g) -> bool:
+        """True when the game is played at a neutral site and its latest snapshot was made without the neutral flag."""
+        if not is_neutral(g):
+            return False
+        snap = self.s.latest_forecast(g["game_id"])
+        if snap is None:
+            return False
+        try:
+            return not json.loads(snap["context"] or "{}").get("neutral_site")
+        except (ValueError, TypeError, IndexError, KeyError):
+            return True
+
     def needs_recheck(self, game_id: str, now: datetime) -> bool:
         """True when a snapshot exists and neither it nor any later refresh job (window, EVENT or RECHECK) evaluated
         the game's inputs in the last RECHECK_HOURS. Keeps far-from-tip forecasts from silently ageing past 24 h."""
@@ -389,6 +401,8 @@ class Autopilot:
                     w = W.EVENT          # V23: a new (confirmed or, in the lineup shadow, reported) five since the last evaluation
                 if w is None and self.event_refresh and now < tip and self.needs_recheck(g["game_id"], now):
                     w = W.RECHECK        # no window due and the last evaluation is old: re-check every input hash
+                if w is None and now < tip and self.neutral_unflagged(g):
+                    w = W.RECHECK        # V49: neutral-site game whose latest snapshot still carries a home edge
                 if w is None:
                     continue
                 res = self.refresh_game(g, w, now)

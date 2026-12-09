@@ -39,3 +39,23 @@ def test_simulator_rating_margin_and_efficiency_neutral():
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     src = open(os.path.join(root, "nba_platform", "sim", "game_sim.py")).read()
     assert 'h_eff = 1.0 if getattr(self, "_neutral", False) else self.r.home_eff' in src
+
+
+def test_neutral_game_with_unflagged_snapshot_is_rechecked():
+    import json
+    from nba_platform.pipeline.autopilot import Autopilot
+
+    class S:
+        def __init__(self, ctx):
+            self.ctx = ctx
+
+        def latest_forecast(self, gid):
+            return None if self.ctx is None else {"context": json.dumps(self.ctx)}
+    a = object.__new__(Autopilot)
+    final, reg = {"game_id": "0062600001"}, {"game_id": "0022601216"}
+    a.s = S({"window": "INITIAL"})
+    assert a.neutral_unflagged(final) and not a.neutral_unflagged(reg)
+    a.s = S({"window": "RECHECK", "neutral_site": True})
+    assert not a.neutral_unflagged(final)                 # once re-forecast as neutral: back to the normal windows
+    a.s = S(None)
+    assert not a.neutral_unflagged(final)                 # no snapshot yet: the INITIAL window handles it
