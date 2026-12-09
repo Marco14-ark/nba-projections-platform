@@ -63,8 +63,6 @@ def load_frames(store: Store, before_date: str) -> tuple[pd.DataFrame, pd.DataFr
     return logs, games
 
 
-@dataclass
-
 def is_neutral(g) -> bool:
     """True for a game played at a neutral site (official NBA Cup reference / schedule flag)."""
     from ..sources.cup import classify
@@ -75,6 +73,8 @@ def is_neutral(g) -> bool:
     c = classify(str(gid))
     return bool(c and c.get("neutral"))
 
+
+@dataclass
 class RefreshResult:
     game_id: str
     window: str
