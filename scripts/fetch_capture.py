@@ -133,7 +133,7 @@ else:
     _tid = {t[1]: t[0] for t in _TEAMS}
     _have = {g["gameId"] for g in B0["schedule"]}
     for _gid, _r in (_cup_ref().get("games") or {}).items():
-        if _gid not in _have and datetime.fromisoformat(_r["tip_utc"].replace("Z", "+00:00")) > now:
+        if _gid not in _have and _r.get("subtype") == "in-season-knockout" and datetime.fromisoformat(_r["tip_utc"].replace("Z", "+00:00")) > now:
             games.append({"gameId": _gid, "t": _r["tip_utc"], "h": _tid.get(_r.get("home"), 0), "a": _tid.get(_r.get("away"), 0),
                           "ht": _r.get("home"), "at": _r.get("away"), "st": 1, "cl": "Emirates NBA Cup", "csl": _r.get("sub_label"),
                           "cst": _r.get("subtype"), "neu": _r.get("neutral"), "from_reference": True})

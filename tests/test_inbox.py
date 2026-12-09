@@ -130,7 +130,9 @@ def test_degraded_mode_uses_stored_schedule_and_live_injury_report(tmp_path, mon
     assert code in (0, None)
     c = json.load(open(out))
     assert c["source"] == "CLOUD_DEGRADED" and c["degraded"]
-    assert [g["gameId"] for g in c["schedule"]] == ["0022600001", "0022600003"]     # past game with unknown result dropped
+    assert [g["gameId"] for g in c["schedule"] if not g.get("from_reference")] == ["0022600001", "0022600003"]     # past game with unknown result dropped
+    assert all(g["gameId"] in ("0022601229", "0022601230", "0022601201", "0022601202", "0022601203", "0022601204", "0062600001")
+               for g in c["schedule"] if g.get("from_reference"))                    # V47: only official Cup knockout games are added
     assert c["finals"] == [] and c["pregame_box"] == {} and c["injury_pdf_b64"]
     assert c["rosters"] and json.load(open(data / "live" / "data_source.json"))["state"] == "DEGRADED"
     assert "capture=degraded" in gh.read_text()
