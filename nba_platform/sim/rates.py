@@ -75,6 +75,11 @@ class RatesConfig:
     # games with official play-by-play (V44: the box adds nothing measurable to percentages and has no shot zones).
     # False = champion.
     box_volume: bool = False
+    # V50 ROLE_PRIOR challenger (shadow only): every player rate is shrunk toward the mean of players in the same
+    # pre-game minutes band (weighted minutes per game from the same recency-weighted rows) instead of the league mean,
+    # which is dominated by high-minute players and pulls low-minute players' usage and shooting UP (measured: projected
+    # PTS per 36 of players projected < 15 min +12.6%). Same k's. False = champion.
+    role_prior: bool = False
 
     def digest(self) -> str:
         d = asdict(self)
@@ -88,6 +93,8 @@ class RatesConfig:
             del d["pbp_estimate"]
         if not d["box_volume"]:                 # champion fingerprint stays byte-identical
             del d["box_volume"]
+        if not d["role_prior"]:                 # champion / V14 fingerprints stay byte-identical
+            del d["role_prior"]
         return sha(d)
 
 
@@ -107,6 +114,25 @@ def _recency_w(df: pd.DataFrame, key: str, hl: float, season: int, prior_w: floa
 
 def _eb(num: np.ndarray | float, den: np.ndarray | float, prior: float, k: float):
     return (num + k * prior) / (den + k)
+
+
+ROLE_BANDS = (0, 12, 20, 26, 30, 34, 60)
+
+
+class _RolePrior:
+    """Per-player prior = the ratio of sums over the players in the same minutes band (falls back to the league mean
+    when the band has no denominator). Used only when RatesConfig.role_prior is True."""
+
+    def __init__(self, S: pd.DataFrame, L: dict):
+        mpg = S["minutes"] / S["wsum"].where(S["wsum"] > 0)
+        self.band = pd.cut(mpg.fillna(0.0), list(ROLE_BANDS), labels=False, include_lowest=True).fillna(0).astype(int)
+        self.S, self.L = S, L
+
+    def __call__(self, num: str, den: str, key: str, S: pd.DataFrame | None = None) -> pd.Series:
+        S = self.S if S is None else S
+        g = S.groupby(self.band.reindex(S.index).fillna(0).astype(int))
+        r = g[num].sum() / g[den].sum().where(g[den].sum() > 0)
+        return self.band.reindex(S.index).fillna(0).astype(int).map(r).fillna(self.L[key]).astype(float)
 
 
 class OpportunityRates:
@@ -177,7 +203,19 @@ class OpportunityRates:
         S = W.groupby("player_id").sum()
         S["wsum"] = p.groupby("player_id")["w"].sum()
         S["n"] = p.groupby("player_id").size()
-        c, L = self.cfg, self.L
+        c = self.cfg
+        L = self.L
+        RP = _RolePrior(S, self.L) if c.role_prior else None
+        if RP is not None:                       # V50: band priors (Series aligned on players) in place of league scalars
+            S = S.copy()
+            S["uses_c"] = S["uses"].clip(lower=0)
+            L = dict(self.L)
+            L["use"] = RP("uses_c", "team_poss_on", "use")
+            for k_, n_ in (("f_fga", "fga"), ("f_tov", "tov"), ("f_trip", "ft_trips")):
+                L[k_] = RP(n_, "uses_c", k_)
+            L["p3"] = RP("fg3a", "fga", "p3")
+            for k_, n_, d_ in (("oreb", "oreb", "team_miss_on"), ("dreb", "dreb", "opp_miss_on"), ("ast", "ast", "tm_fgm_ex")):
+                L[k_] = RP(n_, d_, k_)
         uses = S["uses"].clip(lower=0)
         split_tot = uses + c.k_split
         out = pd.DataFrame(index=S.index)
@@ -193,6 +231,10 @@ class OpportunityRates:
             Wo = po[cols].multiply(wo, axis=0)
             Wo["player_id"] = po["player_id"].to_numpy()
             Se = Wo.groupby("player_id").sum().reindex(S.index).fillna(0.0)
+        if RP is not None:                       # shooting priors from the efficiency sums, same minutes bands
+            for k_, n_, d_ in (("prim", "rim_fga", "fg2a"), ("pct3", "fg3m", "fg3a"), ("pctrim", "rim_fgm", "rim_fga"),
+                               ("pctmid", "mid_fgm", "mid_fga"), ("pctft", "ftm", "fta"), ("fta_trip", "fta", "ft_trips")):
+                L[k_] = RP(n_, d_, k_, Se)
         out["prim"] = _eb(Se["rim_fga"], Se["fg2a"], L["prim"], c.k_prim)
         out["pct3"] = _eb(Se["fg3m"], Se["fg3a"], L["pct3"], c.k_3pct)
         out["pctrim"] = _eb(Se["rim_fgm"], Se["rim_fga"], L["pctrim"], c.k_rimpct)
@@ -204,6 +246,11 @@ class OpportunityRates:
             U["player_id"] = p["player_id"].to_numpy()
             U = U.groupby("player_id").sum().reindex(S.index)
             uu = U["uses"].clip(lower=0)
+            if RP is not None:
+                U2 = U.assign(uses_c=uu)
+                L["use"] = RP("uses_c", "team_poss_on", "use", U2)
+                for k_, n_ in (("f_fga", "fga"), ("f_tov", "tov"), ("f_trip", "ft_trips")):
+                    L[k_] = RP(n_, "uses_c", k_, U2)
             out["use"] = _eb(uu, U["team_poss_on"], L["use"], c.k_use)
             out["f_fga"] = (U["fga"] + c.k_split * L["f_fga"]) / (uu + c.k_split)
             out["f_tov"] = (U["tov"] + c.k_split * L["f_tov"]) / (uu + c.k_split)
