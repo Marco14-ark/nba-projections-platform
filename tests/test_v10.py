@@ -35,7 +35,7 @@ def test_champion_minutes_fingerprint_unchanged():
 
 def test_champion_rates_fingerprint_unchanged_with_usage_field():
     d = asdict(RatesConfig())
-    d.pop("pace_norm"); d.pop("hl_use_games"); d.pop("env_recent_games"); d.pop("pbp_estimate"); d.pop("box_volume")
+    d.pop("pace_norm"); d.pop("hl_use_games"); d.pop("env_recent_games"); d.pop("pbp_estimate"); d.pop("box_volume"); d.pop("role_prior")
     assert RatesConfig().digest() == sha(d)
     assert RatesConfig(hl_use_games=15.0).digest() != RatesConfig().digest()
 
