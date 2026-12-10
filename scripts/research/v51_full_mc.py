@@ -140,7 +140,9 @@ def run(a):
         for g in games[games["game_date_et"] == d].itertuples():
             if g.game_id in bad:
                 continue
-            day = logs[logs["game_id"] == g.game_id]
+            day = logs[logs["game_id"] == g.game_id].sort_values("played", ascending=False)
+            dup = int(day.duplicated(["player_id"]).sum())
+            day = day[~day.duplicated(["player_id"])]          # duplicate box rows: keep the played one
             day_av = day[~inactive.reindex(day.index).fillna(False)]
             inact = set(day.loc[inactive.reindex(day.index).fillna(False), "player_id"])
             ti = []
@@ -171,7 +173,7 @@ def run(a):
                       "cov80_total": float(np.percentile(tot, 10) <= act_tot <= np.percentile(tot, 90)),
                       "pit_total": float(np.mean(tot < act_tot) + 0.5 * np.mean(tot == act_tot)),
                       "accounting_ok": all(acc.values()), "accounting_fail": [k for k, v in acc.items() if not v],
-                      "inactive_with_minutes": 0, "neutral": neu}
+                      "inactive_with_minutes": 0, "neutral": neu, "dup_rows": dup}
                 if tl and tl[0] != act_tot:
                     gr.update({"total_line": tl[0], "total_over": float(act_tot > tl[0]), "total_p_over": float(np.mean(tot > tl[0])),
                                "total_book_over": tl[1]})
@@ -302,6 +304,7 @@ def summarize_period(P, M, G):
         blk["coherence"] = {"accounting_ok_rate": round(float(gv.accounting_ok.mean()), 4),
                             "accounting_failures": sorted({f for l in gv.accounting_fail for f in l}),
                             "inactive_with_minutes": int(gv.inactive_with_minutes.sum()),
+                            "duplicate_box_rows_dropped": int(gv.dup_rows.sum()) if "dup_rows" in gv else 0,
                             "team_vs_player_points_max_gap": round(float(max((gv.home_score - gv.home_sum_player_pts).abs().max(),
                                                                              (gv.away_score - gv.away_sum_player_pts).abs().max())), 6),
                             "dependence_mean": {c[4:]: round(float(gv[c].mean()), 3) for c in gv.columns if c.startswith("dep_")}}
