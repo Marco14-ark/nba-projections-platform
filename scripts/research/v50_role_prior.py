@@ -95,6 +95,7 @@ def main():
                 dd.setdefault(r["gid"], []).append(abs(r[a_][mk] - r["act"][mk]) - abs(r[b_][mk] - r["act"][mk]))
             blk[f"{a_}-{b_}_mae"] = {"diff": round(float(np.mean([v for l in dd.values() for v in l])), 4), "ci95": boot(dd)}
         out["markets"][mk] = blk
+    os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
     json.dump(out, open(a.out, "w"), indent=1)
     for mk, b in out["markets"].items():
         print(mk, {k: (b[k]["bias"], b[k]["mae"]) for k in VARIANTS}, b["V14_ROLE-V14_mae"], b["CH_ROLE-CHAMPION_mae"])
