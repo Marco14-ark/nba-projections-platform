@@ -209,6 +209,7 @@ class OpportunityRates:
         if RP is not None:                       # V50: band priors (Series aligned on players) in place of league scalars
             S = S.copy()
             S["uses_c"] = S["uses"].clip(lower=0)
+            RP.S = S
             L = dict(self.L)
             L["use"] = RP("uses_c", "team_poss_on", "use")
             for k_, n_ in (("f_fga", "fga"), ("f_tov", "tov"), ("f_trip", "ft_trips")):
