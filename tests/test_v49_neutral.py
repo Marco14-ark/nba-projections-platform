@@ -74,3 +74,17 @@ def test_role_prior_off_keeps_champion_and_v14_fingerprints():
         assert cfg.digest() == sha(x)                       # role_prior=False leaves the digest byte-identical
     assert RatesConfig(role_prior=True).digest() != RatesConfig().digest()
     assert "role_prior" in d
+
+
+def test_v18_role_shadow_registered_and_prioritised():
+    import os
+    import importlib.util
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    src = open(os.path.join(root, "scripts", "prospective_cycle.py")).read()
+    assert '"STACK_V18_ROLE": {"k_use": 50.0, "hl_use_games": 20.0, "role_prior": True}' in src
+    assert '"STACK_V14_USAGE": {"k_use": 50.0, "hl_use_games": 20.0}' in src            # V14 itself unchanged
+    spec = importlib.util.spec_from_file_location("urg50", os.path.join(root, "scripts", "ci", "urgent.py"))
+    u = importlib.util.module_from_spec(spec); spec.loader.exec_module(u)
+    assert "STACK_V18_ROLE" in u.PRIORITY_SHADOWS
+    v = open(os.path.join(root, "scripts", "eval", "v18_compare.py")).read()
+    assert 'MIN_GAMES = 30' in v and 'REF_DB = "shadow_STACK_V14_USAGE.db"' in v
