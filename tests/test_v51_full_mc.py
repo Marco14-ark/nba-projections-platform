@@ -65,3 +65,20 @@ def test_periods_and_selection_rule_frozen():
     src = open(os.path.join(ROOT, "scripts", "research", "v51_full_mc.py")).read()
     assert '"EXPLORATORY": ("2026-11-01", "2026-12-09", 1), "HOLDOUT": ("2026-01-05", "2026-03-31", 3)' in src
     assert 'SEL_GUARD = ("FGA", "FTA", "3PA", "REB", "AST", "MIN")' in src
+
+
+def test_v18b_shadow_registered_with_own_preregistration():
+    src = open(os.path.join(ROOT, "scripts", "prospective_cycle.py")).read()
+    assert '"STACK_V18B_ROLE": {"k_use": 50.0, "hl_use_games": 20.0, "role_prior": True, "role_prior_league": "p3"}' in src
+    assert '"STACK_V18_ROLE": {"k_use": 50.0, "hl_use_games": 20.0, "role_prior": True}' in src      # V18 unchanged
+    usrc = open(os.path.join(ROOT, "scripts", "ci", "urgent.py")).read()
+    assert '"STACK_V18_ROLE", "STACK_V18B_ROLE")' in usrc
+    import importlib.util
+    sp = importlib.util.spec_from_file_location("v18b", os.path.join(ROOT, "scripts", "eval", "v18b_compare.py"))
+    M = importlib.util.module_from_spec(sp); sp.loader.exec_module(M)
+    import v18_compare as V18
+    assert M.SHADOW == "STACK_V18B_ROLE" and V18.MIN_GAMES == 30 and V18.TOTAL_NOT_WORSE == 0.25
+    assert V18.MUST_IMPROVE == ("PTS", "PRA") and V18.NOT_WORSE == ("FGA", "FTA", "3PA", "REB", "AST", "MIN")
+    assert V18.REF_DB == "shadow_STACK_V14_USAGE.db"
+    r = M.compare("/nonexistent")
+    assert r["status"] == "PENDING" and r["shadow"] == "STACK_V18B_ROLE"

@@ -15,7 +15,7 @@ from datetime import datetime, timedelta, timezone
 URGENT_MIN = 40          # V44: covers the T-30 run too (a full run takes ~18 min)
 # shadows under an active prospective comparison with the Champion, frozen right after it (in this order)
 PRIORITY_SHADOWS = ("STACK_V16_A2_STARTERS", "STACK_V11_STARTERS", "STACK_V14_USAGE", "STACK_V15_EST_RATES", "STACK_V13_TOTALS",
-                    "STACK_V17_BOX_VOLUME", "STACK_V18_ROLE")
+                    "STACK_V17_BOX_VOLUME", "STACK_V18_ROLE", "STACK_V18B_ROLE")
 
 
 def urgent_shadows(shadows) -> list[str]:

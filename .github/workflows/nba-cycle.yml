@@ -189,6 +189,7 @@ jobs:
           python scripts/eval/v43_diag.py state/data/live/v43_diag.json state/data/live/v43_prereg.json || true   # descriptive only
           python scripts/eval/v17_compare.py state/data/live/v17_compare.json || true   # V44 pre-registered STACK_V17_BOX_VOLUME test
           python scripts/eval/v18_compare.py state/data/live/v18_compare.json || true   # V50 pre-registered STACK_V18_ROLE test (vs V14)
+          python scripts/eval/v18b_compare.py state/data/live/v18b_compare.json || true   # V51 pre-registered STACK_V18B_ROLE test (vs V14)
           timeout 180 python scripts/eval/v47_accuracy.py state/data/live/v47_accuracy.json || true   # V47 accuracy diagnosis, every model (read-only)
           timeout 120 python scripts/eval/v48_integrity.py state/data/live/v48_integrity.json --days 3 || true   # V48 snapshot integrity guard (read-only)
           timeout 180 python scripts/eval/v48_experiments.py state/data/live/v48_experiments.json || true   # V48 walk-forward experiments + E1 pre-registration

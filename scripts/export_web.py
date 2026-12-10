@@ -180,6 +180,9 @@ EXPERIMENTS = [
     ("STACK_V18_ROLE", "V14 + tasas encogidas por rol",
      "Uso y tiro de cada jugador se encogen hacia la media de jugadores con minutos parecidos (no hacia la media de la liga): corrige la anotación inflada de suplentes. Prueba prerregistrada contra V14.",
      "none"),
+    ("STACK_V18B_ROLE", "V18 con proporción de triples de liga",
+     "Igual que V18, pero la proporción de triples conserva el prior de la liga (V18 la empeoraba). Prueba prerregistrada contra V14.",
+     "none"),
     ("STACK_V16_A2_STARTERS", "Titulares por titularidades recientes",
      "Cuando no hay quinteto confirmado, el quinteto se elige por la proporción de titularidades en los últimos 5 partidos.", "a2"),
 ]
@@ -1192,9 +1195,13 @@ meta = {"generated_at": NOW.isoformat(timespec="seconds"), "champion": champ["na
 json.dump(meta, open(os.path.join(OUT, "meta.json"), "w"), indent=1)
 # prospective props audit (aggregates only)
 for _f in ("starters_audit.json", "starters_audit_v12.json", "performance_report.json", "performance_nov24_30.json",
-           "actions_audit.json", "lines_report.json", "a2_compare.json", "a2_tracking.json", "v43_prereg.json", "v43_diag.json", "v17_compare.json", "v47_accuracy.json", "v48_integrity.json", "v48_experiments.json", "v49_research.json", "v18_compare.json"):          # V23/V24 aggregates; V40 daily line coverage (counts only) (no licensed prices: top errors carry projections and box stats only)
+           "actions_audit.json", "lines_report.json", "a2_compare.json", "a2_tracking.json", "v43_prereg.json", "v43_diag.json", "v17_compare.json", "v47_accuracy.json", "v48_integrity.json", "v48_experiments.json", "v49_research.json", "v18_compare.json", "v18b_compare.json"):          # V23/V24 aggregates; V40 daily line coverage (counts only) (no licensed prices: top errors carry projections and box stats only)
     if os.path.exists(os.path.join(D, "live", _f)):
         _sh0 = __import__("shutil"); _sh0.copyfile(os.path.join(D, "live", _f), os.path.join(OUT, _f))
+# V51 full Monte Carlo walk-forward V14 / V18 / V18-B (research, aggregates only; committed under docs/validation/v51)
+_v51 = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "docs", "validation", "v51", "v51_full_mc.json")
+if os.path.exists(_v51):
+    __import__("shutil").copyfile(_v51, os.path.join(OUT, "v51_full_mc.json"))
 _sc = os.path.join(D, "live", "schedule_check.json")                    # V38/V40 schedule verification + discovered games
 if os.path.exists(_sc):
     _scj = json.load(open(_sc))

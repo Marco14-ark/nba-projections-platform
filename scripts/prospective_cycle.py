@@ -93,14 +93,19 @@ SHADOWS = {"STACK_V3_SIGMA": {"sigma_dof_correct": True, "sigma_dof_scope": "sta
            # V50 ROLE_PRIOR challenger (shadow only, pre-registered vs V14): V14 rates + every player rate shrunk toward
            # the mean of his pre-game minutes band instead of the league mean (bench usage/shooting were inflated).
            # Walk-forward, 254 games: PTS MAE -0.009 [-0.016, -0.001], FGA/FTA/AST better, 3PA +0.0015. Champion minutes.
-           "STACK_V18_ROLE": {}}
+           "STACK_V18_ROLE": {},
+           # V51 V18-B challenger (shadow only, pre-registered vs V14): V18 but the 3-point share of FGA keeps the LEAGUE
+           # prior (V18 regressed 3PA). Full Monte Carlo walk-forward, exploratory 254 games (selection rule passed) and
+           # 2025-26 holdout 209 games: PTS MAE -0.017..-0.029, 3PA no longer worse. Champion minutes.
+           "STACK_V18B_ROLE": {}}
 SHADOW_ARGS = {"STACK_V12_LINEUPS": ["--reported-lineups", os.path.join(D, "live", "lineups_reported.json")]}
 SHADOW_RATES = {"STACK_V5_PACE": {"pace_norm": "team_mean"},
                 "STACK_V13_TOTALS": {"env_recent_games": 50, "k_env_games": 10.0},
                 "STACK_V14_USAGE": {"k_use": 50.0, "hl_use_games": 20.0},
                 "STACK_V15_EST_RATES": {"pbp_estimate": True},
                 "STACK_V17_BOX_VOLUME": {"box_volume": True},
-                "STACK_V18_ROLE": {"k_use": 50.0, "hl_use_games": 20.0, "role_prior": True}}     # V44: verified boxes feed volume components only     # V9: pace without double-counted environment
+                "STACK_V18_ROLE": {"k_use": 50.0, "hl_use_games": 20.0, "role_prior": True},
+                "STACK_V18B_ROLE": {"k_use": 50.0, "hl_use_games": 20.0, "role_prior": True, "role_prior_league": "p3"}}     # V44: verified boxes feed volume components only     # V9: pace without double-counted environment
 SHADOW_JOINT = {"STACK_V9_COHERENT": {"script_coherent_sd": 8.0},
                 "STACK_V8_TEAMVAR": {"team_use_sd": 0.0415, "team_tov_sd": 0.0612, "team_trip_sd": 0.0686}}
 # V42 fast path: Champion first, then the shadows under an active prospective test, then the rest. When a game tips
