@@ -68,7 +68,7 @@ def test_role_prior_off_keeps_champion_and_v14_fingerprints():
     d = asdict(RatesConfig())
     for cfg in (RatesConfig(), RatesConfig(k_use=50.0, hl_use_games=20.0)):
         x = asdict(cfg)
-        for k in ("pace_norm", "hl_use_games", "env_recent_games", "pbp_estimate", "box_volume", "role_prior"):
+        for k in ("pace_norm", "hl_use_games", "env_recent_games", "pbp_estimate", "box_volume", "role_prior", "role_prior_league"):
             if (k == "pace_norm" and x[k] == "league") or (k != "pace_norm" and not x[k]):
                 x.pop(k)
         assert cfg.digest() == sha(x)                       # role_prior=False leaves the digest byte-identical

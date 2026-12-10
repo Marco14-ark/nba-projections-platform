@@ -80,6 +80,9 @@ class RatesConfig:
     # which is dominated by high-minute players and pulls low-minute players' usage and shooting UP (measured: projected
     # PTS per 36 of players projected < 15 min +12.6%). Same k's. False = champion.
     role_prior: bool = False
+    # V51 V18-B challenger: comma-separated rate keys that keep the LEAGUE prior while role_prior is on (e.g. "p3" =
+    # 3-point share of FGA). "" = every rate uses the band prior (V18). Dropped from the digest when empty.
+    role_prior_league: str = ""
 
     def digest(self) -> str:
         d = asdict(self)
@@ -95,6 +98,8 @@ class RatesConfig:
             del d["box_volume"]
         if not d["role_prior"]:                 # champion / V14 fingerprints stay byte-identical
             del d["role_prior"]
+        if not d["role_prior_league"]:          # V18 fingerprint stays byte-identical
+            del d["role_prior_league"]
         return sha(d)
 
 
@@ -123,13 +128,16 @@ class _RolePrior:
     """Per-player prior = the ratio of sums over the players in the same minutes band (falls back to the league mean
     when the band has no denominator). Used only when RatesConfig.role_prior is True."""
 
-    def __init__(self, S: pd.DataFrame, L: dict):
+    def __init__(self, S: pd.DataFrame, L: dict, league_keys: str = ""):
+        self.league_keys = {k.strip() for k in league_keys.split(",") if k.strip()}
         mpg = S["minutes"] / S["wsum"].where(S["wsum"] > 0)
         self.band = pd.cut(mpg.fillna(0.0), list(ROLE_BANDS), labels=False, include_lowest=True).fillna(0).astype(int)
         self.S, self.L = S, L
 
     def __call__(self, num: str, den: str, key: str, S: pd.DataFrame | None = None) -> pd.Series:
         S = self.S if S is None else S
+        if key in self.league_keys:              # V18-B: this rate keeps the league prior
+            return self.L[key]
         g = S.groupby(self.band.reindex(S.index).fillna(0).astype(int))
         r = g[num].sum() / g[den].sum().where(g[den].sum() > 0)
         return self.band.reindex(S.index).fillna(0).astype(int).map(r).fillna(self.L[key]).astype(float)
@@ -205,7 +213,7 @@ class OpportunityRates:
         S["n"] = p.groupby("player_id").size()
         c = self.cfg
         L = self.L
-        RP = _RolePrior(S, self.L) if c.role_prior else None
+        RP = _RolePrior(S, self.L, c.role_prior_league) if c.role_prior else None
         if RP is not None:                       # V50: band priors (Series aligned on players) in place of league scalars
             S = S.copy()
             S["uses_c"] = S["uses"].clip(lower=0)
