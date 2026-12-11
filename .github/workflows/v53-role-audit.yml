@@ -1,0 +1,81 @@
+# V53 Over/Under bias by player role (research only, read-only on the real state). Production state, snapshots, the
+# ledger and the Champion are never written. Only aggregate results are uploaded (no raw licensed prices or lines).
+name: v53-role-audit
+on:
+  workflow_dispatch:
+    inputs:
+      sims:
+        description: "Draws per game and variant"
+        type: string
+        default: "10000"
+permissions:
+  contents: read
+jobs:
+  mc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix:
+        period: [EXPLORATORY, HOLDOUT]
+        shard: [0, 1, 2, 3, 4, 5]
+    env:
+      NBA_DATA_DIR: ${{ github.workspace }}/state/data
+      ODDS_STATE_KEY: ${{ secrets.ODDS_STATE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: state, path: state, fetch-depth: 1 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13", cache: pip, cache-dependency-path: requirements-ci.txt }
+      - run: pip install -r requirements-ci.txt
+      - name: Restore state databases (decrypt into the runner only)
+        run: python scripts/ci/state_tool.py restore state/data
+      - name: Walk-forward shard
+        run: python scripts/research/v53_role_mc.py run "$RUNNER_TEMP/v53/${{ matrix.period }}_s${{ matrix.shard }}" --period ${{ matrix.period }} --shard ${{ matrix.shard }} --shards 6 --sims ${{ inputs.sims }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v53-${{ matrix.period }}-${{ matrix.shard }}
+          path: ${{ runner.temp }}/v53/
+          retention-days: 3
+  lines:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      NBA_DATA_DIR: ${{ github.workspace }}/state/data
+      ODDS_STATE_KEY: ${{ secrets.ODDS_STATE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: state, path: state, fetch-depth: 1 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13", cache: pip, cache-dependency-path: requirements-ci.txt }
+      - run: pip install -r requirements-ci.txt
+      - name: Restore state databases (decrypt into the runner only)
+        run: python scripts/ci/state_tool.py restore state/data
+      - name: Real lines x frozen snapshots by role (Champion, V17, V14, V18-B)
+        run: python scripts/eval/v53_role_lines.py out/v53_role_lines.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v53-lines
+          path: out/
+          retention-days: 30
+  summarize:
+    needs: mc
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13", cache: pip, cache-dependency-path: requirements-ci.txt }
+      - run: pip install -r requirements-ci.txt
+      - uses: actions/download-artifact@v4
+        with: { pattern: v53-*-*, path: shards, merge-multiple: true }
+      - run: |
+          mkdir -p out
+          python scripts/research/v53_role_mc.py summarize out/v53_role_mc.json $(ls shards/*.rows.pkl | sed 's/\.rows\.pkl$//')
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v53-summary
+          path: out/
+          retention-days: 30
