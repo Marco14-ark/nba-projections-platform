@@ -11,10 +11,11 @@ import urgent  # noqa: E402
 
 
 def test_freeze_order_priority_first_rest_kept():
-    shadows = ["STACK_V3_SIGMA", "STACK_V14_USAGE", "STACK_V11_STARTERS", "STACK_V5_PACE", "STACK_V15_EST_RATES", "STACK_V16_A2_STARTERS"]
+    shadows = ["STACK_V3_SIGMA", "STACK_V14_USAGE", "STACK_V11_STARTERS", "STACK_V5_PACE", "STACK_V15_EST_RATES",
+               "STACK_V16_A2_STARTERS", "STACK_V18B_ROLE"]
     o = urgent.freeze_order(shadows)
-    assert o[:4] == ["STACK_V16_A2_STARTERS", "STACK_V11_STARTERS", "STACK_V14_USAGE", "STACK_V15_EST_RATES"]
-    assert o[4:] == ["STACK_V3_SIGMA", "STACK_V5_PACE"] and sorted(o) == sorted(shadows)
+    assert o[:5] == ["STACK_V18B_ROLE", "STACK_V14_USAGE", "STACK_V16_A2_STARTERS", "STACK_V11_STARTERS", "STACK_V15_EST_RATES"]
+    assert o[5:] == ["STACK_V3_SIGMA", "STACK_V5_PACE"] and sorted(o) == sorted(shadows)
 
 
 def test_urgent_games_window(tmp_path):
@@ -52,9 +53,17 @@ def test_cycle_settles_after_freeze_when_urgent():
     assert src.index("if not URGENT:\n    settle_all()") < src.index('log["forecast"] = {}') < src.index("if URGENT:\n    settle_all()")
 
 
-def test_urgent_run_freezes_only_priority_shadows():
-    allsh = ["STACK_V3_SIGMA", "STACK_V13_TOTALS", "STACK_V16_A2_STARTERS", "STACK_V5_PACE", "STACK_V11_STARTERS"]
-    assert urgent.urgent_shadows(allsh) == ["STACK_V16_A2_STARTERS", "STACK_V11_STARTERS", "STACK_V13_TOTALS"]
+def test_urgent_run_freezes_only_main_model_and_display_fallbacks():
+    allsh = ["STACK_V3_SIGMA", "STACK_V13_TOTALS", "STACK_V16_A2_STARTERS", "STACK_V17_BOX_VOLUME", "STACK_V18_ROLE",
+             "STACK_V14_USAGE", "STACK_V18B_ROLE", "STACK_V11_STARTERS"]
+    assert urgent.urgent_shadows(allsh) == ["STACK_V18B_ROLE", "STACK_V14_USAGE", "STACK_V17_BOX_VOLUME"]
+    assert urgent.MAIN_STACK == "STACK_V18B_ROLE"
     assert urgent.URGENT_MIN == 40
     src = open(os.path.join(ROOT, "scripts", "prospective_cycle.py")).read()
     assert "set(urgent_shadows(SHADOWS)) if URGENT" in src
+
+
+def test_main_model_frozen_before_the_champion():
+    src = open(os.path.join(ROOT, "scripts", "prospective_cycle.py")).read()
+    i = src.index('_main = "SHADOW:" + MAIN_STACK')
+    assert i < src.index("for cat, args in runs.items():") and 'runs = {_main: runs[_main]' in src

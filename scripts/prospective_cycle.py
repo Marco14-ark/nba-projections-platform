@@ -112,7 +112,7 @@ SHADOW_JOINT = {"STACK_V9_COHERENT": {"script_coherent_sd": 8.0},
 # within URGENT_MIN minutes (--urgent, decided by scripts/ci/urgent.py) finals are settled AFTER the snapshots are
 # frozen, so the pregame freeze is not delayed. Snapshot timestamps are always the real wall clock.
 sys.path.insert(0, os.path.join(ROOT, "scripts", "ci"))
-from urgent import freeze_order, urgent_shadows  # noqa: E402
+from urgent import MAIN_STACK, freeze_order, urgent_shadows  # noqa: E402
 URGENT = "--urgent" in sys.argv
 log["urgent"] = URGENT
 if "--no-shadow" not in sys.argv:
@@ -152,6 +152,11 @@ if "--no-forecast" not in sys.argv:
                          "--joint-cfg", json.dumps(SHADOW_JOINT.get(name, {}))] + SHADOW_ARGS.get(name, [])
     log["forecast"] = {}
     import time as _time
+    # V54: the main model V18-B is frozen FIRST (same bundle = same information as the Champion), then the Champion
+    _main = "SHADOW:" + MAIN_STACK
+    if _main in runs:
+        runs = {_main: runs[_main], **{k: v for k, v in runs.items() if k != _main}}
+    log["freeze_order"] = list(runs)
     for cat, args in runs.items():
         _t0 = _time.time()
         r = subprocess.run([py, os.path.join(ROOT, "scripts/live_forecast.py"), *args], capture_output=True, text=True)

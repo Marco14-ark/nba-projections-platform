@@ -18,6 +18,10 @@ Checks (CRITICAL opens/updates the alert issue and turns the run red at the end;
   OFFICIAL_STATS_STALE       (V49) finished games whose official box + play-by-play is not in the archive, so the model's
                              rates do not contain them: WARN when the oldest such game finished > 18 h ago, CRITICAL > 48 h
                              (the model must never run on frozen stats for days without an alert)
+  PREGAME_LINEUPS_UNAVAILABLE (V54) the data capture is degraded (official pregame box scores unreachable) while a game tips
+                             within 45 min: starters and inactives cannot be confirmed, V18-B freezes with EXPECTED starters
+                             (WARN); CRITICAL when the capture has been degraded without interruption for > 24 h
+                             (production 2026-11-28..12-11: 13 days degraded, starters 88% right instead of 99%)
 Incidents are appended to data/live/incidents.jsonl (append-only, deduplicated by key)."""
 import json, os, re, sqlite3, sys
 from datetime import datetime, timedelta, timezone
@@ -211,6 +215,12 @@ def check(D=D, cycle_log=None, steps=None, now=None):
             add("OFFICIAL_STATS_STALE", sev, f"official box/play-by-play through {st['official_through_utc'][:16]}Z; "
                 f"{st['missing_games']} finished game(s) missing, oldest finished {age:.0f} h ago. Recover with a browser "
                 f"capture to the inbox branch (scripts/mac/receive_capture.py + push_capture.py) or when nba.com unblocks")
+    # ------------------------------------------------ V54 pregame lineups / inactives reachable
+    lu = lineup_capture_state(D, now)
+    if lu and lu["degraded"] and (lu["games_within_45m"] or lu["degraded_hours"] > 24):
+        add("PREGAME_LINEUPS_UNAVAILABLE", "CRITICAL" if lu["degraded_hours"] > 24 else "WARN",
+            f"data capture degraded for {lu['degraded_hours']:.0f} h (official pregame box scores unreachable); "
+            f"{len(lu['games_within_45m'])} game(s) tip within 45 min with EXPECTED (unconfirmed) starters")
     # ------------------------------------------------ steps
     for k in MUST_SUCCEED:
         if steps.get(k) not in (None, "success", "skipped"):
@@ -218,6 +228,30 @@ def check(D=D, cycle_log=None, steps=None, now=None):
     crit = [i for i in issues if i["severity"] == "CRITICAL"]
     return {"checked_at": now.isoformat(timespec="seconds"), "status": "CRITICAL" if crit else ("WARN" if issues else "OK"),
             "n_critical": len(crit), "issues": issues, "incidents_new": incidents, "official_stats": st}
+
+
+def lineup_capture_state(D, now):
+    """V54: is the official pregame box (starters, inactives) reachable, and for how long has it not been?"""
+    dq = os.path.join(D, "live", "data_quality_log.jsonl")
+    if not os.path.exists(dq):
+        return None
+    L = [json.loads(l) for l in open(dq).read().splitlines() if l.strip()]
+    if not L:
+        return None
+    degraded = L[-1].get("state") not in ("FULL", "BROWSER_CAPTURE")
+    since = None
+    for x in reversed(L):
+        if x.get("state") in ("FULL", "BROWSER_CAPTURE"):
+            break
+        since = x.get("at")
+    hours = (now - _dt(since)).total_seconds() / 3600 if (degraded and since) else 0.0
+    soon = []
+    pp = os.path.join(D, "live", "prospective.db")
+    if degraded and os.path.exists(pp):
+        c = sqlite3.connect(f"file:{pp}?mode=ro", uri=True)
+        soon = [g for g, t in c.execute("SELECT game_id, tip_utc FROM games WHERE status < 3") if t and now < _dt(t) <= now + timedelta(minutes=45)]
+        c.close()
+    return {"degraded": degraded, "degraded_hours": hours, "games_within_45m": soon}
 
 
 def official_stats_lag(D, now):

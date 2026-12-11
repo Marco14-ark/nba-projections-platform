@@ -72,7 +72,7 @@ def test_v18b_shadow_registered_with_own_preregistration():
     assert '"STACK_V18B_ROLE": {"k_use": 50.0, "hl_use_games": 20.0, "role_prior": True, "role_prior_league": "p3"}' in src
     assert '"STACK_V18_ROLE": {"k_use": 50.0, "hl_use_games": 20.0, "role_prior": True}' in src      # V18 unchanged
     usrc = open(os.path.join(ROOT, "scripts", "ci", "urgent.py")).read()
-    assert '"STACK_V18_ROLE", "STACK_V18B_ROLE")' in usrc
+    assert 'MAIN_STACK = "STACK_V18B_ROLE"' in usrc and '"STACK_V18_ROLE"' in usrc
     import importlib.util
     sp = importlib.util.spec_from_file_location("v18b", os.path.join(ROOT, "scripts", "eval", "v18b_compare.py"))
     M = importlib.util.module_from_spec(sp); sp.loader.exec_module(M)
