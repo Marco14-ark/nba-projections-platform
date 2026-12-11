@@ -215,6 +215,27 @@ Funciona en titulares secundarios y rol, que es justo donde están los falsos Ov
 - No se promueve ninguna corrección:
   - C1 empeora la precisión.
   - C2 no cumple su regla.
-- **Pendiente (requiere aprobación):**
-  - Prerregistro prospectivo de C2 solo para jugadores que no son estrellas.
-  - Diagnóstico de minutos en los Overs de rebote de titulares secundarios.
+- **Pendiente:** diagnóstico de minutos en los Overs de rebote de titulares secundarios.
+
+## 7. Prerregistro prospectivo de C2 sin estrellas (aprobado por el dueño el 2026-12-11)
+
+Script: `scripts/eval/v53_c2_compare.py`. Corre en cada ciclo y publica `v53_c2_compare.json`. Es solo evaluación: **la página no cambia**.
+
+**Calibrador congelado** (`models/c2_role_platt_v18b.json`):
+- Se ajustó con todo el walk-forward de V18-B hasta el 2026-12-10 (476 partidos, pseudo-líneas), con el workflow `v53-fit-c2`, corrida 48885669586.
+- Hay un par (a, b) por categoría (titular secundario, rol, suplente) y mercado (PTS, REB, AST, 3PM, PRA).
+- **Las estrellas nunca se recalibran.**
+- Las pendientes van de 0.53 a 0.81, lo que confirma la sobreconfianza; en 3PM rondan 0.95 a 1.02.
+
+**Muestra:**
+- Partidos con fecha desde el 2026-12-12, con caja final.
+- La línea que muestra la página, solo jugadores que jugaron, sin pushes.
+- Categoría calculada antes del partido.
+- Snapshot pregame de V18-B. C2 se aplica a su P(over) cruda y se compara con la P que muestra la página.
+
+**Éxito**, con al menos 30 partidos y 300 líneas:
+- Diferencia de log loss (C2 − página) con IC 95% por partido y límite superior < 0.
+- Brier puntual < 0.
+- Cada categoría con 50 líneas o más, y cada mercado con 100 o más: límite superior ≤ +0.005.
+
+Con menos datos el estado es PENDING. Si cumple los criterios, **no se aplica automáticamente**: hace falta la aprobación del dueño.

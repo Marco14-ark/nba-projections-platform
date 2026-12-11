@@ -61,3 +61,38 @@ def test_role_mc_runs_and_summarizes(tmp_path):
     assert isinstance(r["demonstrable_biases"], list)
     P = pd.read_pickle(pres[0] + ".rows.pkl")
     assert (P.groupby(["variant", "game_id", "player_id"]).size() == 1).all()
+
+
+def _c2():
+    import importlib.util
+    sp = importlib.util.spec_from_file_location("v53c2", os.path.join(ROOT, "scripts", "eval", "v53_c2_compare.py"))
+    M = importlib.util.module_from_spec(sp); sp.loader.exec_module(M)
+    return M
+
+
+def test_c2_preregistration_frozen():
+    M = _c2()
+    assert (M.SHADOW, M.FROM_DATE, M.MIN_GAMES, M.MIN_LINES) == ("STACK_V18B_ROLE", "2026-12-12", 30, 300)
+    assert (M.CAT_MIN, M.MKT_MIN, M.GUARD) == (50, 100, 0.005)
+    assert M.CATS == ("TITULAR_SECUNDARIO", "ROL", "SUPLENTE")
+    P = json.load(open(M.PARAMS))
+    assert P["stack"] == "STACK_V18B_ROLE" and P["fitted_through"] < M.FROM_DATE      # no sample game in the fit
+    assert not any(k.startswith("ESTRELLA") for k in P["params"])                        # stars never recalibrated
+    assert set(P["params"]) == {f"{c}|{m}" for c in M.CATS for m in M.MKTS}
+
+
+def test_c2_apply_and_pending():
+    M = _c2()
+    params = {"ROL|PTS": {"a": 0.0, "b": 1.0}, "SUPLENTE|REB": {"a": -0.2, "b": 0.5}}
+    assert abs(M.apply_c2(params, "ROL", "PTS", 0.7) - 0.7) < 1e-9                       # identity
+    assert M.apply_c2(params, "ESTRELLA", "PTS", 0.7) is None
+    q = M.apply_c2(params, "SUPLENTE", "REB", 0.8)
+    assert 0.5 < q < 0.8                                                                  # shrunk toward the base rate
+    r = M.compare("/nonexistent")
+    assert r["status"] == "PENDING" and r["shadow"] == "STACK_V18B_ROLE"
+
+
+def test_cycle_runs_c2_compare_and_exports_it():
+    wf = open(os.path.join(ROOT, ".github", "workflows", "nba-cycle.yml")).read()
+    assert "scripts/eval/v53_c2_compare.py state/data/live/v53_c2_compare.json" in wf
+    assert '"v53_c2_compare.json"' in open(os.path.join(ROOT, "scripts", "export_web.py")).read()

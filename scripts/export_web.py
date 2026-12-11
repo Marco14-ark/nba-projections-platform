@@ -1195,7 +1195,7 @@ meta = {"generated_at": NOW.isoformat(timespec="seconds"), "champion": champ["na
 json.dump(meta, open(os.path.join(OUT, "meta.json"), "w"), indent=1)
 # prospective props audit (aggregates only)
 for _f in ("starters_audit.json", "starters_audit_v12.json", "performance_report.json", "performance_nov24_30.json",
-           "actions_audit.json", "lines_report.json", "a2_compare.json", "a2_tracking.json", "v43_prereg.json", "v43_diag.json", "v17_compare.json", "v47_accuracy.json", "v48_integrity.json", "v48_experiments.json", "v49_research.json", "v18_compare.json", "v18b_compare.json"):          # V23/V24 aggregates; V40 daily line coverage (counts only) (no licensed prices: top errors carry projections and box stats only)
+           "actions_audit.json", "lines_report.json", "a2_compare.json", "a2_tracking.json", "v43_prereg.json", "v43_diag.json", "v17_compare.json", "v47_accuracy.json", "v48_integrity.json", "v48_experiments.json", "v49_research.json", "v18_compare.json", "v18b_compare.json", "v53_c2_compare.json"):          # V23/V24 aggregates; V40 daily line coverage (counts only) (no licensed prices: top errors carry projections and box stats only)
     if os.path.exists(os.path.join(D, "live", _f)):
         _sh0 = __import__("shutil"); _sh0.copyfile(os.path.join(D, "live", _f), os.path.join(OUT, _f))
 # V51 full Monte Carlo walk-forward V14 / V18 / V18-B (research, aggregates only; committed under docs/validation/v51)

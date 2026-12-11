@@ -1,0 +1,99 @@
+{
+ "name": "C2_ROLE_PLATT_V18B_NONSTAR",
+ "stack": "STACK_V18B_ROLE",
+ "fitted_through": "2026-12-10",
+ "source": "v53-role-audit run 48883192588",
+ "rule": "P' = 1 / (1 + exp(-(a + b * logit(clip(P_raw, 0.001, 0.999))))) per (category, market)",
+ "params": {
+  "TITULAR_SECUNDARIO|PTS": {
+   "a": -0.099382,
+   "b": 0.688657,
+   "n": 3526,
+   "games": 476
+  },
+  "TITULAR_SECUNDARIO|REB": {
+   "a": -0.15115,
+   "b": 0.572081,
+   "n": 3526,
+   "games": 476
+  },
+  "TITULAR_SECUNDARIO|AST": {
+   "a": -0.083208,
+   "b": 0.634558,
+   "n": 3526,
+   "games": 476
+  },
+  "TITULAR_SECUNDARIO|3PM": {
+   "a": -0.128834,
+   "b": 0.808896,
+   "n": 3526,
+   "games": 476
+  },
+  "TITULAR_SECUNDARIO|PRA": {
+   "a": -0.103611,
+   "b": 0.620015,
+   "n": 3526,
+   "games": 476
+  },
+  "ROL|PTS": {
+   "a": -0.110245,
+   "b": 0.638723,
+   "n": 3619,
+   "games": 476
+  },
+  "ROL|REB": {
+   "a": -0.145647,
+   "b": 0.541441,
+   "n": 3619,
+   "games": 476
+  },
+  "ROL|AST": {
+   "a": -0.128988,
+   "b": 0.680878,
+   "n": 3619,
+   "games": 476
+  },
+  "ROL|3PM": {
+   "a": -0.119422,
+   "b": 0.949051,
+   "n": 3619,
+   "games": 476
+  },
+  "ROL|PRA": {
+   "a": -0.126961,
+   "b": 0.533629,
+   "n": 3619,
+   "games": 476
+  },
+  "SUPLENTE|PTS": {
+   "a": -0.119102,
+   "b": 0.670694,
+   "n": 1848,
+   "games": 463
+  },
+  "SUPLENTE|REB": {
+   "a": -0.097425,
+   "b": 0.728867,
+   "n": 1848,
+   "games": 463
+  },
+  "SUPLENTE|AST": {
+   "a": -0.171514,
+   "b": 0.652659,
+   "n": 1848,
+   "games": 463
+  },
+  "SUPLENTE|3PM": {
+   "a": -0.053908,
+   "b": 1.021015,
+   "n": 1848,
+   "games": 463
+  },
+  "SUPLENTE|PRA": {
+   "a": -0.115402,
+   "b": 0.647705,
+   "n": 1848,
+   "games": 463
+  }
+ }
+}
