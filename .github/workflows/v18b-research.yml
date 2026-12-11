@@ -1,0 +1,36 @@
+# V18-B improvement research (read-only; never writes the state). Works on walk-forward shards of earlier runs.
+name: v18b-research
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        type: choice
+        options: [error_budget]
+        default: error_budget
+      v53_run:
+        type: string
+        default: "48883192588"
+      v51_run:
+        type: string
+        default: "48670932474"
+permissions:
+  contents: read
+  actions: read
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13", cache: pip, cache-dependency-path: requirements-ci.txt }
+      - run: pip install -r requirements-ci.txt
+      - uses: actions/download-artifact@v4
+        with: { pattern: v53-*-*, path: v53, merge-multiple: true, run-id: "${{ inputs.v53_run }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { pattern: v51-*-*, path: v51, merge-multiple: true, run-id: "${{ inputs.v51_run }}", github-token: "${{ github.token }}" }
+      - if: inputs.task == 'error_budget'
+        run: |
+          mkdir -p out
+          python scripts/research/v18b_error_budget.py out/v18b_error_budget.json --v53 $(ls v53/*.rows.pkl | sed 's/\.rows\.pkl$//') --v51 $(ls v51/*.games.pkl | sed 's/\.games\.pkl$//')
+      - uses: actions/upload-artifact@v4
+        with: { name: "v18b-${{ inputs.task }}", path: out/, retention-days: 30 }
