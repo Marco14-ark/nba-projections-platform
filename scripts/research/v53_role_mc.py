@@ -535,6 +535,28 @@ def summarize(a):
     print(json.dumps(_clean({"demonstrable": res["demonstrable_biases"], "corrections": res["corrections_verdict"]}), indent=1))
 
 
+C2_CATS = ("TITULAR_SECUNDARIO", "ROL", "SUPLENTE")        # V53 follow-up: stars are never recalibrated
+
+
+def fit_c2(a):
+    """Frozen C2 ROLE_PLATT parameters for STACK_V18B_ROLE, non-star categories only, fitted on EVERY V53 walk-forward
+    pseudo-line row of V18-B (exploratory 2026-11-01..12-10 + 2025-26 holdout). Used by scripts/eval/v53_c2_compare.py
+    (prospective pre-registration, games from 2026-12-12 on - none of them can be in this fit)."""
+    P = pd.concat([pd.read_pickle(f"{pre}.rows.pkl") for pre in a.prefixes], ignore_index=True)
+    P = P[P.variant == "V18B"]
+    out = {"name": "C2_ROLE_PLATT_V18B_NONSTAR", "stack": "STACK_V18B_ROLE", "fitted_through": str(P.date.max()),
+           "source": a.source, "rule": "P' = 1 / (1 + exp(-(a + b * logit(clip(P_raw, 0.001, 0.999))))) per (category, market)",
+           "params": {}}
+    for cat in C2_CATS:
+        for mk in LMK:
+            q = _pseudo(P[P.cat == cat], mk)
+            p = np.clip(q[f"{mk}_pp"].to_numpy(float), 1e-3, 1 - 1e-3)
+            a_, b_ = _platt(np.log(p / (1 - p)), q["py"].to_numpy(float))
+            out["params"][f"{cat}|{mk}"] = {"a": round(a_, 6), "b": round(b_, 6), "n": int(len(q)), "games": int(q.game_id.nunique())}
+    json.dump(out, open(a.out, "w"), indent=1)
+    print(json.dumps(out, indent=1))
+
+
 def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -544,8 +566,10 @@ def main():
     r.add_argument("--start"), r.add_argument("--end"), r.add_argument("--every", type=int, default=1)
     s = sub.add_parser("summarize")
     s.add_argument("out"), s.add_argument("prefixes", nargs="+")
+    f = sub.add_parser("fit_c2")
+    f.add_argument("out"), f.add_argument("prefixes", nargs="+"), f.add_argument("--source", default="")
     a = ap.parse_args()
-    run(a) if a.cmd == "run" else summarize(a)
+    {"run": run, "summarize": summarize, "fit_c2": fit_c2}[a.cmd](a)
 
 
 if __name__ == "__main__":
