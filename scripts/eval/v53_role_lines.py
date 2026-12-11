@@ -19,6 +19,7 @@ import os
 import sqlite3
 import sys
 from collections import defaultdict
+from datetime import datetime, timedelta
 
 import numpy as np
 import pandas as pd
@@ -30,7 +31,7 @@ from nba_platform.core.hashing import sha  # noqa: E402
 from nba_platform.eval.roles import CATS, key_out, roles_on, usage_rows  # noqa: E402
 from nba_platform.results.finals import final_boxes  # noqa: E402
 from nba_platform.results.prospective_eval import _db  # noqa: E402
-from nba_platform.results.three_way import Model, _actual, _implied, page_probs  # noqa: E402
+from nba_platform.results.three_way import RUN_SLACK_MIN, Model, _actual, _implied, page_probs  # noqa: E402
 from v53_role_mc import _ci, _clean, _r, ou_block  # noqa: E402
 
 D = os.environ.get("NBA_DATA_DIR", "/home/claude/data")
@@ -90,6 +91,7 @@ def main(out):
     boxes = final_boxes(D)
     role_cache = {}
     rows, integ = [], defaultdict(int)
+    why = defaultdict(lambda: defaultdict(int))
     for x in page_lines():
         d = gdate.get(x["gid"])
         b = boxes.get(x["gid"])
@@ -119,14 +121,22 @@ def main(out):
              "act_3PA": float(st.get("threePointersAttempted") or 0), "act_AST": float(st.get("assists") or 0)}
         ref = None
         for k, m in M.items():
-            sid = m.snapshot_before(x["gid"], min(x["at"], x["tip"]), inclusive=True)
+            if k == "CHAMPION":
+                sid = m.snapshot_before(x["gid"], min(x["at"], x["tip"]), inclusive=True)
+            else:                                   # shadows freeze a few minutes after the Champion in the same run
+                hi = (datetime.fromisoformat(x["at"]) + timedelta(minutes=RUN_SLACK_MIN)).isoformat()
+                sid = m.snapshot_before(x["gid"], min(hi, x["tip"]))
             if not sid:
+                why[k]["no_snapshot"] += 1
                 continue
             fp = info_fp(m, sid)
             if k == "CHAMPION":
                 ref = fp
+            elif ref is not None and fp != ref:
+                why[k]["different_information"] += 1
             dist = m.dist(sid, x["pid"], x["mk"])
             if dist is None:
+                why[k]["no_distribution"] += 1
                 continue
             pp = page_probs(cal, x["mk"], dist[0], dist[1], x["line"])
             pj = m.proj(sid)[0]
@@ -148,7 +158,8 @@ def main(out):
     if not len(R):
         json.dump(res, open(out, "w"), indent=1)
         return
-    for sname, mods in (("SET_3", ("CHAMPION", "V17", "V14")), ("SET_4", ("CHAMPION", "V17", "V14", "V18B"))):
+    for sname, mods in (("SET_CHAMPION", ("CHAMPION",)), ("SET_C_V14", ("CHAMPION", "V14")), ("SET_3", ("CHAMPION", "V17", "V14")),
+                        ("SET_4", ("CHAMPION", "V17", "V14", "V18B")), ("SET_V18B", ("CHAMPION", "V14", "V18B"))):
         if not all(f"{k}_ok" in R for k in mods):
             res["sets"][sname] = {"status": "sin datos de algún modelo"}
             continue
@@ -210,9 +221,11 @@ def main(out):
                                      "book_brier": _r(np.mean((q.book - q.y) ** 2))}
     res["books_by_role"] = bb
     res["coverage"] = {k: int(R[f"{k}_ok"].sum()) if f"{k}_ok" in R else 0 for k in MODELS}
+    res["coverage_missing_reasons"] = {k: dict(v) for k, v in why.items()}
+    res["coverage_by_date"] = {k: R[R[f"{k}_ok"]].groupby("date").size().to_dict() for k in MODELS if f"{k}_ok" in R}
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
     json.dump(_clean(res), open(out, "w"), indent=1, default=str)
-    print(json.dumps(_clean({k: res[k] for k in ("lines_scored", "games", "dates", "integrity", "coverage")}), indent=1))
+    print(json.dumps(_clean({k: res[k] for k in ("lines_scored", "games", "dates", "integrity", "coverage", "coverage_missing_reasons")}), indent=1))
 
 
 if __name__ == "__main__":
