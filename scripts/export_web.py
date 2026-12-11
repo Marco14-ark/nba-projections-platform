@@ -1202,6 +1202,12 @@ for _f in ("starters_audit.json", "starters_audit_v12.json", "performance_report
 _v51 = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "docs", "validation", "v51", "v51_full_mc.json")
 if os.path.exists(_v51):
     __import__("shutil").copyfile(_v51, os.path.join(OUT, "v51_full_mc.json"))
+
+# V53 Over/Under bias by player role (research, aggregates only; committed under docs/validation/v53)
+for _f in ("v53_role_mc.json", "v53_role_lines.json"):
+    _p = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "docs", "validation", "v53", _f)
+    if os.path.exists(_p):
+        __import__("shutil").copyfile(_p, os.path.join(OUT, _f))
 _sc = os.path.join(D, "live", "schedule_check.json")                    # V38/V40 schedule verification + discovered games
 if os.path.exists(_sc):
     _scj = json.load(open(_sc))
