@@ -28,7 +28,9 @@ LABEL_V17 = "V17 experimental — validación en curso"
 LABEL_CH = "Champion (respaldo)"
 # V47: the same merge for any shadow (MERGE_MODEL / MERGE_STACK / MERGE_LABEL). With a BASE_DIR (an earlier merge, e.g. the
 # V17 view) a game the shadow cannot show keeps the base's model (the last working one) instead of dropping to the Champion.
-MODELS = {"V17": (V17, LABEL_V17), "V14": ("STACK_V14_USAGE", "V14 experimental (uso reciente) — principal, autorizado; validación en curso")}
+MODELS = {"V17": (V17, LABEL_V17), "V14": ("STACK_V14_USAGE", "V14 experimental (uso reciente) — validación en curso"),
+          # V52: main experimental model since 2026-12-11 (owner's authorization); per game V18-B -> V14 -> V17 -> Champion
+          "V18B": ("STACK_V18B_ROLE", "V18-B experimental (prior por rol) — principal, autorizado; validación en curso")}
 
 
 def load(p):
@@ -55,7 +57,7 @@ def main(ch_dir, v_dir, out_dir, check_path=None, base_dir=None):
     mode = os.environ.get("DISPLAY_MODEL", model).upper()
     if os.path.exists(out_dir):
         shutil.rmtree(out_dir)
-    shutil.copytree(base_dir or ch_dir, out_dir, ignore=shutil.ignore_patterns("champion", "v17"))   # base: Champion export (or earlier merge)
+    shutil.copytree(base_dir or ch_dir, out_dir, ignore=shutil.ignore_patterns("champion", "v17", "v14"))   # base: Champion export (or earlier merge)
     if os.environ.get("MERGE_CHAMPION_COPY", "1") == "1":
         shutil.copytree(ch_dir, os.path.join(out_dir, "champion"))
     slate = load(os.path.join(out_dir, "slate.json")) or {"games": []}

@@ -105,3 +105,41 @@ def test_v14_primary_over_v17_view_with_fallback(tmp_path):
     assert g2["stack"] == "V17" and g2["display"]["primary_unavailable"]["model"] == "V14"
     assert json.load(open(os.path.join(out, "champion", "games", "G2.json")))["forecast"]["stack"] == "CHAMPION"
     assert not os.path.exists(os.path.join(base, "champion"))
+
+
+def test_v18b_primary_chain_v14_v17_champion(tmp_path):
+    """V52: V18-B is the main view; per game V18-B -> V14 -> V17 -> Champion, each only with a valid same-information
+    pregame snapshot; VALUE never shown for an experimental model; the Champion export is kept intact."""
+    t = str(tmp_path)
+    ch, v17, v14, v18b, b17, b14, out = (os.path.join(t, x) for x in ("ch", "v17", "v14", "v18b", "b17", "b14", "out"))
+    _export(ch, "CHAMPION", {"G1": LAY, "G2": LAY})
+    _export(v17, "V17", {"G1": LAY, "G2": LAY})
+    _export(v14, "V14", {"G1": LAY, "G2": LAY})
+    _export(v18b, "V18B", {"G1": LAY, "G2": "info-2"}, value=True)        # G2: V18-B used other information -> V14
+    os.environ["MERGE_CHAMPION_COPY"] = "0"
+    try:
+        M.main(ch, v17, b17, None)
+        os.environ["MERGE_MODEL"] = "V14"
+        M.main(ch, v14, b14, None, b17)
+    finally:
+        os.environ.pop("MERGE_CHAMPION_COPY"); os.environ.pop("MERGE_MODEL", None)
+    os.environ["MERGE_MODEL"] = "V18B"
+    try:
+        M.main(ch, v18b, out, None, b14)
+    finally:
+        os.environ.pop("MERGE_MODEL")
+    s = json.load(open(os.path.join(out, "display.json")))
+    assert s["model"] == "V18B" and s["stack"] == "STACK_V18B_ROLE" and "validación en curso" in s["label"]
+    assert s["games"]["G1"]["model"] == "V18B" and s["games"]["G2"]["model"] == "V14"
+    g1 = json.load(open(os.path.join(out, "games", "G1.json")))["forecast"]
+    assert g1["stack"] == "V18B" and g1["odds"]["rows"][0]["decision"] == "NO_BET"
+    assert json.load(open(os.path.join(out, "games", "G2.json")))["forecast"]["display"]["primary_unavailable"]["model"] == "V18B"
+    assert json.load(open(os.path.join(out, "champion", "games", "G1.json")))["forecast"]["stack"] == "CHAMPION"
+
+
+def test_cycle_publishes_v18b_main_with_v14_v17_views():
+    y = open(os.path.join(ROOT, ".github", "workflows", "nba-cycle.yml")).read()
+    assert 'PM="${PRIMARY_MODEL:-V18B}"' in y and "EXPORT_STACK=STACK_V18B_ROLE python scripts/export_web.py" in y
+    assert 'cp -r "$RUNNER_TEMP/view_v14" state/web/data/v14' in y and 'cp -r "$RUNNER_TEMP/view_v17" state/web/data/v17' in y
+    h = open(os.path.join(ROOT, "web", "index.html")).read()
+    assert 'V14: "data/v14/"' in h and "V18-B <em>exp.</em>" in h

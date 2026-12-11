@@ -211,27 +211,35 @@ jobs:
         continue-on-error: true
         run: |
           # Champion export (official, writes the pregame ledger) + its validation; then the read-only experimental exports
-          # and per-game display merges (scripts/merge_display.py):
-          #   data/      V14 (main experimental, authorized 2026-12-07) -> per game V17 -> Champion
-          #   data/v17/  V17 -> Champion (selectable)        data/champion/  Champion (selectable)
-          # If the V14 merge fails the V17 view is published (last working model); if that fails, the Champion.
-          # Rollback: PRIMARY_MODEL=V17 (V17 main again) or DISPLAY_MODEL=CHAMPION.
-          rm -rf state/web/data "$RUNNER_TEMP/web_champion" "$RUNNER_TEMP/web_v17" "$RUNNER_TEMP/web_v14" "$RUNNER_TEMP/view_v17"
+          # and per-game display merges (scripts/merge_display.py), each built on the previous view:
+          #   data/      V18-B (main experimental, authorized 2026-12-11) -> per game V14 -> V17 -> Champion
+          #   data/v14/  V14 -> V17 -> Champion (selectable)     data/v17/  V17 -> Champion (selectable)
+          #   data/champion/  Champion (selectable)
+          # If the V18-B merge fails the V14 view is published (last working model); if that fails, V17; then the Champion.
+          # Rollback: PRIMARY_MODEL=V14 (V14 main again), PRIMARY_MODEL=V17, or DISPLAY_MODEL=CHAMPION.
+          rm -rf state/web/data "$RUNNER_TEMP/web_champion" "$RUNNER_TEMP/web_v17" "$RUNNER_TEMP/web_v14" "$RUNNER_TEMP/web_v18b" "$RUNNER_TEMP/view_v17" "$RUNNER_TEMP/view_v14"
           python scripts/export_web.py "$RUNNER_TEMP/web_champion"
           python scripts/check_web_export.py "$RUNNER_TEMP/web_champion" | tee "$RUNNER_TEMP/check.json"
           EXPORT_STACK=STACK_V17_BOX_VOLUME python scripts/export_web.py "$RUNNER_TEMP/web_v17" > "$RUNNER_TEMP/export_v17.log" 2>&1 || echo "V17 export failed (Champion shown)"
           EXPORT_STACK=STACK_V17_BOX_VOLUME python scripts/check_web_export.py "$RUNNER_TEMP/web_v17" > "$RUNNER_TEMP/check_v17.json" 2>/dev/null || true
           EXPORT_STACK=STACK_V14_USAGE python scripts/export_web.py "$RUNNER_TEMP/web_v14" > "$RUNNER_TEMP/export_v14.log" 2>&1 || echo "V14 export failed (V17 / Champion shown)"
           EXPORT_STACK=STACK_V14_USAGE python scripts/check_web_export.py "$RUNNER_TEMP/web_v14" > "$RUNNER_TEMP/check_v14.json" 2>/dev/null || true
+          EXPORT_STACK=STACK_V18B_ROLE python scripts/export_web.py "$RUNNER_TEMP/web_v18b" > "$RUNNER_TEMP/export_v18b.log" 2>&1 || echo "V18-B export failed (V14 / V17 / Champion shown)"
+          EXPORT_STACK=STACK_V18B_ROLE python scripts/check_web_export.py "$RUNNER_TEMP/web_v18b" > "$RUNNER_TEMP/check_v18b.json" 2>/dev/null || true
           MERGE_CHAMPION_COPY=0 python scripts/merge_display.py "$RUNNER_TEMP/web_champion" "$RUNNER_TEMP/web_v17" "$RUNNER_TEMP/view_v17" "$RUNNER_TEMP/check_v17.json" \
             || cp -r "$RUNNER_TEMP/web_champion" "$RUNNER_TEMP/view_v17"
-          if [ "${PRIMARY_MODEL:-V14}" = "V14" ] && MERGE_MODEL=V14 python scripts/merge_display.py "$RUNNER_TEMP/web_champion" "$RUNNER_TEMP/web_v14" state/web/data "$RUNNER_TEMP/check_v14.json" "$RUNNER_TEMP/view_v17"; then
-            echo "main view: V14"
-          else
-            echo "::warning::V14 main view not built; publishing the V17 view (last working model)"
+          MERGE_CHAMPION_COPY=0 MERGE_MODEL=V14 python scripts/merge_display.py "$RUNNER_TEMP/web_champion" "$RUNNER_TEMP/web_v14" "$RUNNER_TEMP/view_v14" "$RUNNER_TEMP/check_v14.json" "$RUNNER_TEMP/view_v17" \
+            || { echo "::warning::V14 view not built; V17 view used in its place"; rm -rf "$RUNNER_TEMP/view_v14"; cp -r "$RUNNER_TEMP/view_v17" "$RUNNER_TEMP/view_v14"; }
+          PM="${PRIMARY_MODEL:-V18B}"
+          if [ "$PM" = "V18B" ] && MERGE_MODEL=V18B python scripts/merge_display.py "$RUNNER_TEMP/web_champion" "$RUNNER_TEMP/web_v18b" state/web/data "$RUNNER_TEMP/check_v18b.json" "$RUNNER_TEMP/view_v14"; then
+            echo "main view: V18B"
+          elif [ "$PM" = "V17" ]; then
             rm -rf state/web/data && cp -r "$RUNNER_TEMP/view_v17" state/web/data && cp -r "$RUNNER_TEMP/web_champion" state/web/data/champion
+          else
+            echo "::warning::V18-B main view not built (or PRIMARY_MODEL=$PM); publishing the V14 view (last working model)"
+            rm -rf state/web/data && cp -r "$RUNNER_TEMP/view_v14" state/web/data && cp -r "$RUNNER_TEMP/web_champion" state/web/data/champion
           fi
-          rm -rf state/web/data/v17 && cp -r "$RUNNER_TEMP/view_v17" state/web/data/v17
+          rm -rf state/web/data/v17 state/web/data/v14 && cp -r "$RUNNER_TEMP/view_v17" state/web/data/v17 && cp -r "$RUNNER_TEMP/view_v14" state/web/data/v14
           python -c "import json,sys; d=json.load(open('$RUNNER_TEMP/check.json')); sys.exit(1 if d['n_problems'] else 0)"
       - name: Public status
         if: always()

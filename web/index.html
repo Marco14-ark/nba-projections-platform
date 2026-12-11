@@ -405,6 +405,8 @@ td.n { font-size: 12.5px; }
 .model-chip.v14 { background: var(--exp-soft); color: var(--exp); }
 .model-chip.v17 { background: rgba(155,135,245,.14); color: #a998f5; }
 .mdot.v17 { background: #a998f5; }
+.model-chip.v14o { background: rgba(80,190,170,.14); color: #4fbfa9; }
+.mdot.v14o { background: #4fbfa9; }
 .model-seg button.on[data-mp="V17"] { background: rgba(155,135,245,.14); color: #a998f5; box-shadow: inset 0 0 0 1px rgba(155,135,245,.45); }
 .xp { color: var(--exp); }
 
@@ -567,11 +569,15 @@ td.n { font-size: 12.5px; }
 <aside class="drawer" id="drawer" aria-modal="true" role="dialog"></aside>
 
 <script>
-// V47: which model the page shows. AUTO (default) = V14 experimental (main, authorized 2026-12-07) where its snapshot is
-// valid (same information as the Champion), else V17, else the Champion (data/). V17 = the V17 view (data/v17/).
-// CHAMPION = the complete Champion export (data/champion/). Stored in the browser only.
-const MODEL_PICK = ({ CHAMPION: "CHAMPION", V17: "V17" })[localStorage.getItem("nbaModel")] || "AUTO";
-const EXP_DESC = { V14: "uso con más peso a la forma reciente (mejoró PTS y PRA en su prueba prospectiva de 30 partidos; principal experimental con tu autorización)",
+// V52: which model the page shows. AUTO (default) = V18-B experimental (main, authorized 2026-12-11) where its snapshot is
+// valid (same information as the Champion), else V14, else V17, else the Champion (data/). V14 = the V14 view (data/v14/),
+// V17 = the V17 view (data/v17/), CHAMPION = the complete Champion export (data/champion/). Stored in the browser only.
+const MODEL_PICK = ({ CHAMPION: "CHAMPION", V17: "V17", V14: "V14" })[localStorage.getItem("nbaModel")] || "AUTO";
+const MODEL_DIR = { CHAMPION: "data/champion/", V17: "data/v17/", V14: "data/v14/" };
+const MNAME = m => m === "V18B" ? "V18-B" : m;
+const chipCls = m => m === "V17" ? "v17" : m === "V14" ? "v14o" : "v14";
+const EXP_DESC = { V18B: "tasas de cada jugador encogidas hacia jugadores con minutos parecidos, con la proporción de triples de la liga (principal experimental con tu autorización; validación prospectiva en curso)",
+  V14: "uso con más peso a la forma reciente (mejoró PTS y PRA en su prueba prospectiva de 30 partidos)",
   V17: "volumen actualizado con los box verificados; eficiencia del Champion" };
 const S = { meta: null, slate: null, results: null, index: null, games: {}, teams: {}, date: null, market: "PTS", team: "ALL", q: "", gtab: "pp" };
 const $ = (sel, el = document) => el.querySelector(sel);
@@ -652,7 +658,7 @@ const MKT2 = { FGA: "Tiros de campo intentados", FGM: "Tiros de campo anotados",
 // GitHub Pages' CDN keeps each file up to 10 min (max-age=600, not configurable); a per-minute query string makes every
 // request look new to the CDN, so a cycle's data is visible about a minute after it is published (no stale snapshots)
 async function getJSON(path) {
-  if (MODEL_PICK !== "AUTO" && /^data\/(games\/|slate\.json|opportunities\.json)/.test(path)) path = path.replace(/^data\//, MODEL_PICK === "CHAMPION" ? "data/champion/" : "data/v17/");
+  if (MODEL_PICK !== "AUTO" && /^data\/(games\/|slate\.json|opportunities\.json)/.test(path)) path = path.replace(/^data\//, MODEL_DIR[MODEL_PICK]);
   const u = path + (path.includes("?") ? "&" : "?") + "v=" + Math.floor(Date.now() / 60000);
   const r = await fetch(u, { cache: "no-store" }); if (!r.ok) throw new Error(path + " " + r.status); return r.json(); }
 async function game(gid) { if (!S.games[gid]) S.games[gid] = await getJSON(`data/games/${gid}.json`); return S.games[gid]; }
@@ -1212,7 +1218,7 @@ async function viewProps() {
         <select id="xg" aria-label="Partido">${opt("", "Todos los partidos", F.g)}${gids.map(g => opt(g, gname[g] || g, F.g)).join("")}</select>
         <select id="xt" aria-label="Equipo">${opt("", "Todos los equipos", F.t)}${teams.map(t => opt(t, t, F.t)).join("")}</select>
         <select id="xb" aria-label="Casa de apuestas">${opt("", "Mejor línea · todas las casas", F.b)}${bks.map(b => opt(b, BOOK_ES(b), F.b)).join("")}</select>
-        <select id="xmo" aria-label="Modelo">${opt("", "Modelo: todos", F.mo)}${opt("V14", "V14 experimental", F.mo)}${opt("V17", "V17 experimental", F.mo)}${opt("CHAMPION", "Champion", F.mo)}</select>
+        <select id="xmo" aria-label="Modelo">${opt("", "Modelo: todos", F.mo)}${opt("V18B", "V18-B experimental", F.mo)}${opt("V14", "V14 experimental", F.mo)}${opt("V17", "V17 experimental", F.mo)}${opt("CHAMPION", "Champion", F.mo)}</select>
         <select id="xc" aria-label="Competición">${opt("", "Competición: todas", F.c || "")}${opt("CUP", "NBA Cup", F.c || "")}${opt("REG", "Sin NBA Cup", F.c || "")}</select>
         <select id="xs" aria-label="Estado de la línea">${opt("", "Cualquier antigüedad", F.st)}${opt("CURRENT", "Solo líneas actuales", F.st)}</select>
         <select id="xo" aria-label="Ordenar por">${PX_SORTS.map(([k, l]) => opt(k, "Orden: " + l, F.sort)).join("")}</select>
@@ -1220,7 +1226,7 @@ async function viewProps() {
         <span class="grow"></span><span class="small muted" id="xcount"></span><button type="button" class="lnk" id="xreset">Limpiar filtros</button></div>
     </div>
     <div id="xtab"></div>
-    <div class="small muted">Probabilidades y cuotas justas del modelo mostrado en cada fila (${MODEL_PICK === "CHAMPION" ? "Champion" : MODEL_PICK === "V17" ? "V17 experimental o Champion de respaldo, según el partido" : "V14 experimental, o V17 / Champion de respaldo, según el partido"}). EV = valor esperado teórico a la cuota de la casa; nunca es una recomendación mientras el modelo o el mercado no estén validados. Últimos 10 = partidos recientes frente a la línea (verde por encima, rojo por debajo), solo contexto. N/A = sin dato.</div>
+    <div class="small muted">Probabilidades y cuotas justas del modelo mostrado en cada fila (${MODEL_PICK === "CHAMPION" ? "Champion" : MODEL_PICK === "V17" ? "V17 experimental o Champion de respaldo, según el partido" : MODEL_PICK === "V14" ? "V14 experimental, o V17 / Champion de respaldo, según el partido" : "V18-B experimental, o V14 / V17 / Champion de respaldo, según el partido"}). EV = valor esperado teórico a la cuota de la casa; nunca es una recomendación mientras el modelo o el mercado no estén validados. Últimos 10 = partidos recientes frente a la línea (verde por encima, rojo por debajo), solo contexto. N/A = sin dato.</div>
     <details class="note"><summary><b>Opcional, manual:</b> consulta personal con Bovada en tu navegador (no forma parte de la captura automática)</summary>
       <div class="small">1. Arrastra este enlace a tu barra de marcadores: <a id="bovbm" class="tag good" href="#">NBA líneas (personal)</a><br>
       2. Abre <b>www.bovada.lv</b> y pulsa el marcador. Tu navegador lee las líneas pregame del día y vuelve aquí con ellas cruzadas con nuestras proyecciones.<br>
@@ -1255,9 +1261,9 @@ async function viewProps() {
     $("#xcount").textContent = `${r.length} fila${r.length === 1 ? "" : "s"}${r.length > 500 ? " · se muestran 500" : ""}`;
     const mob = matchMedia("(max-width: 760px)").matches;
     const na = '<span class="na">N/A</span>';
-    const mchip = x => (x.model && x.model !== "CHAMPION" ? `<span class="model-chip ${x.model === "V17" ? "v17" : "v14"}">${esc(x.model)}</span>` : "") + (gcup[x.gid]?.cup ? ' <span class="tag cup">CUP</span>' : "");
+    const mchip = x => (x.model && x.model !== "CHAMPION" ? `<span class="model-chip ${chipCls(x.model)}">${esc(MNAME(x.model))}</span>` : "") + (gcup[x.gid]?.cup ? ' <span class="tag cup">CUP</span>' : "");
     if (!r.length) {
-      $("#xtab").innerHTML = `<div class="empty">${F.mo && F.mo !== "CHAMPION" && F.mo !== modelOf({ display: { model: F.mo } }) ? `Estás viendo otro modelo: elige «${esc(F.mo)} exp.» en el selector de modelo para ver sus filas.` : F.mo ? `Ningún partido de esta fecha muestra ${F.mo === "CHAMPION" ? "el Champion" : esc(F.mo)} en esta vista. Elige otro modelo en el selector «Modelo».` : "Sin líneas para este filtro. NO DISPONIBLE: no se capturó ninguna línea válida (el cupo gratuito prioriza Puntos de todos los partidos). Activa «Incluir sin línea» para ver solo proyecciones."}</div>`;
+      $("#xtab").innerHTML = `<div class="empty">${F.mo && F.mo !== "CHAMPION" && F.mo !== modelOf({ display: { model: F.mo } }) ? `Estás viendo otro modelo: elige «${esc(MNAME(F.mo))} exp.» en el selector de modelo para ver sus filas.` : F.mo ? `Ningún partido de esta fecha muestra ${F.mo === "CHAMPION" ? "el Champion" : esc(F.mo)} en esta vista. Elige otro modelo en el selector «Modelo».` : "Sin líneas para este filtro. NO DISPONIBLE: no se capturó ninguna línea válida (el cupo gratuito prioriza Puntos de todos los partidos). Activa «Incluir sin línea» para ver solo proyecciones."}</div>`;
     } else if (mob) {
       $("#xtab").innerHTML = `<div class="mlist show-m">${r.slice(0, 500).map(x => { const d = diff(x), best = (x.ev_over ?? -9) >= (x.ev_under ?? -9) ? x._o : x._u;
         return `<div class="mrow" data-lp="${esc(x.gid)}|${esc(x.player_id)}|${esc(x.market)}|${x.line ?? ""}">
@@ -1389,14 +1395,14 @@ function modelTag(f) {
   const dp = f?.display;
   if (MODEL_PICK === "CHAMPION") return `<div class="note">Modelo mostrado: <b>Champion</b> (modelo validado). Elegido en el selector «Modelo».</div>`;
   if (!dp) return "";
-  const pu = dp.primary_unavailable ? ` V14 (principal) no se muestra en este partido: ${esc(dp.primary_unavailable.reason)}.` : "";
+  const pu = dp.primary_unavailable ? ` ${esc(MNAME(dp.primary_unavailable.model))} no se muestra en este partido: ${esc(dp.primary_unavailable.reason)}.` : "";
   return dp.model !== "CHAMPION"
-    ? `<div class="note warn">Modelo mostrado: <b>${esc(dp.label)}</b>. Props, mercados, probabilidades y cuotas justas de esta página salen de la simulación completa de ${esc(dp.model)} (${esc(EXP_DESC[dp.model] || "modelo experimental")}). Es experimental: ninguna cuota se marca como VALOR. El Champion y los demás modelos se pueden ver con el selector «Modelo».${pu}</div>`
+    ? `<div class="note warn">Modelo mostrado: <b>${esc(dp.label)}</b>. Props, mercados, probabilidades y cuotas justas de esta página salen de la simulación completa de ${esc(MNAME(dp.model))} (${esc(EXP_DESC[dp.model] || "modelo experimental")}). Es experimental: ninguna cuota se marca como VALOR. El Champion y los demás modelos se pueden ver con el selector «Modelo».${pu}</div>`
     : `<div class="note">Modelo mostrado: <b>${esc(dp.label)}</b>. Motivo: ${esc(dp.fallback_reason || "—")}.</div>`;
 }
 function initModelSel() {
   const el = document.getElementById("modelSel"); if (!el) return;
-  el.innerHTML = `<span class="msel-l">Modelo</span><button type="button" data-mp="AUTO" class="${MODEL_PICK === "AUTO" ? "on" : ""}" title="V14 experimental (principal) donde su snapshot usa la misma información que el Champion; si no, V17; si no, Champion"><span class="mdot exp"></span>V14 <em>exp.</em></button><button type="button" data-mp="V17" class="${MODEL_PICK === "V17" ? "on" : ""}" title="V17 experimental (volumen con box verificados) donde su snapshot es válido; Champion en los demás partidos"><span class="mdot v17"></span>V17 <em>exp.</em></button><button type="button" data-mp="CHAMPION" class="${MODEL_PICK === "CHAMPION" ? "on" : ""}" title="Modelo validado (respaldo)"><span class="mdot ch"></span>Champion</button>`;
+  el.innerHTML = `<span class="msel-l">Modelo</span><button type="button" data-mp="AUTO" class="${MODEL_PICK === "AUTO" ? "on" : ""}" title="V18-B experimental (principal; validación en curso) donde su snapshot usa la misma información que el Champion; si no, V14; si no, V17; si no, Champion"><span class="mdot exp"></span>V18-B <em>exp.</em></button><button type="button" data-mp="V14" class="${MODEL_PICK === "V14" ? "on" : ""}" title="V14 experimental donde su snapshot es válido; si no, V17; si no, Champion"><span class="mdot v14o"></span>V14 <em>exp.</em></button><button type="button" data-mp="V17" class="${MODEL_PICK === "V17" ? "on" : ""}" title="V17 experimental (volumen con box verificados) donde su snapshot es válido; Champion en los demás partidos"><span class="mdot v17"></span>V17 <em>exp.</em></button><button type="button" data-mp="CHAMPION" class="${MODEL_PICK === "CHAMPION" ? "on" : ""}" title="Modelo validado (respaldo)"><span class="mdot ch"></span>Champion</button>`;
   el.querySelectorAll("[data-mp]").forEach(b => b.onclick = () => { if (b.dataset.mp === MODEL_PICK) return; localStorage.setItem("nbaModel", b.dataset.mp); location.reload(); });
 }
 // V47 NBA Cup: official label and phase (data from the NBA schedule); knockout / neutral / rest notes, no adjustment
@@ -1405,10 +1411,10 @@ function cupNote(g) {
   if (!g?.cup) return "";
   const c = g.cup, r = g.rest_days || {};
   const rest = r.home != null || r.away != null ? ` Descanso: ${esc(g.away.tri)} ${r.away ?? "—"} d · ${esc(g.home.tri)} ${r.home ?? "—"} d.` : "";
-  return `<div class="note cupnote"><b>NBA Cup · ${esc(c.phase_label)}</b>${c.counts_regular_season ? " · cuenta para la temporada regular" : " · <b>no</b> cuenta para la temporada regular"}.${c.knockout ? " Eliminación directa: el modelo usa lesiones, titulares, minutos recientes y descanso como en cualquier partido; no aplica ajustes por la importancia del partido ni rotaciones más cortas sin evidencia (su precisión se mide aparte por fase)." : ""}${c.neutral ? " <b>Cancha neutral</b>: el modelo aplica la ventaja de local estándar al equipo designado como local; no se ajusta sin evidencia y tu autorización." : ""}${rest}</div>`;
+  return `<div class="note cupnote"><b>NBA Cup · ${esc(c.phase_label)}</b>${c.counts_regular_season ? " · cuenta para la temporada regular" : " · <b>no</b> cuenta para la temporada regular"}.${c.knockout ? " Eliminación directa: el modelo usa lesiones, titulares, minutos recientes y descanso como en cualquier partido; no aplica ajustes por la importancia del partido ni rotaciones más cortas sin evidencia (su precisión se mide aparte por fase)." : ""}${c.neutral ? " <b>Cancha neutral</b>: el modelo no aplica ventaja de local a ningún equipo (rating, alineaciones, eficiencia y guion del partido); el «local» es solo la designación oficial." : ""}${rest}</div>`;
 }
 const modelOf = f => MODEL_PICK === "CHAMPION" ? "CHAMPION" : (f?.display?.model || "CHAMPION");
-const modelChip = f => modelOf(f) !== "CHAMPION" ? `<span class="model-chip ${modelOf(f) === "V17" ? "v17" : "v14"}" title="${esc(f?.display?.label || modelOf(f))}">${esc(modelOf(f))} EXP</span>` : `<span class="model-chip ch" title="${esc(f?.display?.fallback_reason ? "Champion (respaldo): " + f.display.fallback_reason : "Champion")}">CHAMPION</span>`;
+const modelChip = f => modelOf(f) !== "CHAMPION" ? `<span class="model-chip ${chipCls(modelOf(f))}" title="${esc(f?.display?.label || modelOf(f))}">${esc(MNAME(modelOf(f)))} EXP</span>` : `<span class="model-chip ch" title="${esc(f?.display?.fallback_reason ? "Champion (respaldo): " + f.display.fallback_reason : "Champion")}">CHAMPION</span>`;
 function lineupBox(d) {
   const f = d.forecast, st = f?.starters;
   if (!st || d.status === "FINAL") return "";
@@ -2616,7 +2622,7 @@ async function viewOverview() {
           <div><span>Plantillas oficiales</span><b>${ro.official_roster_captured_at ? esc(tfmt(ro.official_roster_captured_at)) : "—"}</b></div>
           <div><span>Estadísticas oficiales hasta</span><b>${esc(m.history_through || "—")}</b></div>
           <div><span>Partidos con plantilla incierta</span><b class="${ro.games_roster_uncertain ? "neg" : ""}">${ro.games_roster_uncertain ?? 0}</b></div></div>
-          <div class="small muted">Champion ${esc(m.champion || "")}: modelo validado (respaldo). V14: principal experimental (autorizado; mejoró PTS y PRA en su prueba de 30 partidos). V17: experimental, prueba prerregistrada en curso. Un modelo experimental se muestra solo si su snapshot pregame usó la misma información que el Champion. <a href="#performance">Rendimiento →</a></div></div></div>
+          <div class="small muted">Champion ${esc(m.champion || "")}: modelo validado (respaldo). V18-B: principal experimental (autorizado el 11 dic; validación prospectiva en curso). V14: experimental (mejoró PTS y PRA en su prueba de 30 partidos). V17: experimental, prueba prerregistrada en curso. Un modelo experimental se muestra solo si su snapshot pregame usó la misma información que el Champion. <a href="#performance">Rendimiento →</a></div></div></div>
       </div>
     </div>`;
   bindDates(viewOverview);
@@ -2633,7 +2639,7 @@ async function viewOverview() {
     $("#kpi-lines").textContent = list.length; $("#kpi-lines-s").textContent = `${new Set(list.map(x => x.player_id)).size} jugadores`;
     const top = list.map(x => ({ ...x, d: x.proj - x.line })).sort((a, b) => Math.abs(b.d) - Math.abs(a.d)).slice(0, 10);
     $("#dash-edges").innerHTML = top.length ? `<table class="edges"><tbody>${top.map(x => `<tr class="click" data-lp="${esc(x.gid)}|${esc(x.player_id)}|${esc(x.market)}|${x.line}">
-        <td><div class="pl-cell">${photo(x.player_id, x.player, "sm")}<div><div class="nm">${esc(x.player)}</div><div class="small muted">${esc(x.team)} vs ${esc(x.opp)} ${x.model && x.model !== "CHAMPION" ? `<span class="model-chip ${x.model === "V17" ? "v17" : "v14"}">${esc(x.model)}</span>` : ""}</div></div></div></td>
+        <td><div class="pl-cell">${photo(x.player_id, x.player, "sm")}<div><div class="nm">${esc(x.player)}</div><div class="small muted">${esc(x.team)} vs ${esc(x.opp)} ${x.model && x.model !== "CHAMPION" ? `<span class="model-chip ${chipCls(x.model)}">${esc(MNAME(x.model))}</span>` : ""}</div></div></div></td>
         <td><span class="mkt">${esc(x.market)}</span></td><td class="n">${x.line}<span class="sub">proy. ${f1(x.proj)}</span></td>
         <td class="n ${x.d > 0 ? "pos" : "neg"}">${sgn(x.d)}<span class="sub">${x.d > 0 ? "O " + pct(x.p_over) : "U " + pct(x.p_under)}</span></td></tr>`).join("")}</tbody></table>
         <div class="small muted pad" style="padding-top:8px">Diferencia = proyección − línea. Información del modelo, no una recomendación.</div>`
