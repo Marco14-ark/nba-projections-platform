@@ -238,7 +238,12 @@ class Autopilot:
             r = self.s.q("""SELECT submitted FROM injury_report_coverage WHERE game_id=? AND team_id=?
                             AND observed_at<=? ORDER BY observed_at DESC LIMIT 1""", (game_id, t, as_of))
             if not r:
-                flags.append(f"NO_OFFICIAL_INJURY_REPORT:{t}")
+                # V55: a team with nobody to report is absent from the PDF; once the league's pregame box (official
+                # starters + full active/inactive list) is captured, the team's availability is officially known.
+                box = self.s.q("""SELECT 1 FROM lineup_snapshots WHERE game_id=? AND team_id=? AND state='CONFIRMED'
+                                  AND source='nba_cdn_pregame_box' AND observed_at<=? LIMIT 1""", (game_id, t, as_of))
+                if not box:
+                    flags.append(f"NO_OFFICIAL_INJURY_REPORT:{t}")
             elif not r[0]["submitted"]:
                 flags.append(f"INJURY_REPORT_NOT_SUBMITTED:{t}")
         return flags
