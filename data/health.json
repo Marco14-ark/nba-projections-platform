@@ -1,0 +1,18 @@
+{
+ "checked_at": "2026-12-12T14:45:27+00:00",
+ "status": "WARN",
+ "n_critical": 0,
+ "issues": [
+  {
+   "code": "CYCLES_MISSED",
+   "severity": "WARN",
+   "detail": "97 min since the previous cycle (expected 30)"
+  }
+ ],
+ "official_stats": {
+  "official_through_utc": "2026-12-12T01:00:00Z",
+  "missing_games": 0,
+  "oldest_missing_age_h": 0.0
+ },
+ "incidents_recorded": 0
+}

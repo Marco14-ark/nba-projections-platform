@@ -1,0 +1,82 @@
+{
+ "shadow": "STACK_V17_BOX_VOLUME",
+ "since": "2026-12-06T23:29:59.633101+00:00",
+ "rule": "Pre-registered (2026-12-06, before the shadow produced any snapshot):\n  sample   NBA games dated from the shadow's first snapshot on, whose tip has passed and whose final box is known; each\n           model scored on its OWN last snapshot created before tip; players who played and are projected by both.\n  success  with >= 30 NBA games:\n             PTS, FGA and 3PA mean |error| difference (V17 - Champion): game-clustered 95% CI upper bound < 0, AND\n             REB, AST and MIN mean |error| difference: CI upper bound <= +0.02, AND\n             game total mean |error| difference: CI upper bound <= +0.25 points.\n           Fewer games -> PENDING. Nothing is promoted automatically (a MEETS_CRITERIA result needs the owner's approval).\n  python scripts/eval/v17_compare.py OUT.json",
+ "games": 23,
+ "markets": {
+  "PTS": {
+   "n": 502,
+   "champion_mae": 4.477,
+   "v17_mae": 4.457,
+   "diff": -0.0198,
+   "ci95": [
+    -0.0491,
+    0.0072
+   ]
+  },
+  "FGA": {
+   "n": 502,
+   "champion_mae": 2.605,
+   "v17_mae": 2.584,
+   "diff": -0.0212,
+   "ci95": [
+    -0.0396,
+    -0.0053
+   ]
+  },
+  "3PA": {
+   "n": 502,
+   "champion_mae": 1.543,
+   "v17_mae": 1.527,
+   "diff": -0.0155,
+   "ci95": [
+    -0.0294,
+    -0.0045
+   ]
+  },
+  "REB": {
+   "n": 502,
+   "champion_mae": 1.793,
+   "v17_mae": 1.816,
+   "diff": 0.0227,
+   "ci95": [
+    0.0042,
+    0.0484
+   ]
+  },
+  "AST": {
+   "n": 502,
+   "champion_mae": 1.285,
+   "v17_mae": 1.282,
+   "diff": -0.0033,
+   "ci95": [
+    -0.0131,
+    0.0042
+   ]
+  },
+  "MIN": {
+   "n": 502,
+   "champion_mae": 4.664,
+   "v17_mae": 4.63,
+   "diff": -0.0345,
+   "ci95": [
+    -0.0791,
+    -0.0007
+   ]
+  }
+ },
+ "total": {
+  "games": 23,
+  "champion_mae": 15.57,
+  "v17_mae": 15.49,
+  "champion_bias": 4.03,
+  "v17_bias": 3.85,
+  "diff": -0.083,
+  "ci95": [
+   -0.3229,
+   0.1448
+  ]
+ },
+ "status": "PENDING",
+ "games_needed": 7
+}

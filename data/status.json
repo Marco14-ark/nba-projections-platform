@@ -1,0 +1,126 @@
+{
+ "run_finished_at": "2026-12-12T14:45:27+00:00",
+ "run_url": "https://github.com/Marco14-ark/nba-projections-platform/actions/runs/48982991494",
+ "runner": "GitHub Actions (ubuntu-latest)",
+ "steps": {
+  "probe": "success",
+  "fetch": "success",
+  "cycle": "success",
+  "export": "success",
+  "odds": "success",
+  "market_gate": "success",
+  "alt_results": "success",
+  "results_api": "success",
+  "scores": "success",
+  "credits": "success",
+  "odds_audit": "success",
+  "ledger": "success",
+  "photos": "success",
+  "props_audit": "success",
+  "settle_evals": "success",
+  "ledger_restore": "success",
+  "ledger_save": "success"
+ },
+ "sources": {
+  "schedule (cdn.nba.com)": {
+   "ok": true,
+   "http": 200
+  },
+  "boxscore (cdn.nba.com)": {
+   "ok": true,
+   "http": 200
+  },
+  "playbyplay (cdn.nba.com)": {
+   "ok": true,
+   "http": 200
+  },
+  "injury report PDF (ak-static.cms.nba.com)": {
+   "ok": true,
+   "http": 200
+  },
+  "team roster (stats.nba.com)": {
+   "ok": false,
+   "http": 0
+  },
+  "results: balldontlie games (free key required)": {
+   "ok": false,
+   "http": 401
+  },
+  "results: stats.nba.com boxscore": {
+   "ok": false,
+   "http": 0
+  }
+ },
+ "archive": {
+  "before": 356,
+  "added": 0,
+  "duplicates_in_archive": 0
+ },
+ "snapshots_frozen_this_run": 136,
+ "games_settled_this_run": 0,
+ "odds": {
+  "checked_at": "2026-12-12T14:37:25+00:00",
+  "pending_games": 8,
+  "providers": {
+   "sportsgameodds": {
+    "configured": false,
+    "state": "NO_KEY",
+    "decision": null,
+    "http": null,
+    "error": null,
+    "events": null,
+    "quotes": null,
+    "unmatched_players": null,
+    "last_fetch": null
+   },
+   "the_odds_api": {
+    "configured": true,
+    "state": "SKIPPED",
+    "decision": "PLAN24H(games=8, per_game=1.47, budget=-0.3); ",
+    "http": null,
+    "error": null,
+    "events": null,
+    "quotes": null,
+    "unmatched_players": null,
+    "last_fetch": {
+     "requested_at": "2026-12-12T06:44:17.822419+00:00",
+     "ok": 1,
+     "http_status": 200,
+     "error": null,
+     "n_events": 2,
+     "n_quotes": 88
+    }
+   },
+   "bovada": {
+    "configured": false,
+    "state": "DISABLED_TERMS",
+    "decision": null,
+    "http": null,
+    "error": null,
+    "events": null,
+    "quotes": null,
+    "unmatched_players": null,
+    "last_fetch": null
+   }
+  }
+ },
+ "settlement_this_run": [],
+ "cloud_settlements_total": {
+  "runs": 63,
+  "games": 173,
+  "first": "2026-11-15T03:29:23.496789+00:00"
+ },
+ "data_state": "FULL",
+ "data_source": {
+  "state": "FULL",
+  "at": "2026-12-12T14:14:02.663136+00:00",
+  "detail": []
+ },
+ "ok": true,
+ "errors": [],
+ "warnings": [
+  "optional source unavailable: team roster (stats.nba.com)",
+  "optional source unavailable: results: balldontlie games (free key required)",
+  "optional source unavailable: results: stats.nba.com boxscore"
+ ]
+}

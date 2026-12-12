@@ -1,0 +1,1404 @@
+{
+ "generated_at": "2026-12-12T14:42:25+00:00",
+ "primary_from": "2026-12-06",
+ "min_games": 30,
+ "note": "Diagn\u00f3stico descriptivo: no decide nada. Los veredictos son los de v43_prereg (copiados abajo sin cambios). Proyecci\u00f3n (medias) y probabilidades (distribuciones) se informan por separado.",
+ "D2": {
+  "primary": {
+   "nba_games": 27,
+   "params_last": [
+    0.7,
+    0.9
+   ],
+   "params_used": [
+    [
+     0.7,
+     0.85
+    ],
+    [
+     0.7,
+     0.9
+    ]
+   ],
+   "margin": {
+    "projection_mean": {
+     "champion": {
+      "mae": 14.26,
+      "bias": -1.35
+     },
+     "d2": {
+      "mae": 13.98,
+      "bias": -1.57
+     }
+    },
+    "probability": {
+     "crps": {
+      "champion": 10.373,
+      "d2": 10.218,
+      "diff": -0.1551,
+      "ci95": [
+       -0.5588,
+       0.2333
+      ]
+     },
+     "pit_quintiles": {
+      "champion": [
+       0.185,
+       0.333,
+       0.185,
+       0.037,
+       0.259
+      ],
+      "d2": [
+       0.259,
+       0.259,
+       0.111,
+       0.111,
+       0.259
+      ]
+     },
+     "coverage_50_80_95": {
+      "champion": [
+       0.444,
+       0.778,
+       0.852
+      ],
+      "d2": [
+       0.444,
+       0.741,
+       0.778
+      ]
+     },
+     "p_abs_margin_ge_20": {
+      "champion": 0.228,
+      "d2": 0.136,
+      "observed": 0.222
+     }
+    }
+   },
+   "moneyline": {
+    "champion": {
+     "brier": 0.2649,
+     "logloss": 0.7308,
+     "mean_p": 0.517,
+     "observed": 0.481,
+     "bands": [
+      {
+       "band": "0.00-0.20",
+       "n": 1,
+       "mean_p": 0.179,
+       "observed": 1.0
+      },
+      {
+       "band": "0.20-0.35",
+       "n": 2,
+       "mean_p": 0.309,
+       "observed": 0.0
+      },
+      {
+       "band": "0.35-0.50",
+       "n": 11,
+       "mean_p": 0.418,
+       "observed": 0.455
+      },
+      {
+       "band": "0.50-0.65",
+       "n": 5,
+       "mean_p": 0.552,
+       "observed": 0.6
+      },
+      {
+       "band": "0.65-0.80",
+       "n": 7,
+       "mean_p": 0.711,
+       "observed": 0.429
+      },
+      {
+       "band": "0.80-1.00",
+       "n": 1,
+       "mean_p": 0.834,
+       "observed": 1.0
+      }
+     ]
+    },
+    "d2": {
+     "brier": 0.2582,
+     "logloss": 0.7133,
+     "mean_p": 0.514,
+     "observed": 0.481,
+     "bands": [
+      {
+       "band": "0.20-0.35",
+       "n": 2,
+       "mean_p": 0.27,
+       "observed": 0.5
+      },
+      {
+       "band": "0.35-0.50",
+       "n": 12,
+       "mean_p": 0.429,
+       "observed": 0.417
+      },
+      {
+       "band": "0.50-0.65",
+       "n": 8,
+       "mean_p": 0.574,
+       "observed": 0.5
+      },
+      {
+       "band": "0.65-0.80",
+       "n": 5,
+       "mean_p": 0.721,
+       "observed": 0.6
+      }
+     ]
+    },
+    "brier_diff": {
+     "diff": -0.0067,
+     "ci95": [
+      -0.0184,
+      0.004
+     ]
+    },
+    "logloss_diff": {
+     "diff": -0.0175,
+     "ci95": [
+      -0.0472,
+      0.0091
+     ]
+    }
+   },
+   "total": {
+    "note": "D2 no modifica el total: mismas cifras para Champion y D2",
+    "n": 27,
+    "mae": 14.74,
+    "bias": 2.32,
+    "crps": 9.94,
+    "cover80": 0.852,
+    "pit_quintiles": [
+     0.259,
+     0.148,
+     0.185,
+     0.259,
+     0.148
+    ]
+   },
+   "team_totals": {
+    "note": "con D2 solo se pueden evaluar las MEDIAS impl\u00edcitas (home = (T + Z)/2); la distribuci\u00f3n exigir\u00eda las simulaciones conjuntas",
+    "n_team_games": 54,
+    "champion": {
+     "mae": 10.09,
+     "bias": 1.16,
+     "crps": 7.162,
+     "cover80": 0.778
+    },
+    "d2_implied_means": {
+     "mae": 9.93,
+     "bias": 1.16,
+     "diff": -0.165,
+     "ci95": [
+      -0.3916,
+      0.0204
+     ]
+    }
+   }
+  },
+  "exploratory_seen_data": {
+   "nba_games": 145,
+   "params_last": [
+    0.7,
+    0.85
+   ],
+   "params_used": [
+    [
+     0.7,
+     0.85
+    ],
+    [
+     0.7,
+     0.9
+    ],
+    [
+     0.7,
+     1.0
+    ],
+    [
+     0.75,
+     0.85
+    ],
+    [
+     0.8,
+     0.85
+    ],
+    [
+     1.0,
+     1.0
+    ]
+   ],
+   "margin": {
+    "projection_mean": {
+     "champion": {
+      "mae": 10.12,
+      "bias": 0.85
+     },
+     "d2": {
+      "mae": 9.99,
+      "bias": 0.48
+     }
+    },
+    "probability": {
+     "crps": {
+      "champion": 7.179,
+      "d2": 7.039,
+      "diff": -0.1402,
+      "ci95": [
+       -0.281,
+       0.0014
+      ]
+     },
+     "pit_quintiles": {
+      "champion": [
+       0.179,
+       0.255,
+       0.214,
+       0.207,
+       0.145
+      ],
+      "d2": [
+       0.179,
+       0.248,
+       0.193,
+       0.2,
+       0.179
+      ]
+     },
+     "coverage_50_80_95": {
+      "champion": [
+       0.628,
+       0.848,
+       0.986
+      ],
+      "d2": [
+       0.559,
+       0.814,
+       0.972
+      ]
+     },
+     "p_abs_margin_ge_20": {
+      "champion": 0.239,
+      "d2": 0.176,
+      "observed": 0.145
+     }
+    }
+   },
+   "moneyline": {
+    "champion": {
+     "brier": 0.2314,
+     "logloss": 0.6545,
+     "mean_p": 0.536,
+     "observed": 0.503,
+     "bands": [
+      {
+       "band": "0.00-0.20",
+       "n": 4,
+       "mean_p": 0.164,
+       "observed": 0.25
+      },
+      {
+       "band": "0.20-0.35",
+       "n": 25,
+       "mean_p": 0.289,
+       "observed": 0.28
+      },
+      {
+       "band": "0.35-0.50",
+       "n": 32,
+       "mean_p": 0.435,
+       "observed": 0.5
+      },
+      {
+       "band": "0.50-0.65",
+       "n": 37,
+       "mean_p": 0.579,
+       "observed": 0.514
+      },
+      {
+       "band": "0.65-0.80",
+       "n": 42,
+       "mean_p": 0.72,
+       "observed": 0.595
+      },
+      {
+       "band": "0.80-1.00",
+       "n": 5,
+       "mean_p": 0.84,
+       "observed": 1.0
+      }
+     ]
+    },
+    "d2": {
+     "brier": 0.2313,
+     "logloss": 0.6543,
+     "mean_p": 0.53,
+     "observed": 0.503,
+     "bands": [
+      {
+       "band": "0.00-0.20",
+       "n": 3,
+       "mean_p": 0.172,
+       "observed": 0.333
+      },
+      {
+       "band": "0.20-0.35",
+       "n": 22,
+       "mean_p": 0.29,
+       "observed": 0.273
+      },
+      {
+       "band": "0.35-0.50",
+       "n": 39,
+       "mean_p": 0.44,
+       "observed": 0.436
+      },
+      {
+       "band": "0.50-0.65",
+       "n": 41,
+       "mean_p": 0.587,
+       "observed": 0.537
+      },
+      {
+       "band": "0.65-0.80",
+       "n": 37,
+       "mean_p": 0.712,
+       "observed": 0.649
+      },
+      {
+       "band": "0.80-1.00",
+       "n": 3,
+       "mean_p": 0.822,
+       "observed": 1.0
+      }
+     ]
+    },
+    "brier_diff": {
+     "diff": -0.0001,
+     "ci95": [
+      -0.0032,
+      0.0032
+     ]
+    },
+    "logloss_diff": {
+     "diff": -0.0002,
+     "ci95": [
+      -0.0089,
+      0.0084
+     ]
+    }
+   },
+   "total": {
+    "note": "D2 no modifica el total: mismas cifras para Champion y D2",
+    "n": 145,
+    "mae": 15.64,
+    "bias": 4.41,
+    "crps": 11.084,
+    "cover80": 0.752,
+    "pit_quintiles": [
+     0.29,
+     0.207,
+     0.221,
+     0.131,
+     0.152
+    ]
+   },
+   "team_totals": {
+    "note": "con D2 solo se pueden evaluar las MEDIAS impl\u00edcitas (home = (T + Z)/2); la distribuci\u00f3n exigir\u00eda las simulaciones conjuntas",
+    "n_team_games": 290,
+    "champion": {
+     "mae": 9.48,
+     "bias": 2.2,
+     "crps": 6.611,
+     "cover80": 0.821
+    },
+    "d2_implied_means": {
+     "mae": 9.46,
+     "bias": 2.2,
+     "diff": -0.0216,
+     "ci95": [
+      -0.092,
+      0.0451
+     ]
+    }
+   }
+  }
+ },
+ "A1": {
+  "primary": {
+   "nba_games": 27,
+   "beta_last": -0.3553,
+   "T1": {
+    "player_games": 100,
+    "projection_mean": {
+     "champion": {
+      "mae": 6.277,
+      "bias": -1.991
+     },
+     "a1": {
+      "mae": 6.162,
+      "bias": -1.448
+     },
+     "mae_diff": {
+      "diff": -0.1148,
+      "ci95": [
+       -0.2661,
+       0.0446
+      ]
+     }
+    },
+    "probability": {
+     "crps": {
+      "n": 100,
+      "champion": 4.617,
+      "a1": 4.483,
+      "diff": -0.1345,
+      "ci95": [
+       -0.2393,
+       -0.027
+      ]
+     },
+     "over_at_champion_fair_line": {
+      "n": 100,
+      "champion": {
+       "brier": 0.2515,
+       "logloss": 0.6962,
+       "mean_p": 0.471,
+       "observed": 0.53,
+       "bands": [
+        {
+         "band": "0.40-0.50",
+         "n": 100,
+         "mean_p": 0.471,
+         "observed": 0.53
+        }
+       ]
+      },
+      "a1": {
+       "brier": 0.2453,
+       "logloss": 0.6836,
+       "mean_p": 0.501,
+       "observed": 0.53,
+       "bands": [
+        {
+         "band": "0.30-0.40",
+         "n": 4,
+         "mean_p": 0.373,
+         "observed": 0.0
+        },
+        {
+         "band": "0.40-0.50",
+         "n": 43,
+         "mean_p": 0.471,
+         "observed": 0.558
+        },
+        {
+         "band": "0.50-0.60",
+         "n": 53,
+         "mean_p": 0.534,
+         "observed": 0.547
+        }
+       ]
+      },
+      "brier_diff": {
+       "diff": -0.0062,
+       "ci95": [
+        -0.0144,
+        0.0023
+       ]
+      }
+     }
+    }
+   },
+   "ALL": {
+    "player_games": 713,
+    "projection_mean": {
+     "champion": {
+      "mae": 4.036,
+      "bias": 0.076
+     },
+     "a1": {
+      "mae": 3.985,
+      "bias": 0.158
+     },
+     "mae_diff": {
+      "diff": -0.0516,
+      "ci95": [
+       -0.0916,
+       -0.0086
+      ]
+     }
+    },
+    "probability": {
+     "crps": {
+      "n": 713,
+      "champion": 2.716,
+      "a1": 2.676,
+      "diff": -0.0395,
+      "ci95": [
+       -0.062,
+       -0.0162
+      ]
+     },
+     "over_at_champion_fair_line": {
+      "n": 713,
+      "champion": {
+       "brier": 0.2284,
+       "logloss": 0.6469,
+       "mean_p": 0.418,
+       "observed": 0.388,
+       "bands": [
+        {
+         "band": "0.00-0.10",
+         "n": 9,
+         "mean_p": 0.075,
+         "observed": 0.0
+        },
+        {
+         "band": "0.10-0.20",
+         "n": 46,
+         "mean_p": 0.151,
+         "observed": 0.152
+        },
+        {
+         "band": "0.20-0.30",
+         "n": 45,
+         "mean_p": 0.25,
+         "observed": 0.222
+        },
+        {
+         "band": "0.30-0.40",
+         "n": 38,
+         "mean_p": 0.357,
+         "observed": 0.316
+        },
+        {
+         "band": "0.40-0.50",
+         "n": 573,
+         "mean_p": 0.462,
+         "observed": 0.433
+        },
+        {
+         "band": "0.50-0.60",
+         "n": 2,
+         "mean_p": 0.5,
+         "observed": 0.0
+        }
+       ]
+      },
+      "a1": {
+       "brier": 0.2231,
+       "logloss": 0.6359,
+       "mean_p": 0.42,
+       "observed": 0.388,
+       "bands": [
+        {
+         "band": "0.00-0.10",
+         "n": 9,
+         "mean_p": 0.075,
+         "observed": 0.0
+        },
+        {
+         "band": "0.10-0.20",
+         "n": 46,
+         "mean_p": 0.151,
+         "observed": 0.152
+        },
+        {
+         "band": "0.20-0.30",
+         "n": 49,
+         "mean_p": 0.253,
+         "observed": 0.224
+        },
+        {
+         "band": "0.30-0.40",
+         "n": 87,
+         "mean_p": 0.363,
+         "observed": 0.195
+        },
+        {
+         "band": "0.40-0.50",
+         "n": 407,
+         "mean_p": 0.457,
+         "observed": 0.442
+        },
+        {
+         "band": "0.50-0.60",
+         "n": 115,
+         "mean_p": 0.534,
+         "observed": 0.539
+        }
+       ]
+      },
+      "brier_diff": {
+       "diff": -0.0053,
+       "ci95": [
+        -0.0079,
+        -0.0026
+       ]
+      }
+     }
+    }
+   }
+  },
+  "exploratory_seen_data": {
+   "nba_games": 149,
+   "beta_last": -0.31,
+   "T1": {
+    "player_games": 461,
+    "projection_mean": {
+     "champion": {
+      "mae": 6.042,
+      "bias": -0.882
+     },
+     "a1": {
+      "mae": 5.984,
+      "bias": -0.644
+     },
+     "mae_diff": {
+      "diff": -0.0576,
+      "ci95": [
+       -0.1007,
+       -0.0164
+      ]
+     }
+    },
+    "probability": {
+     "crps": {
+      "n": 451,
+      "champion": 4.261,
+      "a1": 4.205,
+      "diff": -0.056,
+      "ci95": [
+       -0.0858,
+       -0.0284
+      ]
+     },
+     "over_at_champion_fair_line": {
+      "n": 451,
+      "champion": {
+       "brier": 0.2525,
+       "logloss": 0.6982,
+       "mean_p": 0.472,
+       "observed": 0.534,
+       "bands": [
+        {
+         "band": "0.40-0.50",
+         "n": 451,
+         "mean_p": 0.472,
+         "observed": 0.534
+        }
+       ]
+      },
+      "a1": {
+       "brier": 0.2484,
+       "logloss": 0.6899,
+       "mean_p": 0.484,
+       "observed": 0.534,
+       "bands": [
+        {
+         "band": "0.30-0.40",
+         "n": 6,
+         "mean_p": 0.385,
+         "observed": 0.167
+        },
+        {
+         "band": "0.40-0.50",
+         "n": 341,
+         "mean_p": 0.471,
+         "observed": 0.51
+        },
+        {
+         "band": "0.50-0.60",
+         "n": 104,
+         "mean_p": 0.533,
+         "observed": 0.635
+        }
+       ]
+      },
+      "brier_diff": {
+       "diff": -0.0041,
+       "ci95": [
+        -0.0067,
+        -0.0016
+       ]
+      }
+     }
+    }
+   },
+   "ALL": {
+    "player_games": 3851,
+    "projection_mean": {
+     "champion": {
+      "mae": 4.033,
+      "bias": 0.183
+     },
+     "a1": {
+      "mae": 4.005,
+      "bias": 0.132
+     },
+     "mae_diff": {
+      "diff": -0.0281,
+      "ci95": [
+       -0.0415,
+       -0.0145
+      ]
+     }
+    },
+    "probability": {
+     "crps": {
+      "n": 3778,
+      "champion": 2.712,
+      "a1": 2.697,
+      "diff": -0.0153,
+      "ci95": [
+       -0.0233,
+       -0.0072
+      ]
+     },
+     "over_at_champion_fair_line": {
+      "n": 3778,
+      "champion": {
+       "brier": 0.2318,
+       "logloss": 0.6551,
+       "mean_p": 0.425,
+       "observed": 0.393,
+       "bands": [
+        {
+         "band": "0.00-0.10",
+         "n": 46,
+         "mean_p": 0.078,
+         "observed": 0.13
+        },
+        {
+         "band": "0.10-0.20",
+         "n": 163,
+         "mean_p": 0.155,
+         "observed": 0.153
+        },
+        {
+         "band": "0.20-0.30",
+         "n": 214,
+         "mean_p": 0.25,
+         "observed": 0.206
+        },
+        {
+         "band": "0.30-0.40",
+         "n": 268,
+         "mean_p": 0.357,
+         "observed": 0.272
+        },
+        {
+         "band": "0.40-0.50",
+         "n": 3082,
+         "mean_p": 0.462,
+         "observed": 0.433
+        },
+        {
+         "band": "0.50-0.60",
+         "n": 5,
+         "mean_p": 0.5,
+         "observed": 0.4
+        }
+       ]
+      },
+      "a1": {
+       "brier": 0.2298,
+       "logloss": 0.651,
+       "mean_p": 0.418,
+       "observed": 0.393,
+       "bands": [
+        {
+         "band": "0.00-0.10",
+         "n": 46,
+         "mean_p": 0.078,
+         "observed": 0.13
+        },
+        {
+         "band": "0.10-0.20",
+         "n": 163,
+         "mean_p": 0.155,
+         "observed": 0.153
+        },
+        {
+         "band": "0.20-0.30",
+         "n": 228,
+         "mean_p": 0.252,
+         "observed": 0.219
+        },
+        {
+         "band": "0.30-0.40",
+         "n": 549,
+         "mean_p": 0.362,
+         "observed": 0.308
+        },
+        {
+         "band": "0.40-0.50",
+         "n": 2610,
+         "mean_p": 0.459,
+         "observed": 0.428
+        },
+        {
+         "band": "0.50-0.60",
+         "n": 181,
+         "mean_p": 0.53,
+         "observed": 0.652
+        },
+        {
+         "band": "0.60-1.00",
+         "n": 1,
+         "mean_p": 0.611,
+         "observed": 0.0
+        }
+       ]
+      },
+      "brier_diff": {
+       "diff": -0.002,
+       "ci95": [
+        -0.003,
+        -0.0011
+       ]
+      }
+     }
+    }
+   }
+  },
+  "coherence_note": "A1 cambia solo PTS: PRA, PR, PA y los puntos del equipo dejar\u00edan de sumar. No se publica como ajuste posterior."
+ },
+ "data_quality": {
+  "D2:no_margin_distribution": 4,
+  "D2:conditional_publication_(label_may_not_match_reality)": 7,
+  "A1:no_PTS_distribution_(no_CRPS)": 73,
+  "A1:prior_volume_below_3_(kept_as_champion)": 720,
+  "A1:fewer_than_5_prior_games_(kept_as_champion)": 397,
+  "A1:projected_player_not_in_box": 11
+ },
+ "operations": {
+  "games": 27,
+  "rows": [
+   {
+    "game_id": "0022601205",
+    "tip_utc": "2026-12-06T20:30:00+00:00",
+    "champion_last_snapshot_lead_min": 25.9,
+    "last_evaluation_lead_min": 7.4,
+    "windows": [
+     "15M",
+     "30M",
+     "6H",
+     "90M",
+     "EVENT",
+     "INITIAL",
+     "RECHECK"
+    ],
+    "STACK_V16_A2_STARTERS_last_snapshot_lead_min": 25.4,
+    "STACK_V11_STARTERS_last_snapshot_lead_min": 25.1,
+    "STACK_V14_USAGE_last_snapshot_lead_min": 24.7,
+    "STACK_V15_EST_RATES_last_snapshot_lead_min": 24.4
+   },
+   {
+    "game_id": "0022601206",
+    "tip_utc": "2026-12-06T22:00:00+00:00",
+    "champion_last_snapshot_lead_min": 29.6,
+    "last_evaluation_lead_min": 7.4,
+    "windows": [
+     "15M",
+     "30M",
+     "6H",
+     "90M",
+     "EVENT",
+     "INITIAL",
+     "RECHECK"
+    ],
+    "STACK_V16_A2_STARTERS_last_snapshot_lead_min": 28.8,
+    "STACK_V11_STARTERS_last_snapshot_lead_min": 28.3,
+    "STACK_V14_USAGE_last_snapshot_lead_min": 27.8,
+    "STACK_V15_EST_RATES_last_snapshot_lead_min": 27.3
+   },
+   {
+    "game_id": "0022601207",
+    "tip_utc": "2026-12-06T23:00:00+00:00",
+    "champion_last_snapshot_lead_min": 31.7,
+    "last_evaluation_lead_min": 7.6,
+    "windows": [
+     "15M",
+     "30M",
+     "6H",
+     "90M",
+     "EVENT",
+     "INITIAL",
+     "RECHECK"
+    ],
+    "STACK_V16_A2_STARTERS_last_snapshot_lead_min": 30.6,
+    "STACK_V11_STARTERS_last_snapshot_lead_min": 30.0,
+    "STACK_V14_USAGE_last_snapshot_lead_min": 29.3,
+    "STACK_V15_EST_RATES_last_snapshot_lead_min": 28.7
+   },
+   {
+    "game_id": "0022601208",
+    "tip_utc": "2026-12-06T23:00:00+00:00",
+    "champion_last_snapshot_lead_min": 89.6,
+    "last_evaluation_lead_min": 7.6,
+    "windows": [
+     "15M",
+     "30M",
+     "6H",
+     "90M",
+     "EVENT",
+     "INITIAL",
+     "RECHECK"
+    ],
+    "STACK_V16_A2_STARTERS_last_snapshot_lead_min": 88.8,
+    "STACK_V11_STARTERS_last_snapshot_lead_min": 88.3,
+    "STACK_V14_USAGE_last_snapshot_lead_min": 87.8,
+    "STACK_V15_EST_RATES_last_snapshot_lead_min": 87.3
+   },
+   {
+    "game_id": "0022601209",
+    "tip_utc": "2026-12-07T00:00:00+00:00",
+    "champion_last_snapshot_lead_min": 82.2,
+    "last_evaluation_lead_min": 7.6,
+    "windows": [
+     "15M",
+     "30M",
+     "6H",
+     "90M",
+     "EVENT",
+     "INITIAL",
+     "RECHECK"
+    ],
+    "STACK_V16_A2_STARTERS_last_snapshot_lead_min": 81.8,
+    "STACK_V11_STARTERS_last_snapshot_lead_min": 81.5,
+    "STACK_V14_USAGE_last_snapshot_lead_min": 81.2,
+    "STACK_V15_EST_RATES_last_snapshot_lead_min": 80.9
+   },
+   {
+    "game_id": "0022601210",
+    "tip_utc": "2026-12-07T00:00:00+00:00",
+    "champion_last_snapshot_lead_min": 35.3,
+    "last_evaluation_lead_min": 7.6,
+    "windows": [
+     "15M",
+     "30M",
+     "6H",
+     "90M",
+     "EVENT",
+     "INITIAL",
+     "RECHECK"
+    ],
+    "STACK_V16_A2_STARTERS_last_snapshot_lead_min": 34.0,
+    "STACK_V11_STARTERS_last_snapshot_lead_min": 33.2,
+    "STACK_V14_USAGE_last_snapshot_lead_min": 32.4,
+    "STACK_V15_EST_RATES_last_snapshot_lead_min": 31.6
+   },
+   {
+    "game_id": "0022601211",
+    "tip_utc": "2026-12-07T02:00:00+00:00",
+    "champion_last_snapshot_lead_min": 775.6,
+    "last_evaluation_lead_min": 7.5,
+    "windows": [
+     "15M",
+     "30M",
+     "6H",
+     "90M",
+     "EVENT",
+     "INITIAL",
+     "RECHECK"
+    ],
+    "STACK_V16_A2_STARTERS_last_snapshot_lead_min": 775.0,
+    "STACK_V11_STARTERS_last_snapshot_lead_min": 774.6,
+    "STACK_V14_USAGE_last_snapshot_lead_min": 774.1,
+    "STACK_V15_EST_RATES_last_snapshot_lead_min": 773.7
+   },
+   {
+    "game_id": "0022601212",
+    "tip_utc": "2026-12-08T00:00:00+00:00",
+    "champion_last_snapshot_lead_min": 55.0,
+    "last_evaluation_lead_min": 7.4,
+    "windows": [
+     "15M",
+     "30M",
+     "6H",
+     "90M",
+     "EVENT",
+     "INITIAL",
+     "RECHECK"
+    ],
+    "STACK_V16_A2_STARTERS_last_snapshot_lead_min": 54.6,
+    "STACK_V11_STARTERS_last_snapshot_lead_min": 54.3,
+    "STACK_V14_USAGE_last_snapshot_lead_min": 54.0,
+    "STACK_V15_EST_RATES_last_snapshot_lead_min": 53.7
+   },
+   {
+    "game_id": "0022601213",
+    "tip_utc": "2026-12-08T00:30:00+00:00",
+    "champion_last_snapshot_lead_min": 37.7,
+    "last_evaluation_lead_min": 7.1,
+    "windows": [
+     "15M",
+     "30M",
+     "6H",
+     "90M",
+     "EVENT",
+     "INITIAL",
+     "RECHECK"
+    ],
+    "STACK_V16_A2_STARTERS_last_snapshot_lead_min": 37.2,
+    "STACK_V11_STARTERS_last_snapshot_lead_min": 36.9,
+    "STACK_V14_USAGE_last_snapshot_lead_min": 36.5,
+    "STACK_V15_EST_RATES_last_snapshot_lead_min": 36.2
+   },
+   {
+    "game_id": "0022601214",
+    "tip_utc": "2026-12-08T01:00:00+00:00",
+    "champion_last_snapshot_lead_min": 37.6,
+    "last_evaluation_lead_min": 7.2,
+    "windows": [
+     "15M",
+     "30M",
+     "6H",
+     "90M",
+     "EVENT",
+     "INITIAL",
+     "RECHECK"
+    ],
+    "STACK_V16_A2_STARTERS_last_snapshot_lead_min": 37.0,
+    "STACK_V11_STARTERS_last_snapshot_lead_min": 36.7,
+    "STACK_V14_USAGE_last_snapshot_lead_min": 36.4,
+    "STACK_V15_EST_RATES_last_snapshot_lead_min": 36.0
+   },
+   {
+    "game_id": "0022601215",
+    "tip_utc": "2026-12-08T01:00:00+00:00",
+    "champion_last_snapshot_lead_min": 55.6,
+    "last_evaluation_lead_min": 7.2,
+    "windows": [
+     "15M",
+     "30M",
+     "6H",
+     "90M",
+     "EVENT",
+     "INITIAL",
+     "RECHECK"
+    ],
+    "STACK_V16_A2_STARTERS_last_snapshot_lead_min": 54.9,
+    "STACK_V11_STARTERS_last_snapshot_lead_min": 54.5,
+    "STACK_V14_USAGE_last_snapshot_lead_min": 54.0,
+    "STACK_V15_EST_RATES_last_snapshot_lead_min": 53.6
+   },
+   {
+    "game_id": "0022601229",
+    "tip_utc": "2026-12-09T00:00:00+00:00",
+    "champion_last_snapshot_lead_min": 19.3,
+    "last_evaluation_lead_min": 18.7,
+    "windows": [
+     "INITIAL"
+    ],
+    "STACK_V16_A2_STARTERS_last_snapshot_lead_min": 18.1,
+    "STACK_V11_STARTERS_last_snapshot_lead_min": 17.4,
+    "STACK_V14_USAGE_last_snapshot_lead_min": 16.6,
+    "STACK_V15_EST_RATES_last_snapshot_lead_min": 15.9
+   },
+   {
+    "game_id": "0022601230",
+    "tip_utc": "2026-12-09T02:30:00+00:00",
+    "champion_last_snapshot_lead_min": 26.0,
+    "last_evaluation_lead_min": 6.4,
+    "windows": [
+     "15M",
+     "30M",
+     "6H",
+     "90M",
+     "INITIAL"
+    ],
+    "STACK_V16_A2_STARTERS_last_snapshot_lead_min": 25.4,
+    "STACK_V11_STARTERS_last_snapshot_lead_min": 25.1,
+    "STACK_V14_USAGE_last_snapshot_lead_min": 24.8,
+    "STACK_V15_EST_RATES_last_snapshot_lead_min": 24.4
+   },
+   {
+    "game_id": "0022601216",
+    "tip_utc": "2026-12-11T00:00:00+00:00",
+    "champion_last_snapshot_lead_min": 120.3,
+    "last_evaluation_lead_min": 6.9,
+    "windows": [
+     "15M",
+     "30M",
+     "6H",
+     "90M",
+     "EVENT",
+     "INITIAL",
+     "RECHECK"
+    ],
+    "STACK_V16_A2_STARTERS_last_snapshot_lead_min": 119.6,
+    "STACK_V11_STARTERS_last_snapshot_lead_min": 119.2,
+    "STACK_V14_USAGE_last_snapshot_lead_min": 118.7,
+    "STACK_V15_EST_RATES_last_snapshot_lead_min": 118.3
+   },
+   {
+    "game_id": "0022601217",
+    "tip_utc": "2026-12-11T00:00:00+00:00",
+    "champion_last_snapshot_lead_min": 352.4,
+    "last_evaluation_lead_min": 6.9,
+    "windows": [
+     "15M",
+     "30M",
+     "6H",
+     "90M",
+     "EVENT",
+     "INITIAL",
+     "RECHECK"
+    ],
+    "STACK_V16_A2_STARTERS_last_snapshot_lead_min": 351.2,
+    "STACK_V11_STARTERS_last_snapshot_lead_min": 350.5,
+    "STACK_V14_USAGE_last_snapshot_lead_min": 349.7,
+    "STACK_V15_EST_RATES_last_snapshot_lead_min": 348.9
+   },
+   {
+    "game_id": "0022601218",
+    "tip_utc": "2026-12-11T00:00:00+00:00",
+    "champion_last_snapshot_lead_min": 54.3,
+    "last_evaluation_lead_min": 6.9,
+    "windows": [
+     "15M",
+     "30M",
+     "6H",
+     "90M",
+     "EVENT",
+     "INITIAL",
+     "RECHECK"
+    ],
+    "STACK_V16_A2_STARTERS_last_snapshot_lead_min": 53.6,
+    "STACK_V11_STARTERS_last_snapshot_lead_min": 53.1,
+    "STACK_V14_USAGE_last_snapshot_lead_min": 52.6,
+    "STACK_V15_EST_RATES_last_snapshot_lead_min": 52.2
+   },
+   {
+    "game_id": "0022601227",
+    "tip_utc": "2026-12-11T00:00:00+00:00",
+    "champion_last_snapshot_lead_min": 84.8,
+    "last_evaluation_lead_min": 6.9,
+    "windows": [
+     "15M",
+     "30M",
+     "6H",
+     "90M",
+     "EVENT",
+     "INITIAL",
+     "RECHECK"
+    ],
+    "STACK_V16_A2_STARTERS_last_snapshot_lead_min": 84.4,
+    "STACK_V11_STARTERS_last_snapshot_lead_min": 84.2,
+    "STACK_V14_USAGE_last_snapshot_lead_min": 83.9,
+    "STACK_V15_EST_RATES_last_snapshot_lead_min": 83.7
+   },
+   {
+    "game_id": "0022601219",
+    "tip_utc": "2026-12-11T00:30:00+00:00",
+    "champion_last_snapshot_lead_min": 53.0,
+    "last_evaluation_lead_min": 7.2,
+    "windows": [
+     "15M",
+     "6H",
+     "90M",
+     "EVENT",
+     "INITIAL",
+     "RECHECK"
+    ],
+    "STACK_V16_A2_STARTERS_last_snapshot_lead_min": 52.5,
+    "STACK_V11_STARTERS_last_snapshot_lead_min": 52.1,
+    "STACK_V14_USAGE_last_snapshot_lead_min": 51.7,
+    "STACK_V15_EST_RATES_last_snapshot_lead_min": 51.3
+   },
+   {
+    "game_id": "0022601220",
+    "tip_utc": "2026-12-11T00:30:00+00:00",
+    "champion_last_snapshot_lead_min": 7.6,
+    "last_evaluation_lead_min": 7.2,
+    "windows": [
+     "15M",
+     "6H",
+     "90M",
+     "EVENT",
+     "INITIAL",
+     "RECHECK"
+    ],
+    "STACK_V16_A2_STARTERS_last_snapshot_lead_min": 7.1,
+    "STACK_V11_STARTERS_last_snapshot_lead_min": 6.9,
+    "STACK_V14_USAGE_last_snapshot_lead_min": 6.6,
+    "STACK_V15_EST_RATES_last_snapshot_lead_min": 6.3
+   },
+   {
+    "game_id": "0022601221",
+    "tip_utc": "2026-12-11T01:00:00+00:00",
+    "champion_last_snapshot_lead_min": 37.6,
+    "last_evaluation_lead_min": 12.9,
+    "windows": [
+     "15M",
+     "30M",
+     "6H",
+     "90M",
+     "EVENT",
+     "INITIAL",
+     "RECHECK"
+    ],
+    "STACK_V16_A2_STARTERS_last_snapshot_lead_min": 37.1,
+    "STACK_V11_STARTERS_last_snapshot_lead_min": 36.9,
+    "STACK_V14_USAGE_last_snapshot_lead_min": 36.6,
+    "STACK_V15_EST_RATES_last_snapshot_lead_min": 36.3
+   },
+   {
+    "game_id": "0022601228",
+    "tip_utc": "2026-12-11T01:00:00+00:00",
+    "champion_last_snapshot_lead_min": 37.6,
+    "last_evaluation_lead_min": 12.9,
+    "windows": [
+     "15M",
+     "30M",
+     "6H",
+     "90M",
+     "EVENT",
+     "INITIAL",
+     "RECHECK"
+    ],
+    "STACK_V16_A2_STARTERS_last_snapshot_lead_min": 37.1,
+    "STACK_V11_STARTERS_last_snapshot_lead_min": 36.9,
+    "STACK_V14_USAGE_last_snapshot_lead_min": 36.6,
+    "STACK_V15_EST_RATES_last_snapshot_lead_min": 36.3
+   },
+   {
+    "game_id": "0022601222",
+    "tip_utc": "2026-12-11T02:00:00+00:00",
+    "champion_last_snapshot_lead_min": 25.6,
+    "last_evaluation_lead_min": 6.8,
+    "windows": [
+     "15M",
+     "30M",
+     "6H",
+     "90M",
+     "EVENT",
+     "INITIAL",
+     "RECHECK"
+    ],
+    "STACK_V16_A2_STARTERS_last_snapshot_lead_min": 25.1,
+    "STACK_V11_STARTERS_last_snapshot_lead_min": 24.8,
+    "STACK_V14_USAGE_last_snapshot_lead_min": 24.5,
+    "STACK_V15_EST_RATES_last_snapshot_lead_min": 24.2
+   },
+   {
+    "game_id": "0022601223",
+    "tip_utc": "2026-12-11T03:00:00+00:00",
+    "champion_last_snapshot_lead_min": 25.8,
+    "last_evaluation_lead_min": 7.3,
+    "windows": [
+     "15M",
+     "30M",
+     "6H",
+     "90M",
+     "EVENT",
+     "INITIAL",
+     "RECHECK"
+    ],
+    "STACK_V16_A2_STARTERS_last_snapshot_lead_min": 25.4,
+    "STACK_V11_STARTERS_last_snapshot_lead_min": 25.1,
+    "STACK_V14_USAGE_last_snapshot_lead_min": 24.8,
+    "STACK_V15_EST_RATES_last_snapshot_lead_min": 24.5
+   },
+   {
+    "game_id": "0022601224",
+    "tip_utc": "2026-12-11T03:00:00+00:00",
+    "champion_last_snapshot_lead_min": 67.4,
+    "last_evaluation_lead_min": 7.3,
+    "windows": [
+     "15M",
+     "30M",
+     "6H",
+     "90M",
+     "EVENT",
+     "INITIAL",
+     "RECHECK"
+    ],
+    "STACK_V16_A2_STARTERS_last_snapshot_lead_min": 66.7,
+    "STACK_V11_STARTERS_last_snapshot_lead_min": 66.2,
+    "STACK_V14_USAGE_last_snapshot_lead_min": 65.7,
+    "STACK_V15_EST_RATES_last_snapshot_lead_min": 65.3
+   },
+   {
+    "game_id": "0022601225",
+    "tip_utc": "2026-12-11T03:00:00+00:00",
+    "champion_last_snapshot_lead_min": 412.8,
+    "last_evaluation_lead_min": 7.3,
+    "windows": [
+     "15M",
+     "30M",
+     "6H",
+     "90M",
+     "EVENT",
+     "INITIAL",
+     "RECHECK"
+    ],
+    "STACK_V16_A2_STARTERS_last_snapshot_lead_min": 412.3,
+    "STACK_V11_STARTERS_last_snapshot_lead_min": 412.0,
+    "STACK_V14_USAGE_last_snapshot_lead_min": 411.6,
+    "STACK_V15_EST_RATES_last_snapshot_lead_min": 411.3
+   },
+   {
+    "game_id": "0022601226",
+    "tip_utc": "2026-12-11T03:30:00+00:00",
+    "champion_last_snapshot_lead_min": 55.8,
+    "last_evaluation_lead_min": 6.8,
+    "windows": [
+     "15M",
+     "30M",
+     "6H",
+     "90M",
+     "EVENT",
+     "INITIAL",
+     "RECHECK"
+    ],
+    "STACK_V16_A2_STARTERS_last_snapshot_lead_min": 55.4,
+    "STACK_V11_STARTERS_last_snapshot_lead_min": 55.1,
+    "STACK_V14_USAGE_last_snapshot_lead_min": 54.8,
+    "STACK_V15_EST_RATES_last_snapshot_lead_min": 54.5
+   },
+   {
+    "game_id": "0062600001",
+    "tip_utc": "2026-12-12T01:00:00+00:00",
+    "champion_last_snapshot_lead_min": 24.8,
+    "last_evaluation_lead_min": 6.2,
+    "windows": [
+     "15M",
+     "30M",
+     "6H",
+     "90M",
+     "EVENT",
+     "INITIAL",
+     "RECHECK"
+    ],
+    "STACK_V16_A2_STARTERS_last_snapshot_lead_min": 364.3,
+    "STACK_V11_STARTERS_last_snapshot_lead_min": 363.3,
+    "STACK_V14_USAGE_last_snapshot_lead_min": 23.4,
+    "STACK_V15_EST_RATES_last_snapshot_lead_min": 361.2
+   }
+  ],
+  "games_with_15M_window": 26,
+  "games_last_evaluation_within_15_min": 26
+ },
+ "verdicts_from_prereg": {
+  "D2": {
+   "verdict": "PENDING",
+   "games_needed": 3
+  },
+  "A1": {
+   "verdict": "PENDING",
+   "games_needed": 3
+  }
+ },
+ "consistent_with_prereg": true
+}

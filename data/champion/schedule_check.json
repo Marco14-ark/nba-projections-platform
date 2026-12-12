@@ -1,0 +1,138 @@
+{
+ "checked_at": "2026-12-11T16:09:49.367066+00:00",
+ "horizon_h": 72,
+ "tolerance_min": 20,
+ "sources": {
+  "the_odds_api_events": {
+   "events": 1,
+   "error": null
+  },
+  "highlightly": {
+   "events": 9,
+   "error": null
+  }
+ },
+ "games": {
+  "0062600001": {
+   "state": "VERIFIED",
+   "sources": [
+    "highlightly",
+    "the_odds_api_events"
+   ],
+   "delta_min": {
+    "the_odds_api_events": 10,
+    "highlightly": 0
+   }
+  },
+  "0022600341": {
+   "state": "VERIFIED",
+   "sources": [
+    "highlightly"
+   ],
+   "delta_min": {
+    "highlightly": 0
+   }
+  },
+  "0022600342": {
+   "state": "VERIFIED",
+   "sources": [
+    "highlightly"
+   ],
+   "delta_min": {
+    "highlightly": 0
+   }
+  },
+  "0022600343": {
+   "state": "VERIFIED",
+   "sources": [
+    "highlightly"
+   ],
+   "delta_min": {
+    "highlightly": 0
+   }
+  },
+  "0022600344": {
+   "state": "VERIFIED",
+   "sources": [
+    "highlightly"
+   ],
+   "delta_min": {
+    "highlightly": 0
+   }
+  },
+  "0022600345": {
+   "state": "VERIFIED",
+   "sources": [
+    "highlightly"
+   ],
+   "delta_min": {
+    "highlightly": 0
+   }
+  },
+  "0022600346": {
+   "state": "VERIFIED",
+   "sources": [
+    "highlightly"
+   ],
+   "delta_min": {
+    "highlightly": 0
+   }
+  },
+  "0022600347": {
+   "state": "VERIFIED",
+   "sources": [
+    "highlightly"
+   ],
+   "delta_min": {
+    "highlightly": 0
+   }
+  },
+  "0022600348": {
+   "state": "VERIFIED",
+   "sources": [
+    "highlightly"
+   ],
+   "delta_min": {
+    "highlightly": 0
+   }
+  },
+  "0022600349": {
+   "state": "NOT_LISTED",
+   "sources": [],
+   "delta_min": {}
+  },
+  "0022600350": {
+   "state": "NOT_LISTED",
+   "sources": [],
+   "delta_min": {}
+  },
+  "0022600351": {
+   "state": "NOT_LISTED",
+   "sources": [],
+   "delta_min": {}
+  },
+  "0022600352": {
+   "state": "NOT_LISTED",
+   "sources": [],
+   "delta_min": {}
+  },
+  "0022600353": {
+   "state": "NOT_LISTED",
+   "sources": [],
+   "delta_min": {}
+  },
+  "0022600354": {
+   "state": "NOT_LISTED",
+   "sources": [],
+   "delta_min": {}
+  }
+ },
+ "changes": {},
+ "unscheduled": [],
+ "counts": {
+  "VERIFIED": 9,
+  "NOT_LISTED": 6
+ },
+ "placeholders_filled": {},
+ "highlightly_at": "2026-12-11T12:33:17.865463+00:00"
+}

@@ -1,0 +1,10 @@
+{
+ "shadow": "STACK_V18B_ROLE",
+ "from": "2026-12-12",
+ "rule": "Pre-registered (2026-12-11, owner's approval; parameters frozen in models/c2_role_platt_v18b.json, fitted only on the\nV53 walk-forward through 2026-12-10, before any game of the sample):\n  calibrator  P_c2 = 1 / (1 + exp(-(a + b * logit(clip(P_raw, 0.001, 0.999))))) per (role category, market), applied to\n              the RAW Monte Carlo P(over | no push) of V18-B's own last pregame snapshot. Stars (ESTRELLA) are never\n              recalibrated; players without history (SIN_HISTORIA) are excluded.\n  reference   P_page: the probability the page shows for the same V18-B snapshot (exact counts -> BETA_MKT once on half\n              lines).\n  sample      NBA games dated 2026-12-12 or later whose tip has passed and whose final box is known; the line the page\n              shows (last pre-tip quote per book and line, then the most balanced prices among books); player played,\n              no push; role from nba_platform/eval/roles.py (pre-game only): TITULAR_SECUNDARIO, ROL, SUPLENTE;\n              markets PTS, REB, AST, 3PM, PRA.\n  success     with >= 30 games AND >= 300 lines:\n                pooled log loss difference (P_c2 - P_page): game-clustered 95% CI upper bound < 0, AND\n                pooled Brier difference: point estimate < 0, AND\n                each category with >= 50 lines and each market with >= 100 lines: log loss CI upper bound <= +0.005.\n              Fewer -> PENDING. A MEETS_CRITERIA result is NOT applied automatically (it needs the owner's approval).\n  python scripts/eval/v53_c2_compare.py OUT.json",
+ "games_needed": 30,
+ "lines_needed": 300,
+ "games": 0,
+ "lines": 0,
+ "status": "PENDING"
+}
