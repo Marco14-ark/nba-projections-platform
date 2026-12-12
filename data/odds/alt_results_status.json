@@ -1,0 +1,77 @@
+{
+ "checked_at": "2026-12-12T14:37:26+00:00",
+ "providers": {
+  "highlightly": {
+   "key": true,
+   "used_today_calls": 0,
+   "used_month_credits": 0,
+   "state": "NOTHING_TO_DO",
+   "validation": {
+    "games_compared": 103,
+    "games_exact": 95,
+    "status": "FAILED",
+    "mode": null,
+    "gate": {
+     "wrong_games_rejected": 0,
+     "wrong_games_passed": 8,
+     "exact_games_passed": 95
+    },
+    "games_unidentified": 0,
+    "parser": "highlightly@v2"
+   },
+   "validation_problems": {
+    "0022600065": [
+     "P1628398 fg3a",
+     "P1628398 fg3m",
+     "P1628398 fga",
+     "P1628398 fgm",
+     "P1628398 pts",
+     "P1631170 fg3a",
+     "P1631170 fg3m",
+     "P1631170 fga"
+    ],
+    "0022600300": [
+     "P1642964 missing"
+    ],
+    "0022600314": [
+     "P1641761 reb",
+     "P203944 reb"
+    ],
+    "0022600317": [
+     "P1629639 reb",
+     "P1642868 reb"
+    ],
+    "0022600333": [
+     "P1629008 fga",
+     "P1629008 reb"
+    ],
+    "0022601209": [
+     "P1629636 reb",
+     "P1642866 reb"
+    ],
+    "0022601218": [
+     "P1629614 reb",
+     "P1630169 fga"
+    ],
+    "0022601220": [
+     "P1630241 fg3a"
+    ]
+   }
+  },
+  "dunkapi": {
+   "key": false,
+   "state": "NO_KEY"
+  }
+ },
+ "accepted": [],
+ "skipped": {},
+ "settled": [],
+ "pending_games": [],
+ "backfill": {
+  "missing_fields_games": 0,
+  "waiting_retry": {},
+  "supplemented": [],
+  "failed": {},
+  "state": "NOTHING_TO_DO"
+ }
+}

@@ -1,0 +1,545 @@
+{
+ "rule": "Each experiment is a post-processing of a model's own frozen snapshot whose parameters are fitted ONLY on games dated\nbefore the game being corrected (walk-forward; no result of that game or later games is used). Scored against the raw\nmodel on the same observations, paired, game-clustered bootstrap 95% CI. Applied to Champion, V14 and V17 alike.\nNothing is published or promoted; a candidate that improves becomes a prospective shadow only with the owner's approval.",
+ "models": {
+  "CHAMPION": {
+   "games": 176,
+   "E1_PREREG": {
+    "primary_from": "2026-12-09",
+    "games": 14,
+    "verdict": "PENDING",
+    "primary": {
+     "TOTAL_mae": {
+      "diff": 0.0255,
+      "ci95": [
+       -1.3706,
+       1.5308
+      ],
+      "games": 14
+     },
+     "TOTAL_crps": {
+      "diff": 0.0167,
+      "ci95": [
+       -0.8203,
+       0.8743
+      ],
+      "games": 14
+     },
+     "TEAM_mae": {
+      "diff": 0.1212,
+      "ci95": [
+       -0.4366,
+       0.6876
+      ],
+      "games": 14
+     },
+     "PTS_mae": {
+      "diff": -0.0046,
+      "ci95": [
+       -0.0161,
+       0.0077
+      ],
+      "games": 14
+     },
+     "MARGIN_mae": {
+      "diff": -0.0113,
+      "ci95": [
+       -0.0496,
+       0.0264
+      ],
+      "games": 14
+     }
+    },
+    "exploratory_seen_data": {
+     "TOTAL_mae": {
+      "diff": -0.4052,
+      "ci95": [
+       -0.8116,
+       0.009
+      ],
+      "games": 162
+     },
+     "TOTAL_crps": {
+      "diff": -0.238,
+      "ci95": [
+       -0.4801,
+       0.0051
+      ],
+      "games": 158
+     },
+     "TEAM_mae": {
+      "diff": -0.1932,
+      "ci95": [
+       -0.3564,
+       -0.03
+      ],
+      "games": 162
+     },
+     "PTS_mae": {
+      "diff": -0.0044,
+      "ci95": [
+       -0.0081,
+       -0.0007
+      ],
+      "games": 162
+     },
+     "MARGIN_mae": {
+      "diff": -0.0178,
+      "ci95": [
+       -0.0319,
+       -0.0048
+      ],
+      "games": 162
+     }
+    }
+   },
+   "E1_ENV": {
+    "k_last": 0.9908,
+    "k_range": [
+     0.9784,
+     1.0022
+    ],
+    "total_bias_raw": 4.201,
+    "total_bias_adj": 2.064,
+    "TOTAL_mae": {
+     "diff": -0.3709,
+     "ci95": [
+      -0.78,
+      0.0134
+     ],
+     "games": 176
+    },
+    "TOTAL_crps": {
+     "diff": -0.2172,
+     "ci95": [
+      -0.4513,
+      0.0214
+     ],
+     "games": 172
+    },
+    "TEAM_mae": {
+     "diff": -0.1682,
+     "ci95": [
+      -0.3256,
+      -0.016
+     ],
+     "games": 176
+    },
+    "PTS_mae": {
+     "diff": -0.0044,
+     "ci95": [
+      -0.0083,
+      -0.001
+     ],
+     "games": 176
+    },
+    "MARGIN_mae": {
+     "diff": -0.0172,
+     "ci95": [
+      -0.0294,
+      -0.0049
+     ],
+     "games": 176
+    }
+   },
+   "E2_TEMP": {
+    "T_last": 1.6,
+    "T_used": [
+     1.0,
+     1.35,
+     1.4,
+     1.45,
+     1.5,
+     1.55,
+     1.6,
+     1.65,
+     2.0
+    ],
+    "brier": {
+     "diff": -0.0012,
+     "ci95": [
+      -0.0074,
+      0.0046
+     ],
+     "games": 176
+    },
+    "logloss": {
+     "diff": -0.0032,
+     "ci95": [
+      -0.0186,
+      0.0108
+     ],
+     "games": 176
+    }
+   },
+   "E3_DNP": {
+    "params_last": [
+     -0.0,
+     0.75
+    ],
+    "brier": {
+     "diff": -0.0004,
+     "ci95": [
+      -0.0014,
+      0.0008
+     ],
+     "games": 160
+    }
+   }
+  },
+  "V14": {
+   "games": 53,
+   "E1_PREREG": {
+    "primary_from": "2026-12-09",
+    "games": 14,
+    "verdict": "PENDING",
+    "primary": {
+     "TOTAL_mae": {
+      "diff": 0.0142,
+      "ci95": [
+       -1.2167,
+       1.3236
+      ],
+      "games": 14
+     },
+     "TOTAL_crps": {
+      "diff": -0.0072,
+      "ci95": [
+       -0.7308,
+       0.7391
+      ],
+      "games": 14
+     },
+     "TEAM_mae": {
+      "diff": 0.0883,
+      "ci95": [
+       -0.3853,
+       0.567
+      ],
+      "games": 14
+     },
+     "PTS_mae": {
+      "diff": -0.0034,
+      "ci95": [
+       -0.0142,
+       0.008
+      ],
+      "games": 14
+     },
+     "MARGIN_mae": {
+      "diff": -0.0098,
+      "ci95": [
+       -0.0441,
+       0.023
+      ],
+      "games": 14
+     }
+    },
+    "exploratory_seen_data": {
+     "TOTAL_mae": {
+      "diff": 0.011,
+      "ci95": [
+       -0.2379,
+       0.2742
+      ],
+      "games": 39
+     },
+     "TOTAL_crps": {
+      "diff": -0.0311,
+      "ci95": [
+       -0.189,
+       0.1297
+      ],
+      "games": 39
+     },
+     "TEAM_mae": {
+      "diff": 0.0038,
+      "ci95": [
+       -0.0952,
+       0.1063
+      ],
+      "games": 39
+     },
+     "PTS_mae": {
+      "diff": -0.0026,
+      "ci95": [
+       -0.0063,
+       0.0
+      ],
+      "games": 39
+     },
+     "MARGIN_mae": {
+      "diff": -0.0026,
+      "ci95": [
+       -0.0083,
+       0.0025
+      ],
+      "games": 39
+     }
+    }
+   },
+   "E1_ENV": {
+    "k_last": 0.9915,
+    "k_range": [
+     0.9895,
+     1.0
+    ],
+    "total_bias_raw": 4.151,
+    "total_bias_adj": 3.303,
+    "TOTAL_mae": {
+     "diff": 0.0118,
+     "ci95": [
+      -0.3561,
+      0.4015
+     ],
+     "games": 53
+    },
+    "TOTAL_crps": {
+     "diff": -0.0248,
+     "ci95": [
+      -0.2599,
+      0.2121
+     ],
+     "games": 53
+    },
+    "TEAM_mae": {
+     "diff": 0.0261,
+     "ci95": [
+      -0.1217,
+      0.1796
+     ],
+     "games": 53
+    },
+    "PTS_mae": {
+     "diff": -0.0028,
+     "ci95": [
+      -0.0067,
+      0.001
+     ],
+     "games": 53
+    },
+    "MARGIN_mae": {
+     "diff": -0.0045,
+     "ci95": [
+      -0.014,
+      0.0045
+     ],
+     "games": 53
+    }
+   },
+   "E2_TEMP": {
+    "T_last": 2.0,
+    "T_used": [
+     1.0,
+     2.0
+    ],
+    "brier": {
+     "diff": -0.0014,
+     "ci95": [
+      -0.0042,
+      0.0
+     ],
+     "games": 53
+    },
+    "logloss": {
+     "diff": -0.0029,
+     "ci95": [
+      -0.0088,
+      0.0
+     ],
+     "games": 53
+    }
+   },
+   "E3_DNP": {
+    "params_last": [
+     0.2,
+     0.8
+    ],
+    "brier": {
+     "diff": 0.002,
+     "ci95": [
+      -0.0017,
+      0.0059
+     ],
+     "games": 52
+    }
+   }
+  },
+  "V17": {
+   "games": 23,
+   "E1_PREREG": {
+    "primary_from": "2026-12-09",
+    "games": 14,
+    "verdict": "PENDING",
+    "primary": {
+     "TOTAL_mae": {
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "games": 14
+     },
+     "TOTAL_crps": {
+      "diff": -0.0,
+      "ci95": [
+       -0.0,
+       0.0
+      ],
+      "games": 14
+     },
+     "TEAM_mae": {
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "games": 14
+     },
+     "PTS_mae": {
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "games": 14
+     },
+     "MARGIN_mae": {
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "games": 14
+     }
+    },
+    "exploratory_seen_data": {
+     "TOTAL_mae": {
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "games": 9
+     },
+     "TOTAL_crps": {
+      "diff": 0.0,
+      "ci95": [
+       -0.0,
+       0.0
+      ],
+      "games": 9
+     },
+     "TEAM_mae": {
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "games": 9
+     },
+     "PTS_mae": {
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "games": 9
+     },
+     "MARGIN_mae": {
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "games": 9
+     }
+    }
+   },
+   "E1_ENV": {
+    "k_last": 1.0,
+    "k_range": [
+     1.0,
+     1.0
+    ],
+    "total_bias_raw": 3.846,
+    "total_bias_adj": 3.846,
+    "TOTAL_mae": {
+     "diff": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "games": 23
+    },
+    "TOTAL_crps": {
+     "diff": -0.0,
+     "ci95": [
+      -0.0,
+      0.0
+     ],
+     "games": 23
+    },
+    "TEAM_mae": {
+     "diff": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "games": 23
+    },
+    "PTS_mae": {
+     "diff": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "games": 23
+    },
+    "MARGIN_mae": {
+     "diff": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "games": 23
+    }
+   },
+   "E2_TEMP": {
+    "T_last": 1.0,
+    "T_used": [
+     1.0
+    ],
+    "brier": {
+     "diff": -0.0,
+     "ci95": [
+      -0.0,
+      0.0
+     ],
+     "games": 23
+    },
+    "logloss": {
+     "diff": -0.0,
+     "ci95": [
+      -0.0,
+      0.0
+     ],
+     "games": 23
+    }
+   },
+   "E3_DNP": {
+    "params_last": [
+     -0.1,
+     0.7
+    ],
+    "brier": {
+     "diff": 0.0,
+     "ci95": [
+      0.0,
+      0.0001
+     ],
+     "games": 23
+    }
+   }
+  }
+ }
+}

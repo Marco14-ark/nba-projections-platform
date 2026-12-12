@@ -1,0 +1,1618 @@
+{
+ "date": "2026-12-05",
+ "generated_at": "2026-12-08T23:56:40+00:00",
+ "rule": "\u00faltimo snapshot pregame publicado de cada partido contra resultados verificados; nada posterior al inicio se usa para el pron\u00f3stico",
+ "1_games": {
+  "scheduled": 2,
+  "with_pregame_prediction": 2,
+  "with_verified_result": 2,
+  "with_player_box": 2,
+  "with_real_quotes_before_tip": 2,
+  "evaluated_game_markets": 2
+ },
+ "2_best_hits": [
+  {
+   "player": "Ja Morant",
+   "date": "2026-12-05",
+   "proj_PRA": 30.2,
+   "actual_PRA": 30.0
+  },
+  {
+   "player": "Scoot Henderson",
+   "date": "2026-12-05",
+   "proj_PRA": 21.7,
+   "actual_PRA": 21.0
+  },
+  {
+   "player": "Daniss Jenkins",
+   "date": "2026-12-05",
+   "proj_PRA": 25.9,
+   "actual_PRA": 27.0
+  },
+  {
+   "player": "Jayson Tatum",
+   "date": "2026-12-05",
+   "proj_PRA": 36.1,
+   "actual_PRA": 39.0
+  },
+  {
+   "player": "Kevin Huerter",
+   "date": "2026-12-05",
+   "proj_PRA": 20.1,
+   "actual_PRA": 16.0
+  }
+ ],
+ "2_biggest_errors": [
+  {
+   "date": "2026-12-05",
+   "game_id": "0022601201",
+   "player": "Jordan Walsh",
+   "team": "BOS",
+   "market": "PTS",
+   "projected": 1.7,
+   "actual": 17.0,
+   "difference": -15.3,
+   "proj_min": 5.4,
+   "real_min": 19.1,
+   "proj_starter": false,
+   "real_starter": true,
+   "source": "NBA_OFFICIAL",
+   "injury_status_at_snapshot": null,
+   "injury_changes_after_snapshot": [],
+   "decomposition": {
+    "minutes": 4.3,
+    "opportunity": 5.1,
+    "efficiency": 5.9
+   },
+   "probable_causes": [
+    "Titularidad"
+   ],
+   "knowable_before_tip": false,
+   "snapshot_window": "EVENT"
+  },
+  {
+   "date": "2026-12-05",
+   "game_id": "0022601204",
+   "player": "Cam Spencer",
+   "team": "MEM",
+   "market": "PTS",
+   "projected": 11.3,
+   "actual": 24.0,
+   "difference": -12.7,
+   "proj_min": 24.8,
+   "real_min": 31.6,
+   "proj_starter": false,
+   "real_starter": false,
+   "source": "NBA_OFFICIAL",
+   "injury_status_at_snapshot": null,
+   "injury_changes_after_snapshot": [],
+   "decomposition": {
+    "minutes": 3.1,
+    "opportunity": 6.6,
+    "efficiency": 3.0
+   },
+   "probable_causes": [
+    "Oportunidad"
+   ],
+   "knowable_before_tip": false,
+   "snapshot_window": "6H"
+  },
+  {
+   "date": "2026-12-05",
+   "game_id": "0022601201",
+   "player": "Payton Pritchard",
+   "team": "BOS",
+   "market": "PTS",
+   "projected": 12.7,
+   "actual": 23.0,
+   "difference": -10.3,
+   "proj_min": 26.6,
+   "real_min": 33.4,
+   "proj_starter": false,
+   "real_starter": false,
+   "source": "NBA_OFFICIAL",
+   "injury_status_at_snapshot": null,
+   "injury_changes_after_snapshot": [],
+   "decomposition": {
+    "minutes": 3.3,
+    "opportunity": 5.1,
+    "efficiency": 1.9
+   },
+   "probable_causes": [
+    "Sin evidencia suficiente"
+   ],
+   "knowable_before_tip": false,
+   "snapshot_window": "EVENT"
+  },
+  {
+   "date": "2026-12-05",
+   "game_id": "0022601201",
+   "player": "Isaiah Joe",
+   "team": "DET",
+   "market": "PTS",
+   "projected": 11.2,
+   "actual": 21.0,
+   "difference": -9.8,
+   "proj_min": 22.2,
+   "real_min": 32.1,
+   "proj_starter": false,
+   "real_starter": true,
+   "source": "NBA_OFFICIAL",
+   "injury_status_at_snapshot": null,
+   "injury_changes_after_snapshot": [],
+   "decomposition": {
+    "minutes": 5.0,
+    "opportunity": 4.0,
+    "efficiency": 0.9
+   },
+   "probable_causes": [
+    "Titularidad",
+    "Minutos"
+   ],
+   "knowable_before_tip": false,
+   "snapshot_window": "EVENT"
+  },
+  {
+   "date": "2026-12-05",
+   "game_id": "0022601201",
+   "player": "Paul Reed",
+   "team": "DET",
+   "market": "PTS",
+   "projected": 10.9,
+   "actual": 2.0,
+   "difference": 8.9,
+   "proj_min": 22.5,
+   "real_min": 12.0,
+   "proj_starter": false,
+   "real_starter": false,
+   "source": "NBA_OFFICIAL",
+   "injury_status_at_snapshot": null,
+   "injury_changes_after_snapshot": [],
+   "decomposition": {
+    "minutes": -5.1,
+    "opportunity": -1.7,
+    "efficiency": -2.1
+   },
+   "probable_causes": [
+    "Minutos"
+   ],
+   "knowable_before_tip": false,
+   "snapshot_window": "EVENT"
+  },
+  {
+   "date": "2026-12-05",
+   "game_id": "0022601204",
+   "player": "Toumani Camara",
+   "team": "POR",
+   "market": "PTS",
+   "projected": 13.4,
+   "actual": 5.0,
+   "difference": 8.4,
+   "proj_min": 34.1,
+   "real_min": 37.2,
+   "proj_starter": true,
+   "real_starter": true,
+   "source": "NBA_OFFICIAL",
+   "injury_status_at_snapshot": null,
+   "injury_changes_after_snapshot": [],
+   "decomposition": {
+    "minutes": 1.2,
+    "opportunity": -2.3,
+    "efficiency": -7.3
+   },
+   "probable_causes": [
+    "Eficiencia"
+   ],
+   "knowable_before_tip": false,
+   "snapshot_window": "6H"
+  },
+  {
+   "date": "2026-12-05",
+   "game_id": "0022601204",
+   "player": "Robert Williams III",
+   "team": "POR",
+   "market": "PTS",
+   "projected": 7.6,
+   "actual": 0.0,
+   "difference": 7.6,
+   "proj_min": 21.1,
+   "real_min": 17.3,
+   "proj_starter": false,
+   "real_starter": false,
+   "source": "NBA_OFFICIAL",
+   "injury_status_at_snapshot": "AVAILABLE",
+   "injury_changes_after_snapshot": [],
+   "decomposition": {
+    "minutes": -1.4,
+    "opportunity": 1.0,
+    "efficiency": -7.2
+   },
+   "probable_causes": [
+    "Eficiencia"
+   ],
+   "knowable_before_tip": false,
+   "snapshot_window": "6H"
+  },
+  {
+   "date": "2026-12-05",
+   "game_id": "0022601204",
+   "player": "Sidy Cissoko",
+   "team": "POR",
+   "market": "PTS",
+   "projected": 9.1,
+   "actual": 2.0,
+   "difference": 7.1,
+   "proj_min": 28.5,
+   "real_min": 20.6,
+   "proj_starter": true,
+   "real_starter": true,
+   "source": "NBA_OFFICIAL",
+   "injury_status_at_snapshot": null,
+   "injury_changes_after_snapshot": [],
+   "decomposition": {
+    "minutes": -2.5,
+    "opportunity": 3.9,
+    "efficiency": -8.5
+   },
+   "probable_causes": [
+    "Eficiencia"
+   ],
+   "knowable_before_tip": false,
+   "snapshot_window": "6H"
+  },
+  {
+   "date": "2026-12-05",
+   "game_id": "0022601204",
+   "player": "Cedric Coward",
+   "team": "MEM",
+   "market": "PTS",
+   "projected": 15.8,
+   "actual": 9.0,
+   "difference": 6.8,
+   "proj_min": 29.3,
+   "real_min": 28.1,
+   "proj_starter": true,
+   "real_starter": true,
+   "source": "NBA_OFFICIAL",
+   "injury_status_at_snapshot": null,
+   "injury_changes_after_snapshot": [],
+   "decomposition": {
+    "minutes": -0.7,
+    "opportunity": -3.8,
+    "efficiency": -2.3
+   },
+   "probable_causes": [
+    "Oportunidad"
+   ],
+   "knowable_before_tip": false,
+   "snapshot_window": "6H"
+  },
+  {
+   "date": "2026-12-05",
+   "game_id": "0022601201",
+   "player": "Sam Hauser",
+   "team": "BOS",
+   "market": "PTS",
+   "projected": 8.7,
+   "actual": 2.0,
+   "difference": 6.7,
+   "proj_min": 24.6,
+   "real_min": 15.3,
+   "proj_starter": true,
+   "real_starter": false,
+   "source": "NBA_OFFICIAL",
+   "injury_status_at_snapshot": null,
+   "injury_changes_after_snapshot": [],
+   "decomposition": {
+    "minutes": -3.3,
+    "opportunity": -1.9,
+    "efficiency": -1.5
+   },
+   "probable_causes": [
+    "Titularidad"
+   ],
+   "knowable_before_tip": false,
+   "snapshot_window": "EVENT"
+  }
+ ],
+ "3_player_props": {
+  "PTS": {
+   "n": 49,
+   "mae": 3.956,
+   "bias_proj_minus_real": 0.63,
+   "cover80": 0.816,
+   "status": "OK"
+  },
+  "REB": {
+   "n": 49,
+   "mae": 1.743,
+   "bias_proj_minus_real": -0.15,
+   "cover80": 0.837,
+   "status": "OK"
+  },
+  "AST": {
+   "n": 49,
+   "mae": 1.102,
+   "bias_proj_minus_real": 0.207,
+   "cover80": 0.939,
+   "status": "OK"
+  },
+  "3PM": {
+   "n": 49,
+   "mae": 0.932,
+   "bias_proj_minus_real": 0.092,
+   "cover80": 0.898,
+   "status": "OK"
+  },
+  "PRA": {
+   "n": 49,
+   "mae": 5.12,
+   "bias_proj_minus_real": 0.687,
+   "cover80": 0.857,
+   "status": "OK"
+  },
+  "PR": {
+   "n": 49,
+   "mae": 4.659,
+   "bias_proj_minus_real": 0.48,
+   "cover80": 0.878,
+   "status": "OK"
+  },
+  "PA": {
+   "n": 49,
+   "mae": 4.362,
+   "bias_proj_minus_real": 0.836,
+   "cover80": 0.857,
+   "status": "OK"
+  },
+  "RA": {
+   "n": 49,
+   "mae": 2.483,
+   "bias_proj_minus_real": 0.057,
+   "cover80": 0.755,
+   "status": "OK"
+  },
+  "FGA": {
+   "n": 49,
+   "mae": 2.585,
+   "bias_proj_minus_real": -0.14,
+   "cover80": 0.816,
+   "status": "OK"
+  },
+  "FGM": {
+   "n": 49,
+   "mae": 1.536,
+   "bias_proj_minus_real": -0.002,
+   "cover80": 0.898,
+   "status": "OK"
+  },
+  "3PA": {
+   "n": 49,
+   "mae": 1.514,
+   "bias_proj_minus_real": 0.329,
+   "cover80": 0.837,
+   "status": "OK"
+  }
+ },
+ "3_game_markets": {
+  "n": 2,
+  "winner_accuracy": 0.0,
+  "margin_mae": 14.19,
+  "margin_bias": 14.19,
+  "total_mae": 21.19,
+  "total_bias_proj_minus_real": 19.07,
+  "team_points_bias": 9.53,
+  "margin_cover50": 0.0,
+  "margin_cover80": 1.0,
+  "total_cover50": 0.5,
+  "total_cover80": 0.5,
+  "status": "INSUFFICIENT SAMPLE",
+  "pace_efficiency_split": "not available: snapshots do not store projected possessions; real possessions exist only with official play-by-play (2 of 2 games)"
+ },
+ "4_over_under": {
+  "all_props": {
+   "decisions": 13,
+   "by_result": {
+    "LOSS": 10,
+    "WIN": 3
+   },
+   "over_picks": 0,
+   "under_picks": 13,
+   "over_won": 0,
+   "under_won": 3,
+   "hit_rate": 0.2308,
+   "roi_hypothetical": -0.5944,
+   "roi_ci95": null,
+   "games": 1,
+   "units": -7.73,
+   "brier_model": 0.2901,
+   "brier_novig": 0.2359,
+   "status": "INSUFFICIENT SAMPLE"
+  },
+  "by_market": {
+   "REB": {
+    "decisions": 13,
+    "by_result": {
+     "LOSS": 10,
+     "WIN": 3
+    },
+    "over_picks": 0,
+    "under_picks": 13,
+    "over_won": 0,
+    "under_won": 3,
+    "hit_rate": 0.2308,
+    "roi_hypothetical": -0.5944,
+    "roi_ci95": null,
+    "games": 1,
+    "units": -7.73,
+    "brier_model": 0.2901,
+    "brier_novig": 0.2359,
+    "status": "INSUFFICIENT SAMPLE"
+   }
+  },
+  "probability_bands": [
+   {
+    "band": "60-65%",
+    "n": 3,
+    "games": 1,
+    "mean_p_model": 0.639,
+    "hit_rate": 0.333,
+    "hit_rate_ci95": null,
+    "mean_p_novig": 0.533,
+    "brier_model": 0.3117,
+    "brier_novig": 0.299,
+    "roi": -0.349,
+    "roi_ci95": null,
+    "overconfident": true,
+    "status": "INSUFFICIENT SAMPLE"
+   },
+   {
+    "band": "65-70%",
+    "n": 0,
+    "status": "NO DATA"
+   },
+   {
+    "band": "70-75%",
+    "n": 3,
+    "games": 1,
+    "mean_p_model": 0.739,
+    "hit_rate": 0.333,
+    "hit_rate_ci95": null,
+    "mean_p_novig": 0.55,
+    "brier_model": 0.3909,
+    "brier_novig": 0.2478,
+    "roi": -0.465,
+    "roi_ci95": null,
+    "overconfident": true,
+    "status": "INSUFFICIENT SAMPLE"
+   },
+   {
+    "band": ">=75%",
+    "n": 0,
+    "status": "NO DATA"
+   }
+  ]
+ },
+ "5_champion_vs_challengers": {
+  "STACK_V10_MINUTES": {
+   "prospective_since": "2026-11-29T06:56:40.401499+00:00",
+   "games_considered": 2,
+   "metrics": {
+    "MIN": {
+     "games": 2,
+     "n": 49,
+     "champion": {
+      "mae": 4.663,
+      "bias": -0.254,
+      "cover80": 0.776
+     },
+     "challenger": {
+      "mae": 5.167,
+      "bias": -0.347,
+      "cover80": 0.816
+     },
+     "diff_mean": 0.505,
+     "diff_ci95": null,
+     "status": "INSUFFICIENT SAMPLE",
+     "games_needed": 28
+    },
+    "PTS": {
+     "games": 2,
+     "n": 49,
+     "champion": {
+      "mae": 3.956,
+      "bias": 0.63,
+      "cover80": 0.816
+     },
+     "challenger": {
+      "mae": 4.069,
+      "bias": 0.6,
+      "cover80": 0.857
+     },
+     "diff_mean": 0.112,
+     "diff_ci95": null,
+     "status": "INSUFFICIENT SAMPLE",
+     "games_needed": 28
+    },
+    "REB": {
+     "games": 2,
+     "n": 49,
+     "champion": {
+      "mae": 1.743,
+      "bias": -0.15,
+      "cover80": 0.837
+     },
+     "challenger": {
+      "mae": 1.755,
+      "bias": -0.162,
+      "cover80": 0.878
+     },
+     "diff_mean": 0.012,
+     "diff_ci95": null,
+     "status": "INSUFFICIENT SAMPLE",
+     "games_needed": 28
+    },
+    "AST": {
+     "games": 2,
+     "n": 49,
+     "champion": {
+      "mae": 1.102,
+      "bias": 0.207,
+      "cover80": 0.939
+     },
+     "challenger": {
+      "mae": 1.116,
+      "bias": 0.2,
+      "cover80": 0.939
+     },
+     "diff_mean": 0.013,
+     "diff_ci95": null,
+     "status": "INSUFFICIENT SAMPLE",
+     "games_needed": 28
+    },
+    "TOTAL": {
+     "games": 2,
+     "n": 2,
+     "champion": {
+      "mae": 21.193,
+      "bias": 19.067,
+      "cover80": 0.5
+     },
+     "challenger": {
+      "mae": 21.503,
+      "bias": 19.38,
+      "cover80": 0.5
+     },
+     "diff_mean": 0.31,
+     "diff_ci95": null,
+     "status": "INSUFFICIENT SAMPLE",
+     "games_needed": 28
+    },
+    "MARGIN": {
+     "games": 2,
+     "n": 2,
+     "champion": {
+      "mae": 14.186,
+      "bias": 14.186,
+      "cover80": 1.0
+     },
+     "challenger": {
+      "mae": 13.903,
+      "bias": 13.903,
+      "cover80": 1.0
+     },
+     "diff_mean": -0.283,
+     "diff_ci95": null,
+     "status": "INSUFFICIENT SAMPLE",
+     "games_needed": 28
+    },
+    "BRIER_WIN": {
+     "games": 2,
+     "n": 2,
+     "champion": {
+      "mae": 0.252,
+      "bias": null,
+      "cover80": null
+     },
+     "challenger": {
+      "mae": 0.246,
+      "bias": null,
+      "cover80": null
+     },
+     "diff_mean": -0.006,
+     "diff_ci95": null,
+     "status": "INSUFFICIENT SAMPLE",
+     "games_needed": 28
+    }
+   },
+   "starters": {
+    "champion": 0.9,
+    "challenger": 0.95,
+    "team_games": 4
+   },
+   "wrong_role_minutes_mae": {
+    "champion": 8.36,
+    "challenger": 5.1,
+    "n": [
+     4,
+     2
+    ]
+   }
+  },
+  "STACK_V11_STARTERS": {
+   "prospective_since": "2026-12-01T04:01:52.350158+00:00",
+   "games_considered": 2,
+   "metrics": {
+    "MIN": {
+     "games": 2,
+     "n": 49,
+     "champion": {
+      "mae": 4.663,
+      "bias": -0.254,
+      "cover80": 0.776
+     },
+     "challenger": {
+      "mae": 4.366,
+      "bias": -0.261,
+      "cover80": 0.816
+     },
+     "diff_mean": -0.296,
+     "diff_ci95": null,
+     "status": "INSUFFICIENT SAMPLE",
+     "games_needed": 28
+    },
+    "PTS": {
+     "games": 2,
+     "n": 49,
+     "champion": {
+      "mae": 3.956,
+      "bias": 0.63,
+      "cover80": 0.816
+     },
+     "challenger": {
+      "mae": 3.771,
+      "bias": 0.616,
+      "cover80": 0.837
+     },
+     "diff_mean": -0.186,
+     "diff_ci95": null,
+     "status": "INSUFFICIENT SAMPLE",
+     "games_needed": 28
+    },
+    "REB": {
+     "games": 2,
+     "n": 49,
+     "champion": {
+      "mae": 1.743,
+      "bias": -0.15,
+      "cover80": 0.837
+     },
+     "challenger": {
+      "mae": 1.682,
+      "bias": -0.145,
+      "cover80": 0.857
+     },
+     "diff_mean": -0.061,
+     "diff_ci95": null,
+     "status": "INSUFFICIENT SAMPLE",
+     "games_needed": 28
+    },
+    "AST": {
+     "games": 2,
+     "n": 49,
+     "champion": {
+      "mae": 1.102,
+      "bias": 0.207,
+      "cover80": 0.939
+     },
+     "challenger": {
+      "mae": 1.102,
+      "bias": 0.202,
+      "cover80": 0.939
+     },
+     "diff_mean": -0.0,
+     "diff_ci95": null,
+     "status": "INSUFFICIENT SAMPLE",
+     "games_needed": 28
+    },
+    "TOTAL": {
+     "games": 2,
+     "n": 2,
+     "champion": {
+      "mae": 21.193,
+      "bias": 19.067,
+      "cover80": 0.5
+     },
+     "challenger": {
+      "mae": 21.387,
+      "bias": 18.79,
+      "cover80": 0.5
+     },
+     "diff_mean": 0.194,
+     "diff_ci95": null,
+     "status": "INSUFFICIENT SAMPLE",
+     "games_needed": 28
+    },
+    "MARGIN": {
+     "games": 2,
+     "n": 2,
+     "champion": {
+      "mae": 14.186,
+      "bias": 14.186,
+      "cover80": 1.0
+     },
+     "challenger": {
+      "mae": 13.913,
+      "bias": 13.913,
+      "cover80": 1.0
+     },
+     "diff_mean": -0.273,
+     "diff_ci95": null,
+     "status": "INSUFFICIENT SAMPLE",
+     "games_needed": 28
+    },
+    "BRIER_WIN": {
+     "games": 2,
+     "n": 2,
+     "champion": {
+      "mae": 0.252,
+      "bias": null,
+      "cover80": null
+     },
+     "challenger": {
+      "mae": 0.244,
+      "bias": null,
+      "cover80": null
+     },
+     "diff_mean": -0.008,
+     "diff_ci95": null,
+     "status": "INSUFFICIENT SAMPLE",
+     "games_needed": 28
+    }
+   },
+   "starters": {
+    "champion": 0.9,
+    "challenger": 0.95,
+    "team_games": 4
+   },
+   "wrong_role_minutes_mae": {
+    "champion": 8.36,
+    "challenger": 5.28,
+    "n": [
+     4,
+     2
+    ]
+   }
+  },
+  "STACK_V12_LINEUPS": {
+   "prospective_since": "2026-12-01T03:55:50.334479+00:00",
+   "games_considered": 2,
+   "metrics": {
+    "MIN": {
+     "games": 2,
+     "n": 49,
+     "champion": {
+      "mae": 4.663,
+      "bias": -0.254,
+      "cover80": 0.776
+     },
+     "challenger": {
+      "mae": 4.731,
+      "bias": -0.268,
+      "cover80": 0.776
+     },
+     "diff_mean": 0.068,
+     "diff_ci95": null,
+     "status": "INSUFFICIENT SAMPLE",
+     "games_needed": 28
+    },
+    "PTS": {
+     "games": 2,
+     "n": 49,
+     "champion": {
+      "mae": 3.956,
+      "bias": 0.63,
+      "cover80": 0.816
+     },
+     "challenger": {
+      "mae": 3.926,
+      "bias": 0.625,
+      "cover80": 0.816
+     },
+     "diff_mean": -0.031,
+     "diff_ci95": null,
+     "status": "INSUFFICIENT SAMPLE",
+     "games_needed": 28
+    },
+    "REB": {
+     "games": 2,
+     "n": 49,
+     "champion": {
+      "mae": 1.743,
+      "bias": -0.15,
+      "cover80": 0.837
+     },
+     "challenger": {
+      "mae": 1.753,
+      "bias": -0.148,
+      "cover80": 0.857
+     },
+     "diff_mean": 0.01,
+     "diff_ci95": null,
+     "status": "INSUFFICIENT SAMPLE",
+     "games_needed": 28
+    },
+    "AST": {
+     "games": 2,
+     "n": 49,
+     "champion": {
+      "mae": 1.102,
+      "bias": 0.207,
+      "cover80": 0.939
+     },
+     "challenger": {
+      "mae": 1.106,
+      "bias": 0.205,
+      "cover80": 0.939
+     },
+     "diff_mean": 0.004,
+     "diff_ci95": null,
+     "status": "INSUFFICIENT SAMPLE",
+     "games_needed": 28
+    },
+    "TOTAL": {
+     "games": 2,
+     "n": 2,
+     "champion": {
+      "mae": 21.193,
+      "bias": 19.067,
+      "cover80": 0.5
+     },
+     "challenger": {
+      "mae": 21.531,
+      "bias": 19.171,
+      "cover80": 0.5
+     },
+     "diff_mean": 0.338,
+     "diff_ci95": null,
+     "status": "INSUFFICIENT SAMPLE",
+     "games_needed": 28
+    },
+    "MARGIN": {
+     "games": 2,
+     "n": 2,
+     "champion": {
+      "mae": 14.186,
+      "bias": 14.186,
+      "cover80": 1.0
+     },
+     "challenger": {
+      "mae": 13.854,
+      "bias": 13.854,
+      "cover80": 1.0
+     },
+     "diff_mean": -0.331,
+     "diff_ci95": null,
+     "status": "INSUFFICIENT SAMPLE",
+     "games_needed": 28
+    },
+    "BRIER_WIN": {
+     "games": 2,
+     "n": 2,
+     "champion": {
+      "mae": 0.252,
+      "bias": null,
+      "cover80": null
+     },
+     "challenger": {
+      "mae": 0.248,
+      "bias": null,
+      "cover80": null
+     },
+     "diff_mean": -0.004,
+     "diff_ci95": null,
+     "status": "INSUFFICIENT SAMPLE",
+     "games_needed": 28
+    }
+   },
+   "starters": {
+    "champion": 0.9,
+    "challenger": 0.9,
+    "team_games": 4
+   },
+   "wrong_role_minutes_mae": {
+    "champion": 8.36,
+    "challenger": 8.34,
+    "n": [
+     4,
+     4
+    ]
+   }
+  },
+  "STACK_V13_TOTALS": {
+   "prospective_since": "2026-12-01T05:21:11.659715+00:00",
+   "games_considered": 2,
+   "metrics": {
+    "MIN": {
+     "games": 2,
+     "n": 49,
+     "champion": {
+      "mae": 4.663,
+      "bias": -0.254,
+      "cover80": 0.776
+     },
+     "challenger": {
+      "mae": 4.721,
+      "bias": -0.269,
+      "cover80": 0.776
+     },
+     "diff_mean": 0.059,
+     "diff_ci95": null,
+     "status": "INSUFFICIENT SAMPLE",
+     "games_needed": 28
+    },
+    "PTS": {
+     "games": 2,
+     "n": 49,
+     "champion": {
+      "mae": 3.956,
+      "bias": 0.63,
+      "cover80": 0.816
+     },
+     "challenger": {
+      "mae": 3.908,
+      "bias": 0.445,
+      "cover80": 0.816
+     },
+     "diff_mean": -0.049,
+     "diff_ci95": null,
+     "status": "INSUFFICIENT SAMPLE",
+     "games_needed": 28
+    },
+    "REB": {
+     "games": 2,
+     "n": 49,
+     "champion": {
+      "mae": 1.743,
+      "bias": -0.15,
+      "cover80": 0.837
+     },
+     "challenger": {
+      "mae": 1.747,
+      "bias": -0.188,
+      "cover80": 0.837
+     },
+     "diff_mean": 0.004,
+     "diff_ci95": null,
+     "status": "INSUFFICIENT SAMPLE",
+     "games_needed": 28
+    },
+    "AST": {
+     "games": 2,
+     "n": 49,
+     "champion": {
+      "mae": 1.102,
+      "bias": 0.207,
+      "cover80": 0.939
+     },
+     "challenger": {
+      "mae": 1.087,
+      "bias": 0.161,
+      "cover80": 0.939
+     },
+     "diff_mean": -0.015,
+     "diff_ci95": null,
+     "status": "INSUFFICIENT SAMPLE",
+     "games_needed": 28
+    },
+    "TOTAL": {
+     "games": 2,
+     "n": 2,
+     "champion": {
+      "mae": 21.193,
+      "bias": 19.067,
+      "cover80": 0.5
+     },
+     "challenger": {
+      "mae": 21.332,
+      "bias": 14.663,
+      "cover80": 0.5
+     },
+     "diff_mean": 0.139,
+     "diff_ci95": null,
+     "status": "INSUFFICIENT SAMPLE",
+     "games_needed": 28
+    },
+    "MARGIN": {
+     "games": 2,
+     "n": 2,
+     "champion": {
+      "mae": 14.186,
+      "bias": 14.186,
+      "cover80": 1.0
+     },
+     "challenger": {
+      "mae": 13.726,
+      "bias": 13.726,
+      "cover80": 1.0
+     },
+     "diff_mean": -0.46,
+     "diff_ci95": null,
+     "status": "INSUFFICIENT SAMPLE",
+     "games_needed": 28
+    },
+    "BRIER_WIN": {
+     "games": 2,
+     "n": 2,
+     "champion": {
+      "mae": 0.252,
+      "bias": null,
+      "cover80": null
+     },
+     "challenger": {
+      "mae": 0.243,
+      "bias": null,
+      "cover80": null
+     },
+     "diff_mean": -0.009,
+     "diff_ci95": null,
+     "status": "INSUFFICIENT SAMPLE",
+     "games_needed": 28
+    }
+   },
+   "starters": {
+    "champion": 0.9,
+    "challenger": 0.9,
+    "team_games": 4
+   },
+   "wrong_role_minutes_mae": {
+    "champion": 8.36,
+    "challenger": 8.37,
+    "n": [
+     4,
+     4
+    ]
+   }
+  },
+  "STACK_V14_USAGE": {
+   "prospective_since": "2026-12-01T23:50:48.997853+00:00",
+   "games_considered": 2,
+   "metrics": {
+    "MIN": {
+     "games": 2,
+     "n": 49,
+     "champion": {
+      "mae": 4.663,
+      "bias": -0.254,
+      "cover80": 0.776
+     },
+     "challenger": {
+      "mae": 4.727,
+      "bias": -0.277,
+      "cover80": 0.776
+     },
+     "diff_mean": 0.064,
+     "diff_ci95": null,
+     "status": "INSUFFICIENT SAMPLE",
+     "games_needed": 28
+    },
+    "PTS": {
+     "games": 2,
+     "n": 49,
+     "champion": {
+      "mae": 3.956,
+      "bias": 0.63,
+      "cover80": 0.816
+     },
+     "challenger": {
+      "mae": 3.871,
+      "bias": 0.613,
+      "cover80": 0.857
+     },
+     "diff_mean": -0.086,
+     "diff_ci95": null,
+     "status": "INSUFFICIENT SAMPLE",
+     "games_needed": 28
+    },
+    "REB": {
+     "games": 2,
+     "n": 49,
+     "champion": {
+      "mae": 1.743,
+      "bias": -0.15,
+      "cover80": 0.837
+     },
+     "challenger": {
+      "mae": 1.744,
+      "bias": -0.148,
+      "cover80": 0.857
+     },
+     "diff_mean": 0.0,
+     "diff_ci95": null,
+     "status": "INSUFFICIENT SAMPLE",
+     "games_needed": 28
+    },
+    "AST": {
+     "games": 2,
+     "n": 49,
+     "champion": {
+      "mae": 1.102,
+      "bias": 0.207,
+      "cover80": 0.939
+     },
+     "challenger": {
+      "mae": 1.104,
+      "bias": 0.199,
+      "cover80": 0.939
+     },
+     "diff_mean": 0.002,
+     "diff_ci95": null,
+     "status": "INSUFFICIENT SAMPLE",
+     "games_needed": 28
+    },
+    "TOTAL": {
+     "games": 2,
+     "n": 2,
+     "champion": {
+      "mae": 21.193,
+      "bias": 19.067,
+      "cover80": 0.5
+     },
+     "challenger": {
+      "mae": 21.499,
+      "bias": 18.982,
+      "cover80": 0.5
+     },
+     "diff_mean": 0.306,
+     "diff_ci95": null,
+     "status": "INSUFFICIENT SAMPLE",
+     "games_needed": 28
+    },
+    "MARGIN": {
+     "games": 2,
+     "n": 2,
+     "champion": {
+      "mae": 14.186,
+      "bias": 14.186,
+      "cover80": 1.0
+     },
+     "challenger": {
+      "mae": 14.117,
+      "bias": 14.117,
+      "cover80": 1.0
+     },
+     "diff_mean": -0.069,
+     "diff_ci95": null,
+     "status": "INSUFFICIENT SAMPLE",
+     "games_needed": 28
+    },
+    "BRIER_WIN": {
+     "games": 2,
+     "n": 2,
+     "champion": {
+      "mae": 0.252,
+      "bias": null,
+      "cover80": null
+     },
+     "challenger": {
+      "mae": 0.253,
+      "bias": null,
+      "cover80": null
+     },
+     "diff_mean": 0.001,
+     "diff_ci95": null,
+     "status": "INSUFFICIENT SAMPLE",
+     "games_needed": 28
+    }
+   },
+   "starters": {
+    "champion": 0.9,
+    "challenger": 0.9,
+    "team_games": 4
+   },
+   "wrong_role_minutes_mae": {
+    "champion": 8.36,
+    "challenger": 8.32,
+    "n": [
+     4,
+     4
+    ]
+   }
+  },
+  "STACK_V15_EST_RATES": {
+   "prospective_since": "2026-12-02T00:08:48.666512+00:00",
+   "games_considered": 2,
+   "metrics": {
+    "MIN": {
+     "games": 2,
+     "n": 49,
+     "champion": {
+      "mae": 4.663,
+      "bias": -0.254,
+      "cover80": 0.776
+     },
+     "challenger": {
+      "mae": 4.714,
+      "bias": -0.27,
+      "cover80": 0.776
+     },
+     "diff_mean": 0.052,
+     "diff_ci95": null,
+     "status": "INSUFFICIENT SAMPLE",
+     "games_needed": 28
+    },
+    "PTS": {
+     "games": 2,
+     "n": 49,
+     "champion": {
+      "mae": 3.956,
+      "bias": 0.63,
+      "cover80": 0.816
+     },
+     "challenger": {
+      "mae": 3.883,
+      "bias": 0.565,
+      "cover80": 0.816
+     },
+     "diff_mean": -0.073,
+     "diff_ci95": null,
+     "status": "INSUFFICIENT SAMPLE",
+     "games_needed": 28
+    },
+    "REB": {
+     "games": 2,
+     "n": 49,
+     "champion": {
+      "mae": 1.743,
+      "bias": -0.15,
+      "cover80": 0.837
+     },
+     "challenger": {
+      "mae": 1.735,
+      "bias": -0.164,
+      "cover80": 0.857
+     },
+     "diff_mean": -0.009,
+     "diff_ci95": null,
+     "status": "INSUFFICIENT SAMPLE",
+     "games_needed": 28
+    },
+    "AST": {
+     "games": 2,
+     "n": 49,
+     "champion": {
+      "mae": 1.102,
+      "bias": 0.207,
+      "cover80": 0.939
+     },
+     "challenger": {
+      "mae": 1.093,
+      "bias": 0.199,
+      "cover80": 0.939
+     },
+     "diff_mean": -0.009,
+     "diff_ci95": null,
+     "status": "INSUFFICIENT SAMPLE",
+     "games_needed": 28
+    },
+    "TOTAL": {
+     "games": 2,
+     "n": 2,
+     "champion": {
+      "mae": 21.193,
+      "bias": 19.067,
+      "cover80": 0.5
+     },
+     "challenger": {
+      "mae": 21.137,
+      "bias": 17.679,
+      "cover80": 0.5
+     },
+     "diff_mean": -0.056,
+     "diff_ci95": null,
+     "status": "INSUFFICIENT SAMPLE",
+     "games_needed": 28
+    },
+    "MARGIN": {
+     "games": 2,
+     "n": 2,
+     "champion": {
+      "mae": 14.186,
+      "bias": 14.186,
+      "cover80": 1.0
+     },
+     "challenger": {
+      "mae": 14.014,
+      "bias": 14.014,
+      "cover80": 1.0
+     },
+     "diff_mean": -0.172,
+     "diff_ci95": null,
+     "status": "INSUFFICIENT SAMPLE",
+     "games_needed": 28
+    },
+    "BRIER_WIN": {
+     "games": 2,
+     "n": 2,
+     "champion": {
+      "mae": 0.252,
+      "bias": null,
+      "cover80": null
+     },
+     "challenger": {
+      "mae": 0.254,
+      "bias": null,
+      "cover80": null
+     },
+     "diff_mean": 0.002,
+     "diff_ci95": null,
+     "status": "INSUFFICIENT SAMPLE",
+     "games_needed": 28
+    }
+   },
+   "starters": {
+    "champion": 0.9,
+    "challenger": 0.9,
+    "team_games": 4
+   },
+   "wrong_role_minutes_mae": {
+    "champion": 8.36,
+    "challenger": 8.35,
+    "n": [
+     4,
+     4
+    ]
+   }
+  }
+ },
+ "6_starters": {
+  "summary": {
+   "team_games": 4,
+   "starters_correct": 18,
+   "starters_total": 20,
+   "accuracy": 0.9,
+   "perfect_lineups": 2,
+   "false_starters": 2,
+   "missed_starters": 2,
+   "by_cause": {
+    "NO_NEW_INFORMATION": 2,
+    "INJURY_NEWS_AFTER": 0,
+    "CONFIRMED_AFTER_SNAPSHOT": 0,
+    "SOURCE_ERROR": 0
+   },
+   "mean_abs_min_error_wrong_starters": 8.32
+  },
+  "errors": [
+   {
+    "player_id": "P1628989",
+    "name": "Kevin Huerter",
+    "kind": "FALSE_STARTER",
+    "cause": "NO_NEW_INFORMATION",
+    "proj_min": 30.043479077826643,
+    "real_min": 30.633333333333333,
+    "min_error": 0.5898542555066904,
+    "proj": {
+     "PTS": 12.3597,
+     "REB": 4.2372,
+     "AST": 3.5509
+    },
+    "real": {
+     "PTS": 9,
+     "REB": 4,
+     "AST": 3
+    },
+    "team": "DET"
+   },
+   {
+    "player_id": "P1630198",
+    "name": "Isaiah Joe",
+    "kind": "MISSED_STARTER",
+    "cause": "NO_NEW_INFORMATION",
+    "proj_min": 22.156202466565897,
+    "real_min": 32.13333333333333,
+    "min_error": 9.977130866767435,
+    "proj": {
+     "PTS": 11.156,
+     "REB": 2.9114,
+     "AST": 1.813
+    },
+    "real": {
+     "PTS": 21,
+     "REB": 1,
+     "AST": 0
+    },
+    "team": "DET"
+   },
+   {
+    "player_id": "P1630573",
+    "name": "Sam Hauser",
+    "kind": "FALSE_STARTER",
+    "cause": "NO_NEW_INFORMATION",
+    "proj_min": 24.409434314046344,
+    "real_min": 15.333333333333334,
+    "min_error": -9.07610098071301,
+    "proj": {
+     "PTS": 8.6525,
+     "REB": 3.5509,
+     "AST": 1.3208
+    },
+    "real": {
+     "PTS": 2,
+     "REB": 2,
+     "AST": 0
+    },
+    "team": "BOS"
+   },
+   {
+    "player_id": "P1641775",
+    "name": "Jordan Walsh",
+    "kind": "MISSED_STARTER",
+    "cause": "NO_NEW_INFORMATION",
+    "proj_min": 5.4636047239838925,
+    "real_min": 19.116666666666667,
+    "min_error": 13.653061942682776,
+    "proj": {
+     "PTS": 1.7107,
+     "REB": 1.0193,
+     "AST": 0.2731
+    },
+    "real": {
+     "PTS": 17,
+     "REB": 5,
+     "AST": 0
+    },
+    "team": "BOS"
+   }
+  ],
+  "note": "titulares reales: box oficial o quinteto post-partido de Highlightly verificado contra el oficial"
+ },
+ "7_ledger_and_sources": {
+  "ledger_checks_today": [
+   {
+    "at": "2026-12-05T06:35:38+00:00",
+    "run_id": "47489384927",
+    "remote_matches_push": true,
+    "file": "entries/2026-12-05/47489384927.jsonl.gz.enc",
+    "decrypt_ok": true,
+    "rows_in_file": 106,
+    "rows_identical": 106,
+    "duplicates": 0,
+    "ok": true
+   },
+   {
+    "at": "2026-12-05T07:57:36+00:00",
+    "run_id": "47496318343",
+    "remote_matches_push": true,
+    "file": "entries/2026-12-05/47496318343.jsonl.gz.enc",
+    "decrypt_ok": true,
+    "rows_in_file": 566,
+    "rows_identical": 566,
+    "duplicates": 0,
+    "ok": true
+   },
+   {
+    "at": "2026-12-06T06:35:43+00:00",
+    "run_id": "47618440338",
+    "remote_matches_push": true,
+    "file": "entries/2026-12-06/47618440338.jsonl.gz.enc",
+    "decrypt_ok": true,
+    "rows_in_file": 108,
+    "rows_identical": 108,
+    "duplicates": 0,
+    "ok": true
+   },
+   {
+    "at": "2026-12-06T07:57:32+00:00",
+    "run_id": "47625056636",
+    "remote_matches_push": true,
+    "file": "entries/2026-12-06/47625056636.jsonl.gz.enc",
+    "decrypt_ok": true,
+    "rows_in_file": 518,
+    "rows_identical": 518,
+    "duplicates": 0,
+    "ok": true
+   },
+   {
+    "at": "2026-12-07T05:55:08+00:00",
+    "run_id": "47759322307",
+    "remote_matches_push": true,
+    "file": "entries/2026-12-07/47759322307.jsonl.gz.enc",
+    "decrypt_ok": true,
+    "rows_in_file": 362,
+    "rows_identical": 362,
+    "duplicates": 0,
+    "ok": true
+   },
+   {
+    "at": "2026-12-07T07:45:48+00:00",
+    "run_id": "47773945765",
+    "remote_matches_push": true,
+    "file": "entries/2026-12-07/47773945765.jsonl.gz.enc",
+    "decrypt_ok": true,
+    "rows_in_file": 880,
+    "rows_identical": 880,
+    "duplicates": 0,
+    "ok": true
+   },
+   {
+    "at": "2026-12-08T05:39:43+00:00",
+    "run_id": "47995534926",
+    "remote_matches_push": true,
+    "file": "entries/2026-12-08/47995534926.jsonl.gz.enc",
+    "decrypt_ok": true,
+    "rows_in_file": 212,
+    "rows_identical": 212,
+    "duplicates": 0,
+    "ok": true
+   },
+   {
+    "at": "2026-12-08T06:49:08+00:00",
+    "run_id": "48004168428",
+    "remote_matches_push": true,
+    "file": "entries/2026-12-08/48004168428.jsonl.gz.enc",
+    "decrypt_ok": true,
+    "rows_in_file": 198,
+    "rows_identical": 198,
+    "duplicates": 0,
+    "ok": true
+   },
+   {
+    "at": "2026-12-08T23:54:58+00:00",
+    "run_id": "48188589210",
+    "remote_matches_push": true,
+    "file": "entries/2026-12-08/48188589210.jsonl.gz.enc",
+    "decrypt_ok": true,
+    "rows_in_file": 550,
+    "rows_identical": 550,
+    "duplicates": 0,
+    "ok": true
+   }
+  ],
+  "lineups": {
+   "pregame": {
+    "games_with_full_five_before_tip": 2,
+    "earliest_min_before_tip": 7.5,
+    "latest_min_before_tip": 1.0
+   },
+   "verification_postgame": {
+    "team_games": 40,
+    "exact_five": 40,
+    "starters_matched": 200,
+    "of": 200,
+    "fully_identified": 40,
+    "note": "post-game endpoint vs official box starters: correctness of the provider's five and of our player identification"
+   },
+   "errors": [],
+   "used_today_calls": 6
+  },
+  "scores": {
+   "state": "NOTHING_TO_DO",
+   "still_pending": [],
+   "verification": {
+    "games_compared": 11,
+    "games_exact": 11,
+    "status": "VERIFIED"
+   }
+  },
+  "results_provider": {
+   "state": "BUDGET",
+   "validation": {
+    "games_compared": 43,
+    "games_exact": 41,
+    "status": "VERIFIED",
+    "mode": "EXACT",
+    "gate": {
+     "wrong_games_rejected": 0,
+     "wrong_games_passed": 2,
+     "exact_games_passed": 41
+    },
+    "games_unidentified": 0,
+    "parser": "highlightly@v2"
+   }
+  }
+ },
+ "8_problems_and_actions": [],
+ "system_health_when_written": [],
+ "content_sha256": "f3841637277f3e017e985a959634fc70c23b58b5fb5200c2571261bf5f4c8497",
+ "revision": 2
+}

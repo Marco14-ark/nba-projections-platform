@@ -1,0 +1,137 @@
+{
+ "generated_at": "2026-12-12T14:37:25+00:00",
+ "providers": {
+  "sportsgameodds": {
+   "configured": false,
+   "unit": "objects",
+   "monthly_limit": 2500,
+   "state": "NO_KEY"
+  },
+  "the_odds_api": {
+   "configured": true,
+   "unit": "credits",
+   "monthly_limit": 500,
+   "coverage": {
+    "error": null,
+    "n_events": 8,
+    "games": {
+     "0022600341": {
+      "status": "MATCHED",
+      "tip_utc": "2026-12-12T22:00:00+00:00",
+      "provider_commence": "2026-12-12T22:10:00Z",
+      "delta_min": 10,
+      "provider_teams": "Milwaukee Bucks @ Memphis Grizzlies"
+     },
+     "0022600342": {
+      "status": "MATCHED",
+      "tip_utc": "2026-12-13T00:00:00+00:00",
+      "provider_commence": "2026-12-13T00:10:00Z",
+      "delta_min": 10,
+      "provider_teams": "Charlotte Hornets @ Washington Wizards"
+     },
+     "0022600343": {
+      "status": "MATCHED",
+      "tip_utc": "2026-12-13T00:30:00+00:00",
+      "provider_commence": "2026-12-13T00:40:00Z",
+      "delta_min": 10,
+      "provider_teams": "Orlando Magic @ Philadelphia 76ers"
+     },
+     "0022600344": {
+      "status": "MATCHED",
+      "tip_utc": "2026-12-13T01:00:00+00:00",
+      "provider_commence": "2026-12-13T01:10:00Z",
+      "delta_min": 10,
+      "provider_teams": "Golden State Warriors @ Cleveland Cavaliers"
+     },
+     "0022600345": {
+      "status": "MATCHED",
+      "tip_utc": "2026-12-13T01:30:00+00:00",
+      "provider_commence": "2026-12-13T01:40:00Z",
+      "delta_min": 10,
+      "provider_teams": "New York Knicks @ Miami Heat"
+     },
+     "0022600346": {
+      "status": "MATCHED",
+      "tip_utc": "2026-12-13T02:00:00+00:00",
+      "provider_commence": "2026-12-13T02:10:00Z",
+      "delta_min": 10,
+      "provider_teams": "Minnesota Timberwolves @ Phoenix Suns"
+     },
+     "0022600347": {
+      "status": "MATCHED",
+      "tip_utc": "2026-12-13T02:30:00+00:00",
+      "provider_commence": "2026-12-13T02:40:00Z",
+      "delta_min": 10,
+      "provider_teams": "Denver Nuggets @ Utah Jazz"
+     },
+     "0022600348": {
+      "status": "MATCHED",
+      "tip_utc": "2026-12-13T03:00:00+00:00",
+      "provider_commence": "2026-12-13T03:10:00Z",
+      "delta_min": 10,
+      "provider_teams": "Atlanta Hawks @ Portland Trail Blazers"
+     },
+     "0022600349": {
+      "status": "NOT_LISTED_BY_PROVIDER",
+      "tip_utc": "2026-12-13T20:00:00+00:00"
+     },
+     "0022600350": {
+      "status": "NOT_LISTED_BY_PROVIDER",
+      "tip_utc": "2026-12-13T20:30:00+00:00"
+     }
+    },
+    "unmatched_events": []
+   },
+   "decision": "PLAN24H(games=8, per_game=1.47, budget=-0.3); ",
+   "budget": {
+    "limit": 500,
+    "effective_limit": 415,
+    "results_reserve": 38,
+    "used_month": 135,
+    "lines_reserve": 60,
+    "games_left_month": 150,
+    "per_game": 1.5,
+    "et_day": "2026-12-12",
+    "window_games": 8,
+    "provider_remaining": 331,
+    "window_budget": -0.3,
+    "spent_on_window_games": 12,
+    "lines_done_today": true,
+    "plan": {
+     "calls": 0,
+     "game_lines": false,
+     "reserved_pts": 0,
+     "spare": -0.27
+    }
+   },
+   "props_priority": [
+    "player_points",
+    "player_rebounds",
+    "player_assists",
+    "player_threes",
+    "player_points_rebounds_assists",
+    "player_points_rebounds",
+    "player_points_assists",
+    "player_rebounds_assists",
+    "team_totals"
+   ],
+   "state": "SKIPPED",
+   "fetched": false,
+   "last_fetch": {
+    "requested_at": "2026-12-12T06:44:17.822419+00:00",
+    "ok": 1,
+    "http_status": 200,
+    "error": null,
+    "n_events": 2,
+    "n_quotes": 88
+   }
+  },
+  "bovada": {
+   "configured": false,
+   "unit": "requests",
+   "monthly_limit": 0,
+   "state": "DISABLED_TERMS"
+  }
+ },
+ "pending_games": 8
+}

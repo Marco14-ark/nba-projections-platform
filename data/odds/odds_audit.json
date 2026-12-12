@@ -1,0 +1,58 @@
+{
+ "generated_at": "2026-12-12T14:37:29+00:00",
+ "checks": {
+  "ambiguous_name_keys_in_directory": 0,
+  "captured_after_tip": 224,
+  "duplicates": 9469,
+  "game:checked": 38404,
+  "line:checked": 38404,
+  "line_changes": 11309,
+  "market:checked": 38404,
+  "pairs:checked": 14674,
+  "pairs:one_sided": 413,
+  "player:checked": 29932,
+  "player:fuzzy_name": 18,
+  "player_not_in_snapshot:fail": 941,
+  "player_unmatched:fail": 8,
+  "price:checked": 38404,
+  "price_changes": 2624,
+  "provider:bovada": 1016,
+  "provider:the_odds_api": 37532,
+  "rows_offered": 38548,
+  "rows_total": 38650,
+  "unmatched_game": 144
+ },
+ "examples": {
+  "player_not_in_snapshot": [
+   "bovada|33964625|PTS|over|Anthony Black P1641710",
+   "bovada|33964625|PTS|under|Anthony Black P1641710",
+   "bovada|33964625|PTS|over|Anthony Davis P203076",
+   "bovada|33964625|PTS|under|Anthony Davis P203076",
+   "bovada|33964625|REB|over|Anthony Black P1641710",
+   "bovada|33964625|REB|under|Anthony Black P1641710",
+   "bovada|33964625|REB|over|Anthony Davis P203076",
+   "bovada|33964625|REB|under|Anthony Davis P203076"
+  ],
+  "player_unmatched": [
+   "the_odds_api|98ce6561f79a35dda6053e2004aa78fc|REB|over|Cam Thomas",
+   "the_odds_api|98ce6561f79a35dda6053e2004aa78fc|REB|under|Cam Thomas",
+   "the_odds_api|98ce6561f79a35dda6053e2004aa78fc|REB|over|Cam Thomas",
+   "the_odds_api|98ce6561f79a35dda6053e2004aa78fc|REB|under|Cam Thomas",
+   "the_odds_api|98ce6561f79a35dda6053e2004aa78fc|REB|over|Cam Thomas",
+   "the_odds_api|98ce6561f79a35dda6053e2004aa78fc|REB|under|Cam Thomas",
+   "the_odds_api|98ce6561f79a35dda6053e2004aa78fc|REB|over|Cam Thomas",
+   "the_odds_api|98ce6561f79a35dda6053e2004aa78fc|REB|under|Cam Thomas"
+  ],
+  "player_fuzzy_name": [
+   "Herb Jones -> jones|herbert",
+   "Herb Jones -> jones|herbert",
+   "Herb Jones -> jones|herbert",
+   "Herb Jones -> jones|herbert",
+   "Herb Jones -> jones|herbert",
+   "Herb Jones -> jones|herbert",
+   "Herb Jones -> jones|herbert",
+   "Herb Jones -> jones|herbert"
+  ]
+ },
+ "state": "ISSUES"
+}

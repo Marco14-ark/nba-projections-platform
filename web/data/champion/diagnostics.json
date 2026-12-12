@@ -1,0 +1,424 @@
+{
+ "generated_at": "2026-12-12T14:44:00+00:00",
+ "note": "pregame props of the primary scenario; DATA state, MARKET state and root causes counted per prop",
+ "games": [
+  {
+   "game_id": "0022600341",
+   "game": "MIL @ MEM",
+   "tip_utc": "2026-12-12T22:00:00+00:00",
+   "props": {
+    "CAUTION": 286
+   },
+   "market": {
+    "NO_MARKET_DATA": 257,
+    "VALID": 29
+   },
+   "root_causes": {
+    "incertidumbre_minutos": 77,
+    "titulares_no_anunciados": 286,
+    "escenarios_sin_probabilidad": 286,
+    "participacion_dudosa_oficial": 11
+   }
+  },
+  {
+   "game_id": "0022600342",
+   "game": "CHA @ WAS",
+   "tip_utc": "2026-12-13T00:00:00+00:00",
+   "props": {
+    "VALID": 297
+   },
+   "market": {
+    "NO_MARKET_DATA": 277,
+    "STALE": 20
+   },
+   "root_causes": {
+    "titulares_no_anunciados": 297,
+    "cuotas_antiguas": 20,
+    "incertidumbre_minutos": 121
+   }
+  },
+  {
+   "game_id": "0022600343",
+   "game": "ORL @ PHI",
+   "tip_utc": "2026-12-13T00:30:00+00:00",
+   "props": {
+    "CAUTION": 297
+   },
+   "market": {
+    "NO_MARKET_DATA": 271,
+    "VALID": 26
+   },
+   "root_causes": {
+    "incertidumbre_minutos": 143,
+    "titulares_no_anunciados": 297,
+    "escenarios_sin_probabilidad": 297,
+    "participacion_dudosa_oficial": 11
+   }
+  },
+  {
+   "game_id": "0022600344",
+   "game": "GSW @ CLE",
+   "tip_utc": "2026-12-13T01:00:00+00:00",
+   "props": {
+    "VALID": 264,
+    "CAUTION": 55
+   },
+   "market": {
+    "NO_MARKET_DATA": 298,
+    "STALE": 21
+   },
+   "root_causes": {
+    "incertidumbre_minutos": 110,
+    "titulares_no_anunciados": 319,
+    "cuotas_antiguas": 21,
+    "participacion_dudosa_oficial": 55
+   }
+  },
+  {
+   "game_id": "0022600345",
+   "game": "NYK @ MIA",
+   "tip_utc": "2026-12-13T01:30:00+00:00",
+   "props": {
+    "CAUTION": 352
+   },
+   "market": {
+    "NO_MARKET_DATA": 339,
+    "VALID": 13
+   },
+   "root_causes": {
+    "titulares_no_anunciados": 352,
+    "escenarios_sin_probabilidad": 352,
+    "participacion_dudosa_oficial": 22,
+    "incertidumbre_minutos": 176
+   }
+  },
+  {
+   "game_id": "0022600346",
+   "game": "MIN @ PHX",
+   "tip_utc": "2026-12-13T02:00:00+00:00",
+   "props": {
+    "VALID": 286,
+    "CAUTION": 33
+   },
+   "market": {
+    "NO_MARKET_DATA": 307,
+    "STALE": 12
+   },
+   "root_causes": {
+    "titulares_no_anunciados": 319,
+    "cuotas_antiguas": 12,
+    "incertidumbre_minutos": 132,
+    "participacion_dudosa_oficial": 33
+   }
+  },
+  {
+   "game_id": "0022600347",
+   "game": "DEN @ UTA",
+   "tip_utc": "2026-12-13T02:30:00+00:00",
+   "props": {
+    "CAUTION": 286
+   },
+   "market": {
+    "NO_MARKET_DATA": 274,
+    "VALID": 12
+   },
+   "root_causes": {
+    "incertidumbre_minutos": 88,
+    "titulares_no_anunciados": 286,
+    "escenarios_sin_probabilidad": 286,
+    "participacion_dudosa_oficial": 22
+   }
+  },
+  {
+   "game_id": "0022600348",
+   "game": "ATL @ POR",
+   "tip_utc": "2026-12-13T03:00:00+00:00",
+   "props": {
+    "VALID": 253,
+    "CAUTION": 44
+   },
+   "market": {
+    "NO_MARKET_DATA": 282,
+    "STALE": 15
+   },
+   "root_causes": {
+    "incertidumbre_minutos": 121,
+    "titulares_no_anunciados": 297,
+    "cuotas_antiguas": 15,
+    "participacion_dudosa_oficial": 44
+   }
+  },
+  {
+   "game_id": "0022600349",
+   "game": "BOS @ BKN",
+   "tip_utc": "2026-12-13T20:00:00+00:00",
+   "props": {
+    "VALID": 385
+   },
+   "market": {
+    "NO_MARKET_DATA": 385
+   },
+   "root_causes": {
+    "titulares_no_anunciados": 385,
+    "reporte_aun_no_vence": 385,
+    "incertidumbre_minutos": 187
+   }
+  },
+  {
+   "game_id": "0022600350",
+   "game": "TOR @ OKC",
+   "tip_utc": "2026-12-13T20:30:00+00:00",
+   "props": {
+    "VALID": 385
+   },
+   "market": {
+    "NO_MARKET_DATA": 385
+   },
+   "root_causes": {
+    "titulares_no_anunciados": 385,
+    "reporte_aun_no_vence": 385,
+    "incertidumbre_minutos": 198
+   }
+  },
+  {
+   "game_id": "0022600351",
+   "game": "DET @ IND",
+   "tip_utc": "2026-12-13T22:00:00+00:00",
+   "props": {
+    "VALID": 385
+   },
+   "market": {
+    "NO_MARKET_DATA": 385
+   },
+   "root_causes": {
+    "titulares_no_anunciados": 385,
+    "reporte_aun_no_vence": 385,
+    "incertidumbre_minutos": 187
+   }
+  },
+  {
+   "game_id": "0022600352",
+   "game": "HOU @ CHI",
+   "tip_utc": "2026-12-13T23:00:00+00:00",
+   "props": {
+    "VALID": 374
+   },
+   "market": {
+    "NO_MARKET_DATA": 374
+   },
+   "root_causes": {
+    "titulares_no_anunciados": 374,
+    "reporte_aun_no_vence": 374,
+    "incertidumbre_minutos": 176
+   }
+  },
+  {
+   "game_id": "0022600353",
+   "game": "LAC @ SAS",
+   "tip_utc": "2026-12-14T00:00:00+00:00",
+   "props": {
+    "VALID": 385
+   },
+   "market": {
+    "NO_MARKET_DATA": 385
+   },
+   "root_causes": {
+    "titulares_no_anunciados": 385,
+    "reporte_aun_no_vence": 385,
+    "incertidumbre_minutos": 198
+   }
+  },
+  {
+   "game_id": "0022600354",
+   "game": "NOP @ SAC",
+   "tip_utc": "2026-12-14T02:00:00+00:00",
+   "props": {
+    "VALID": 385
+   },
+   "market": {
+    "NO_MARKET_DATA": 385
+   },
+   "root_causes": {
+    "incertidumbre_minutos": 198,
+    "titulares_no_anunciados": 385,
+    "reporte_aun_no_vence": 385
+   }
+  },
+  {
+   "game_id": "0022600355",
+   "game": "TOR @ CHA",
+   "tip_utc": "2026-12-15T00:00:00+00:00",
+   "props": {
+    "VALID": 385
+   },
+   "market": {
+    "NO_MARKET_DATA": 385
+   },
+   "root_causes": {
+    "incertidumbre_minutos": 198,
+    "titulares_no_anunciados": 385,
+    "reporte_aun_no_vence": 385
+   }
+  },
+  {
+   "game_id": "0022600356",
+   "game": "BKN @ DET",
+   "tip_utc": "2026-12-15T00:00:00+00:00",
+   "props": {
+    "VALID": 396
+   },
+   "market": {
+    "NO_MARKET_DATA": 396
+   },
+   "root_causes": {
+    "incertidumbre_minutos": 198,
+    "titulares_no_anunciados": 396,
+    "reporte_aun_no_vence": 396
+   }
+  },
+  {
+   "game_id": "0022600357",
+   "game": "PHI @ ORL",
+   "tip_utc": "2026-12-15T00:00:00+00:00",
+   "props": {
+    "VALID": 385
+   },
+   "market": {
+    "NO_MARKET_DATA": 385
+   },
+   "root_causes": {
+    "titulares_no_anunciados": 385,
+    "reporte_aun_no_vence": 385,
+    "incertidumbre_minutos": 220
+   }
+  },
+  {
+   "game_id": "0022600358",
+   "game": "WAS @ BOS",
+   "tip_utc": "2026-12-15T00:30:00+00:00",
+   "props": {
+    "VALID": 385
+   },
+   "market": {
+    "NO_MARKET_DATA": 385
+   },
+   "root_causes": {
+    "titulares_no_anunciados": 385,
+    "reporte_aun_no_vence": 385,
+    "incertidumbre_minutos": 198
+   }
+  },
+  {
+   "game_id": "0022600359",
+   "game": "MIA @ CHI",
+   "tip_utc": "2026-12-15T01:00:00+00:00",
+   "props": {
+    "VALID": 374
+   },
+   "market": {
+    "NO_MARKET_DATA": 374
+   },
+   "root_causes": {
+    "titulares_no_anunciados": 374,
+    "reporte_aun_no_vence": 374,
+    "incertidumbre_minutos": 176
+   }
+  },
+  {
+   "game_id": "0022600360",
+   "game": "MIL @ DAL",
+   "tip_utc": "2026-12-15T01:00:00+00:00",
+   "props": {
+    "VALID": 396
+   },
+   "market": {
+    "NO_MARKET_DATA": 396
+   },
+   "root_causes": {
+    "titulares_no_anunciados": 396,
+    "reporte_aun_no_vence": 396,
+    "incertidumbre_minutos": 187
+   }
+  },
+  {
+   "game_id": "0022600361",
+   "game": "GSW @ MEM",
+   "tip_utc": "2026-12-15T01:00:00+00:00",
+   "props": {
+    "VALID": 396
+   },
+   "market": {
+    "NO_MARKET_DATA": 396
+   },
+   "root_causes": {
+    "titulares_no_anunciados": 396,
+    "reporte_aun_no_vence": 396,
+    "incertidumbre_minutos": 187
+   }
+  },
+  {
+   "game_id": "0022600362",
+   "game": "NYK @ HOU",
+   "tip_utc": "2026-12-15T01:30:00+00:00",
+   "props": {
+    "VALID": 374
+   },
+   "market": {
+    "NO_MARKET_DATA": 374
+   },
+   "root_causes": {
+    "titulares_no_anunciados": 374,
+    "reporte_aun_no_vence": 374,
+    "incertidumbre_minutos": 209
+   }
+  },
+  {
+   "game_id": "0022600363",
+   "game": "ATL @ PHX",
+   "tip_utc": "2026-12-15T02:00:00+00:00",
+   "props": {
+    "VALID": 385
+   },
+   "market": {
+    "NO_MARKET_DATA": 385
+   },
+   "root_causes": {
+    "titulares_no_anunciados": 385,
+    "reporte_aun_no_vence": 385,
+    "incertidumbre_minutos": 198
+   }
+  },
+  {
+   "game_id": "0022600364",
+   "game": "MIN @ UTA",
+   "tip_utc": "2026-12-15T02:00:00+00:00",
+   "props": {
+    "VALID": 385
+   },
+   "market": {
+    "NO_MARKET_DATA": 385
+   },
+   "root_causes": {
+    "titulares_no_anunciados": 385,
+    "reporte_aun_no_vence": 385,
+    "incertidumbre_minutos": 176
+   }
+  },
+  {
+   "game_id": "0022600365",
+   "game": "NOP @ LAL",
+   "tip_utc": "2026-12-15T03:00:00+00:00",
+   "props": {
+    "VALID": 396
+   },
+   "market": {
+    "NO_MARKET_DATA": 396
+   },
+   "root_causes": {
+    "incertidumbre_minutos": 198,
+    "titulares_no_anunciados": 396,
+    "reporte_aun_no_vence": 396
+   }
+  }
+ ]
+}
