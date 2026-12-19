@@ -1,0 +1,222 @@
+{
+ "shadow": "STACK_V18B_ROLE",
+ "from": "2026-12-12",
+ "rule": "Pre-registered (2026-12-11, owner's approval; parameters frozen in models/c2_role_platt_v18b.json, fitted only on the\nV53 walk-forward through 2026-12-10, before any game of the sample):\n  calibrator  P_c2 = 1 / (1 + exp(-(a + b * logit(clip(P_raw, 0.001, 0.999))))) per (role category, market), applied to\n              the RAW Monte Carlo P(over | no push) of V18-B's own last pregame snapshot. Stars (ESTRELLA) are never\n              recalibrated; players without history (SIN_HISTORIA) are excluded.\n  reference   P_page: the probability the page shows for the same V18-B snapshot (exact counts -> BETA_MKT once on half\n              lines).\n  sample      NBA games dated 2026-12-12 or later whose tip has passed and whose final box is known; the line the page\n              shows (last pre-tip quote per book and line, then the most balanced prices among books); player played,\n              no push; role from nba_platform/eval/roles.py (pre-game only): TITULAR_SECUNDARIO, ROL, SUPLENTE;\n              markets PTS, REB, AST, 3PM, PRA.\n  success     with >= 30 games AND >= 300 lines:\n                pooled log loss difference (P_c2 - P_page): game-clustered 95% CI upper bound < 0, AND\n                pooled Brier difference: point estimate < 0, AND\n                each category with >= 50 lines and each market with >= 100 lines: log loss CI upper bound <= +0.005.\n              Fewer -> PENDING. A MEETS_CRITERIA result is NOT applied automatically (it needs the owner's approval).\n  python scripts/eval/v53_c2_compare.py OUT.json",
+ "games_needed": 0,
+ "lines_needed": 0,
+ "games": 55,
+ "lines": 847,
+ "all": {
+  "n": 847,
+  "games": 55,
+  "real_over_rate": 0.497,
+  "pct_over_page": 41.9,
+  "pct_over_c2": 32.6,
+  "logloss_page": 0.6831,
+  "logloss_c2": 0.6836,
+  "logloss_raw": 0.6859,
+  "logloss_book": 0.6929,
+  "logloss_diff": 0.0005,
+  "logloss_diff_ci95": [
+   -0.0028,
+   0.0038
+  ],
+  "brier_diff": 0.0002,
+  "brier_diff_ci95": [
+   -0.0013,
+   0.0018
+  ],
+  "reliability_page": [
+   {
+    "bin": "(-0.001, 0.2]",
+    "n": 8,
+    "pred": 0.145,
+    "obs": 0.125
+   },
+   {
+    "bin": "(0.2, 0.35]",
+    "n": 61,
+    "pred": 0.305,
+    "obs": 0.443
+   },
+   {
+    "bin": "(0.35, 0.45]",
+    "n": 219,
+    "pred": 0.411,
+    "obs": 0.411
+   },
+   {
+    "bin": "(0.45, 0.55]",
+    "n": 375,
+    "pred": 0.498,
+    "obs": 0.517
+   },
+   {
+    "bin": "(0.55, 0.65]",
+    "n": 158,
+    "pred": 0.585,
+    "obs": 0.589
+   },
+   {
+    "bin": "(0.65, 0.8]",
+    "n": 24,
+    "pred": 0.69,
+    "obs": 0.583
+   },
+   {
+    "bin": "(0.8, 1.0]",
+    "n": 2,
+    "pred": 0.834,
+    "obs": 1.0
+   }
+  ],
+  "reliability_c2": [
+   {
+    "bin": "(-0.001, 0.2]",
+    "n": 6,
+    "pred": 0.192,
+    "obs": 0.0
+   },
+   {
+    "bin": "(0.2, 0.35]",
+    "n": 42,
+    "pred": 0.311,
+    "obs": 0.429
+   },
+   {
+    "bin": "(0.35, 0.45]",
+    "n": 284,
+    "pred": 0.414,
+    "obs": 0.412
+   },
+   {
+    "bin": "(0.45, 0.55]",
+    "n": 417,
+    "pred": 0.494,
+    "obs": 0.544
+   },
+   {
+    "bin": "(0.55, 0.65]",
+    "n": 87,
+    "pred": 0.581,
+    "obs": 0.609
+   },
+   {
+    "bin": "(0.65, 0.8]",
+    "n": 10,
+    "pred": 0.671,
+    "obs": 0.5
+   },
+   {
+    "bin": "(0.8, 1.0]",
+    "n": 1,
+    "pred": 0.825,
+    "obs": 1.0
+   }
+  ]
+ },
+ "categories": {
+  "TITULAR_SECUNDARIO": {
+   "n": 637,
+   "games": 55,
+   "real_over_rate": 0.4945,
+   "pct_over_page": 44.1,
+   "pct_over_c2": 33.9,
+   "logloss_page": 0.6851,
+   "logloss_c2": 0.6846,
+   "logloss_raw": 0.6882,
+   "logloss_book": 0.695,
+   "logloss_diff": -0.0005,
+   "logloss_diff_ci95": [
+    -0.0042,
+    0.0032
+   ],
+   "brier_diff": -0.0002,
+   "brier_diff_ci95": [
+    -0.0018,
+    0.0016
+   ]
+  },
+  "ROL": {
+   "n": 203,
+   "games": 49,
+   "real_over_rate": 0.4975,
+   "pct_over_page": 36.0,
+   "pct_over_c2": 29.1,
+   "logloss_page": 0.6718,
+   "logloss_c2": 0.6754,
+   "logloss_raw": 0.6731,
+   "logloss_book": 0.686,
+   "logloss_diff": 0.0036,
+   "logloss_diff_ci95": [
+    -0.0052,
+    0.0118
+   ],
+   "brier_diff": 0.0015,
+   "brier_diff_ci95": [
+    -0.0025,
+    0.0052
+   ]
+  }
+ },
+ "markets": {
+  "PTS": {
+   "n": 474,
+   "games": 54,
+   "real_over_rate": 0.5021,
+   "pct_over_page": 44.3,
+   "pct_over_c2": 35.2,
+   "logloss_page": 0.68,
+   "logloss_c2": 0.6815,
+   "logloss_raw": 0.6817,
+   "logloss_book": 0.6921,
+   "logloss_diff": 0.0015,
+   "logloss_diff_ci95": [
+    -0.0011,
+    0.0042
+   ],
+   "brier_diff": 0.0007,
+   "brier_diff_ci95": [
+    -0.0005,
+    0.002
+   ]
+  },
+  "REB": {
+   "n": 348,
+   "games": 39,
+   "real_over_rate": 0.4856,
+   "pct_over_page": 37.9,
+   "pct_over_c2": 27.9,
+   "logloss_page": 0.6907,
+   "logloss_c2": 0.6886,
+   "logloss_raw": 0.6958,
+   "logloss_book": 0.6939,
+   "logloss_diff": -0.002,
+   "logloss_diff_ci95": [
+    -0.0084,
+    0.0045
+   ],
+   "brier_diff": -0.0009,
+   "brier_diff_ci95": [
+    -0.0038,
+    0.0022
+   ]
+  },
+  "AST": {
+   "n": 25,
+   "games": 3,
+   "real_over_rate": 0.56,
+   "pct_over_page": 52.0,
+   "pct_over_c2": 48.0,
+   "logloss_page": 0.6364,
+   "logloss_c2": 0.6517,
+   "logloss_raw": 0.6281,
+   "logloss_book": 0.6937,
+   "logloss_diff": 0.0153,
+   "logloss_diff_ci95": null,
+   "brier_diff": 0.0076,
+   "brier_diff_ci95": null
+  }
+ },
+ "status": "DOES_NOT_MEET_CRITERIA"
+}

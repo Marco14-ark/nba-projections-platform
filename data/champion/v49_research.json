@@ -1,0 +1,4245 @@
+{
+ "generated_at": "2026-12-19T11:00:48Z",
+ "rule": "V49 research (read-only; research option 'v49'). Nothing is published, promoted or written to any model database.",
+ "A_over_under_calibration": {
+  "CHAMPION": {
+   "instances": 2582,
+   "games": 114,
+   "dates": [
+    "2026-11-29",
+    "2026-12-18"
+   ],
+   "params_last": {
+    "platt": [
+     -0.05,
+     0.35
+    ],
+    "widen": 1.7,
+    "n_prior": 2382
+   },
+   "fitted_from_date": "2026-12-01",
+   "scores": {
+    "CURRENT": {
+     "logloss": 0.6977,
+     "brier": 0.2518,
+     "mean_p_over": 0.471,
+     "real_over": 0.48
+    },
+    "RAW": {
+     "logloss": 0.7053,
+     "brier": 0.2549,
+     "mean_p_over": 0.483,
+     "real_over": 0.48
+    },
+    "PLATT": {
+     "logloss": 0.6938,
+     "brier": 0.2502,
+     "mean_p_over": 0.477,
+     "real_over": 0.48
+    },
+    "PLATT_MK": {
+     "logloss": 0.6956,
+     "brier": 0.2511,
+     "mean_p_over": 0.475,
+     "real_over": 0.48
+    },
+    "WIDEN": {
+     "logloss": 0.6964,
+     "brier": 0.2514,
+     "mean_p_over": 0.477,
+     "real_over": 0.48
+    },
+    "BOOK_NOVIG": {
+     "logloss": 0.6916,
+     "brier": 0.2492,
+     "mean_p_over": 0.497,
+     "real_over": 0.48
+    }
+   },
+   "current_reliability": [
+    {
+     "band": "0.0-0.3",
+     "n": 113,
+     "p_over": 0.242,
+     "real_over": 0.381,
+     "book_novig": 0.477
+    },
+    {
+     "band": "0.3-0.4",
+     "n": 452,
+     "p_over": 0.363,
+     "real_over": 0.431,
+     "book_novig": 0.485
+    },
+    {
+     "band": "0.4-0.5",
+     "n": 1033,
+     "p_over": 0.452,
+     "real_over": 0.485,
+     "book_novig": 0.493
+    },
+    {
+     "band": "0.5-0.6",
+     "n": 767,
+     "p_over": 0.543,
+     "real_over": 0.505,
+     "book_novig": 0.508
+    },
+    {
+     "band": "0.6-0.7",
+     "n": 186,
+     "p_over": 0.637,
+     "real_over": 0.5,
+     "book_novig": 0.517
+    },
+    {
+     "band": "0.7-1.0",
+     "n": 31,
+     "p_over": 0.737,
+     "real_over": 0.645,
+     "book_novig": 0.515
+    }
+   ],
+   "by_market": {
+    "3PM": {
+     "n": 81,
+     "current_logloss": 0.7071,
+     "book_logloss": 0.6989,
+     "real_over": 0.469,
+     "mean_p_over": 0.454
+    },
+    "AST": {
+     "n": 120,
+     "current_logloss": 0.6728,
+     "book_logloss": 0.688,
+     "real_over": 0.533,
+     "mean_p_over": 0.47
+    },
+    "PRA": {
+     "n": 101,
+     "current_logloss": 0.7407,
+     "book_logloss": 0.6959,
+     "real_over": 0.446,
+     "mean_p_over": 0.475
+    },
+    "PTS": {
+     "n": 1314,
+     "current_logloss": 0.6919,
+     "book_logloss": 0.6927,
+     "real_over": 0.489,
+     "mean_p_over": 0.476
+    },
+    "REB": {
+     "n": 966,
+     "current_logloss": 0.7035,
+     "book_logloss": 0.6894,
+     "real_over": 0.465,
+     "mean_p_over": 0.465
+    }
+   },
+   "vs_current_exploratory": {
+    "RAW": {
+     "logloss": {
+      "diff": 0.011,
+      "ci95": [
+       0.006,
+       0.0163
+      ],
+      "games": 45,
+      "n": 1177
+     },
+     "brier": {
+      "diff": 0.0045,
+      "ci95": [
+       0.0025,
+       0.0067
+      ],
+      "games": 45,
+      "n": 1177
+     }
+    },
+    "PLATT": {
+     "logloss": {
+      "diff": -0.0061,
+      "ci95": [
+       -0.0132,
+       -0.0
+      ],
+      "games": 45,
+      "n": 1177
+     },
+     "brier": {
+      "diff": -0.0025,
+      "ci95": [
+       -0.0057,
+       0.0001
+      ],
+      "games": 45,
+      "n": 1177
+     }
+    },
+    "PLATT_MK": {
+     "logloss": {
+      "diff": -0.0028,
+      "ci95": [
+       -0.0094,
+       0.003
+      ],
+      "games": 45,
+      "n": 1177
+     },
+     "brier": {
+      "diff": -0.0009,
+      "ci95": [
+       -0.0038,
+       0.0018
+      ],
+      "games": 45,
+      "n": 1177
+     }
+    },
+    "WIDEN": {
+     "logloss": {
+      "diff": -0.0029,
+      "ci95": [
+       -0.006,
+       -0.0004
+      ],
+      "games": 45,
+      "n": 1177
+     },
+     "brier": {
+      "diff": -0.0011,
+      "ci95": [
+       -0.0022,
+       -0.0001
+      ],
+      "games": 45,
+      "n": 1177
+     }
+    },
+    "BOOK_NOVIG": {
+     "logloss": {
+      "diff": -0.0164,
+      "ci95": [
+       -0.0311,
+       -0.0023
+      ],
+      "games": 45,
+      "n": 1177
+     },
+     "brier": {
+      "diff": -0.0074,
+      "ci95": [
+       -0.0143,
+       -0.0009
+      ],
+      "games": 45,
+      "n": 1177
+     }
+    }
+   },
+   "PREREG": {
+    "primary_from": "2026-12-10",
+    "games": 69,
+    "min_games": 30,
+    "verdict": {
+     "PLATT": "NOT_PASS",
+     "WIDEN": "NOT_PASS"
+    },
+    "primary": {
+     "PLATT": {
+      "logloss": {
+       "diff": -0.0021,
+       "ci95": [
+        -0.009,
+        0.0044
+       ],
+       "games": 69,
+       "n": 1405
+      },
+      "brier": {
+       "diff": -0.0008,
+       "ci95": [
+        -0.0039,
+        0.0021
+       ],
+       "games": 69,
+       "n": 1405
+      }
+     },
+     "WIDEN": {
+      "logloss": {
+       "diff": -0.0,
+       "ci95": [
+        -0.0033,
+        0.0032
+       ],
+       "games": 69,
+       "n": 1405
+      },
+      "brier": {
+       "diff": 0.0001,
+       "ci95": [
+        -0.0014,
+        0.0017
+       ],
+       "games": 69,
+       "n": 1405
+      }
+     }
+    }
+   }
+  },
+  "V14": {
+   "instances": 2093,
+   "games": 105,
+   "dates": [
+    "2026-12-01",
+    "2026-12-18"
+   ],
+   "params_last": {
+    "platt": [
+     0.0,
+     0.5
+    ],
+    "widen": 1.7,
+    "n_prior": 1893
+   },
+   "fitted_from_date": "2026-12-04",
+   "scores": {
+    "CURRENT": {
+     "logloss": 0.6924,
+     "brier": 0.2491,
+     "mean_p_over": 0.47,
+     "real_over": 0.483
+    },
+    "RAW": {
+     "logloss": 0.6974,
+     "brier": 0.2511,
+     "mean_p_over": 0.482,
+     "real_over": 0.483
+    },
+    "PLATT": {
+     "logloss": 0.6895,
+     "brier": 0.2481,
+     "mean_p_over": 0.481,
+     "real_over": 0.483
+    },
+    "PLATT_MK": {
+     "logloss": 0.6902,
+     "brier": 0.2484,
+     "mean_p_over": 0.482,
+     "real_over": 0.483
+    },
+    "WIDEN": {
+     "logloss": 0.6924,
+     "brier": 0.2494,
+     "mean_p_over": 0.478,
+     "real_over": 0.483
+    },
+    "BOOK_NOVIG": {
+     "logloss": 0.6908,
+     "brier": 0.2488,
+     "mean_p_over": 0.498,
+     "real_over": 0.483
+    }
+   },
+   "current_reliability": [
+    {
+     "band": "0.0-0.3",
+     "n": 80,
+     "p_over": 0.236,
+     "real_over": 0.35,
+     "book_novig": 0.486
+    },
+    {
+     "band": "0.3-0.4",
+     "n": 326,
+     "p_over": 0.366,
+     "real_over": 0.445,
+     "book_novig": 0.487
+    },
+    {
+     "band": "0.4-0.5",
+     "n": 940,
+     "p_over": 0.453,
+     "real_over": 0.467,
+     "book_novig": 0.493
+    },
+    {
+     "band": "0.5-0.6",
+     "n": 605,
+     "p_over": 0.542,
+     "real_over": 0.519,
+     "book_novig": 0.507
+    },
+    {
+     "band": "0.6-0.7",
+     "n": 121,
+     "p_over": 0.632,
+     "real_over": 0.587,
+     "book_novig": 0.516
+    },
+    {
+     "band": "0.7-1.0",
+     "n": 21,
+     "p_over": 0.748,
+     "real_over": 0.619,
+     "book_novig": 0.514
+    }
+   ],
+   "by_market": {
+    "AST": {
+     "n": 45,
+     "current_logloss": 0.625,
+     "book_logloss": 0.6852,
+     "real_over": 0.422,
+     "mean_p_over": 0.465
+    },
+    "PTS": {
+     "n": 1196,
+     "current_logloss": 0.686,
+     "book_logloss": 0.6925,
+     "real_over": 0.487,
+     "mean_p_over": 0.477
+    },
+    "REB": {
+     "n": 852,
+     "current_logloss": 0.7049,
+     "book_logloss": 0.6886,
+     "real_over": 0.48,
+     "mean_p_over": 0.461
+    }
+   },
+   "vs_current_exploratory": {
+    "RAW": {
+     "logloss": {
+      "diff": 0.0064,
+      "ci95": [
+       0.0019,
+       0.0111
+      ],
+      "games": 36,
+      "n": 688
+     },
+     "brier": {
+      "diff": 0.0022,
+      "ci95": [
+       0.0006,
+       0.0039
+      ],
+      "games": 36,
+      "n": 688
+     }
+    },
+    "PLATT": {
+     "logloss": {
+      "diff": -0.0045,
+      "ci95": [
+       -0.0103,
+       0.0015
+      ],
+      "games": 36,
+      "n": 688
+     },
+     "brier": {
+      "diff": -0.0015,
+      "ci95": [
+       -0.0037,
+       0.001
+      ],
+      "games": 36,
+      "n": 688
+     }
+    },
+    "PLATT_MK": {
+     "logloss": {
+      "diff": -0.0012,
+      "ci95": [
+       -0.0061,
+       0.0041
+      ],
+      "games": 36,
+      "n": 688
+     },
+     "brier": {
+      "diff": 0.0001,
+      "ci95": [
+       -0.0022,
+       0.0024
+      ],
+      "games": 36,
+      "n": 688
+     }
+    },
+    "WIDEN": {
+     "logloss": {
+      "diff": -0.0009,
+      "ci95": [
+       -0.0048,
+       0.0027
+      ],
+      "games": 36,
+      "n": 688
+     },
+     "brier": {
+      "diff": 0.0,
+      "ci95": [
+       -0.0012,
+       0.0014
+      ],
+      "games": 36,
+      "n": 688
+     }
+    },
+    "BOOK_NOVIG": {
+     "logloss": {
+      "diff": -0.0106,
+      "ci95": [
+       -0.0264,
+       0.0049
+      ],
+      "games": 36,
+      "n": 688
+     },
+     "brier": {
+      "diff": -0.0041,
+      "ci95": [
+       -0.0108,
+       0.0026
+      ],
+      "games": 36,
+      "n": 688
+     }
+    }
+   },
+   "PREREG": {
+    "primary_from": "2026-12-10",
+    "games": 69,
+    "min_games": 30,
+    "verdict": {
+     "PLATT": "NOT_PASS",
+     "WIDEN": "NOT_PASS"
+    },
+    "primary": {
+     "PLATT": {
+      "logloss": {
+       "diff": -0.0021,
+       "ci95": [
+        -0.0081,
+        0.0036
+       ],
+       "games": 69,
+       "n": 1405
+      },
+      "brier": {
+       "diff": -0.0008,
+       "ci95": [
+        -0.0035,
+        0.0017
+       ],
+       "games": 69,
+       "n": 1405
+      }
+     },
+     "WIDEN": {
+      "logloss": {
+       "diff": 0.0004,
+       "ci95": [
+        -0.0028,
+        0.0036
+       ],
+       "games": 69,
+       "n": 1405
+      },
+      "brier": {
+       "diff": 0.0004,
+       "ci95": [
+        -0.0011,
+        0.0019
+       ],
+       "games": 69,
+       "n": 1405
+      }
+     }
+    }
+   }
+  }
+ },
+ "B_totals_free_throws": {
+  "CHAMPION": {
+   "all": {
+    "n": 4931,
+    "games": 228,
+    "PTS": {
+     "pred_per_game": 10.068,
+     "act_per_game": 10.343,
+     "ratio": 0.9734
+    },
+    "FGA": {
+     "pred_per_game": 7.771,
+     "act_per_game": 8.033,
+     "ratio": 0.9674
+    },
+    "FGM": {
+     "pred_per_game": 3.625,
+     "act_per_game": 3.723,
+     "ratio": 0.9736
+    },
+    "3PM": {
+     "pred_per_game": 1.166,
+     "act_per_game": 1.231,
+     "ratio": 0.9469
+    },
+    "FTA": {
+     "pred_per_game": 2.108,
+     "act_per_game": 2.144,
+     "ratio": 0.9833
+    },
+    "MIN": {
+     "pred_per_game": 21.232,
+     "act_per_game": 22.202,
+     "ratio": 0.9563
+    },
+    "FTM": {
+     "pred_per_game": 1.652,
+     "act_per_game": 1.666,
+     "ratio": 0.992
+    },
+    "FT_PCT": {
+     "pred": 0.7839,
+     "act": 0.777
+    },
+    "PTS_per_36": {
+     "pred": 17.07,
+     "act": 16.771,
+     "ratio": 1.0179
+    },
+    "FTA_per_36": {
+     "pred": 3.574,
+     "act": 3.476,
+     "ratio": 1.0282
+    },
+    "pts_bias_split": {
+     "two_pt": -0.065,
+     "three_pt": -0.196,
+     "free_throws": -0.013,
+     "total": -0.275,
+     "ft_share": 0.048
+    }
+   },
+   "by_period": {
+    "2026-11-08": {
+     "n": 107,
+     "games": 5,
+     "PTS": {
+      "pred_per_game": 10.091,
+      "act_per_game": 11.065,
+      "ratio": 0.9119
+     },
+     "FGA": {
+      "pred_per_game": 7.711,
+      "act_per_game": 8.393,
+      "ratio": 0.9188
+     },
+     "FGM": {
+      "pred_per_game": 3.642,
+      "act_per_game": 3.907,
+      "ratio": 0.9322
+     },
+     "3PM": {
+      "pred_per_game": 1.121,
+      "act_per_game": 1.196,
+      "ratio": 0.937
+     },
+     "FTA": {
+      "pred_per_game": 2.17,
+      "act_per_game": 2.645,
+      "ratio": 0.8205
+     },
+     "MIN": {
+      "pred_per_game": 20.701,
+      "act_per_game": 22.43,
+      "ratio": 0.9229
+     },
+     "FTM": {
+      "pred_per_game": 1.687,
+      "act_per_game": 2.056,
+      "ratio": 0.8203
+     },
+     "FT_PCT": {
+      "pred": 0.7772,
+      "act": 0.7774
+     },
+     "PTS_per_36": {
+      "pred": 17.548,
+      "act": 17.76,
+      "ratio": 0.9881
+     },
+     "FTA_per_36": {
+      "pred": 3.774,
+      "act": 4.245,
+      "ratio": 0.8891
+     },
+     "pts_bias_split": {
+      "two_pt": -0.379,
+      "three_pt": -0.226,
+      "free_throws": -0.369,
+      "total": -0.975,
+      "ft_share": 0.379
+     }
+    },
+    "2026-11-15": {
+     "n": 1160,
+     "games": 53,
+     "PTS": {
+      "pred_per_game": 10.072,
+      "act_per_game": 10.274,
+      "ratio": 0.9804
+     },
+     "FGA": {
+      "pred_per_game": 7.781,
+      "act_per_game": 7.959,
+      "ratio": 0.9777
+     },
+     "FGM": {
+      "pred_per_game": 3.622,
+      "act_per_game": 3.724,
+      "ratio": 0.9725
+     },
+     "3PM": {
+      "pred_per_game": 1.173,
+      "act_per_game": 1.24,
+      "ratio": 0.9464
+     },
+     "FTA": {
+      "pred_per_game": 2.108,
+      "act_per_game": 2.084,
+      "ratio": 1.0117
+     },
+     "MIN": {
+      "pred_per_game": 21.18,
+      "act_per_game": 21.961,
+      "ratio": 0.9644
+     },
+     "FTM": {
+      "pred_per_game": 1.656,
+      "act_per_game": 1.586,
+      "ratio": 1.0439
+     },
+     "FT_PCT": {
+      "pred": 0.7855,
+      "act": 0.7613
+     },
+     "PTS_per_36": {
+      "pred": 17.12,
+      "act": 16.842,
+      "ratio": 1.0165
+     },
+     "FTA_per_36": {
+      "pred": 3.583,
+      "act": 3.416,
+      "ratio": 1.0491
+     },
+     "pts_bias_split": {
+      "two_pt": -0.072,
+      "three_pt": -0.199,
+      "free_throws": 0.07,
+      "total": -0.202,
+      "ft_share": -0.345
+     }
+    },
+    "2026-11-22": {
+     "n": 1331,
+     "games": 62,
+     "PTS": {
+      "pred_per_game": 10.087,
+      "act_per_game": 10.287,
+      "ratio": 0.9805
+     },
+     "FGA": {
+      "pred_per_game": 7.803,
+      "act_per_game": 8.139,
+      "ratio": 0.9587
+     },
+     "FGM": {
+      "pred_per_game": 3.632,
+      "act_per_game": 3.734,
+      "ratio": 0.9728
+     },
+     "3PM": {
+      "pred_per_game": 1.179,
+      "act_per_game": 1.237,
+      "ratio": 0.9532
+     },
+     "FTA": {
+      "pred_per_game": 2.095,
+      "act_per_game": 2.034,
+      "ratio": 1.03
+     },
+     "MIN": {
+      "pred_per_game": 21.277,
+      "act_per_game": 22.417,
+      "ratio": 0.9491
+     },
+     "FTM": {
+      "pred_per_game": 1.643,
+      "act_per_game": 1.582,
+      "ratio": 1.0385
+     },
+     "FT_PCT": {
+      "pred": 0.7844,
+      "act": 0.778
+     },
+     "PTS_per_36": {
+      "pred": 17.067,
+      "act": 16.52,
+      "ratio": 1.0331
+     },
+     "FTA_per_36": {
+      "pred": 3.545,
+      "act": 3.266,
+      "ratio": 1.0852
+     },
+     "pts_bias_split": {
+      "two_pt": -0.087,
+      "three_pt": -0.174,
+      "free_throws": 0.061,
+      "total": -0.2,
+      "ft_share": -0.305
+     }
+    },
+    "2026-12-01": {
+     "n": 783,
+     "games": 37,
+     "PTS": {
+      "pred_per_game": 10.209,
+      "act_per_game": 10.494,
+      "ratio": 0.9728
+     },
+     "FGA": {
+      "pred_per_game": 7.885,
+      "act_per_game": 8.184,
+      "ratio": 0.9634
+     },
+     "FGM": {
+      "pred_per_game": 3.681,
+      "act_per_game": 3.788,
+      "ratio": 0.9719
+     },
+     "3PM": {
+      "pred_per_game": 1.176,
+      "act_per_game": 1.185,
+      "ratio": 0.9919
+     },
+     "FTA": {
+      "pred_per_game": 2.131,
+      "act_per_game": 2.235,
+      "ratio": 0.9536
+     },
+     "MIN": {
+      "pred_per_game": 21.5,
+      "act_per_game": 22.584,
+      "ratio": 0.952
+     },
+     "FTM": {
+      "pred_per_game": 1.67,
+      "act_per_game": 1.733,
+      "ratio": 0.9639
+     },
+     "FT_PCT": {
+      "pred": 0.7837,
+      "act": 0.7754
+     },
+     "PTS_per_36": {
+      "pred": 17.094,
+      "act": 16.728,
+      "ratio": 1.0219
+     },
+     "FTA_per_36": {
+      "pred": 3.569,
+      "act": 3.563,
+      "ratio": 1.0017
+     },
+     "pts_bias_split": {
+      "two_pt": -0.194,
+      "three_pt": -0.029,
+      "free_throws": -0.063,
+      "total": -0.285,
+      "ft_share": 0.219
+     }
+    },
+    "2026-12-08": {
+     "n": 896,
+     "games": 41,
+     "PTS": {
+      "pred_per_game": 9.926,
+      "act_per_game": 10.237,
+      "ratio": 0.9697
+     },
+     "FGA": {
+      "pred_per_game": 7.661,
+      "act_per_game": 7.885,
+      "ratio": 0.9716
+     },
+     "FGM": {
+      "pred_per_game": 3.574,
+      "act_per_game": 3.646,
+      "ratio": 0.9802
+     },
+     "3PM": {
+      "pred_per_game": 1.145,
+      "act_per_game": 1.251,
+      "ratio": 0.9154
+     },
+     "FTA": {
+      "pred_per_game": 2.085,
+      "act_per_game": 2.141,
+      "ratio": 0.9742
+     },
+     "MIN": {
+      "pred_per_game": 21.026,
+      "act_per_game": 21.966,
+      "ratio": 0.9572
+     },
+     "FTM": {
+      "pred_per_game": 1.633,
+      "act_per_game": 1.693,
+      "ratio": 0.9644
+     },
+     "FT_PCT": {
+      "pred": 0.783,
+      "act": 0.7909
+     },
+     "PTS_per_36": {
+      "pred": 16.996,
+      "act": 16.777,
+      "ratio": 1.0131
+     },
+     "FTA_per_36": {
+      "pred": 3.571,
+      "act": 3.508,
+      "ratio": 1.0178
+     },
+     "pts_bias_split": {
+      "two_pt": 0.067,
+      "three_pt": -0.317,
+      "free_throws": -0.06,
+      "total": -0.31,
+      "ft_share": 0.194
+     }
+    },
+    "2026-12-15": {
+     "n": 654,
+     "games": 30,
+     "PTS": {
+      "pred_per_game": 10.041,
+      "act_per_game": 10.424,
+      "ratio": 0.9633
+     },
+     "FGA": {
+      "pred_per_game": 7.716,
+      "act_per_game": 7.914,
+      "ratio": 0.9749
+     },
+     "FGM": {
+      "pred_per_game": 3.612,
+      "act_per_game": 3.694,
+      "ratio": 0.9779
+     },
+     "3PM": {
+      "pred_per_game": 1.151,
+      "act_per_game": 1.24,
+      "ratio": 0.9284
+     },
+     "FTA": {
+      "pred_per_game": 2.128,
+      "act_per_game": 2.287,
+      "ratio": 0.9302
+     },
+     "MIN": {
+      "pred_per_game": 21.285,
+      "act_per_game": 22.019,
+      "ratio": 0.9667
+     },
+     "FTM": {
+      "pred_per_game": 1.665,
+      "act_per_game": 1.795,
+      "ratio": 0.9275
+     },
+     "FT_PCT": {
+      "pred": 0.7826,
+      "act": 0.7848
+     },
+     "PTS_per_36": {
+      "pred": 16.983,
+      "act": 17.042,
+      "ratio": 0.9965
+     },
+     "FTA_per_36": {
+      "pred": 3.599,
+      "act": 3.74,
+      "ratio": 0.9622
+     },
+     "pts_bias_split": {
+      "two_pt": 0.014,
+      "three_pt": -0.267,
+      "free_throws": -0.13,
+      "total": -0.382,
+      "ft_share": 0.34
+     }
+    }
+   },
+   "by_projected_minutes": {
+    "proj_min_00-15": {
+     "n": 1473,
+     "games": 228,
+     "PTS": {
+      "pred_per_game": 3.465,
+      "act_per_game": 4.227,
+      "ratio": 0.8197
+     },
+     "FGA": {
+      "pred_per_game": 2.712,
+      "act_per_game": 3.356,
+      "ratio": 0.8081
+     },
+     "FGM": {
+      "pred_per_game": 1.264,
+      "act_per_game": 1.548,
+      "ratio": 0.8167
+     },
+     "3PM": {
+      "pred_per_game": 0.42,
+      "act_per_game": 0.527,
+      "ratio": 0.7968
+     },
+     "FTA": {
+      "pred_per_game": 0.672,
+      "act_per_game": 0.833,
+      "ratio": 0.8068
+     },
+     "MIN": {
+      "pred_per_game": 8.569,
+      "act_per_game": 11.337,
+      "ratio": 0.7559
+     },
+     "FTM": {
+      "pred_per_game": 0.516,
+      "act_per_game": 0.604,
+      "ratio": 0.8557
+     },
+     "FT_PCT": {
+      "pred": 0.7684,
+      "act": 0.7245
+     },
+     "PTS_per_36": {
+      "pred": 14.557,
+      "act": 13.422,
+      "ratio": 1.0845
+     },
+     "FTA_per_36": {
+      "pred": 2.823,
+      "act": 2.645,
+      "ratio": 1.0674
+     },
+     "pts_bias_split": {
+      "two_pt": -0.353,
+      "three_pt": -0.322,
+      "free_throws": -0.087,
+      "total": -0.762,
+      "ft_share": 0.114
+     }
+    },
+    "proj_min_15-25": {
+     "n": 1345,
+     "games": 228,
+     "PTS": {
+      "pred_per_game": 8.209,
+      "act_per_game": 8.411,
+      "ratio": 0.9759
+     },
+     "FGA": {
+      "pred_per_game": 6.415,
+      "act_per_game": 6.565,
+      "ratio": 0.9771
+     },
+     "FGM": {
+      "pred_per_game": 2.966,
+      "act_per_game": 3.004,
+      "ratio": 0.9876
+     },
+     "3PM": {
+      "pred_per_game": 1.043,
+      "act_per_game": 1.156,
+      "ratio": 0.9025
+     },
+     "FTA": {
+      "pred_per_game": 1.587,
+      "act_per_game": 1.604,
+      "ratio": 0.9889
+     },
+     "MIN": {
+      "pred_per_game": 19.701,
+      "act_per_game": 20.889,
+      "ratio": 0.9432
+     },
+     "FTM": {
+      "pred_per_game": 1.232,
+      "act_per_game": 1.248,
+      "ratio": 0.9878
+     },
+     "FT_PCT": {
+      "pred": 0.7767,
+      "act": 0.7776
+     },
+     "PTS_per_36": {
+      "pred": 15.0,
+      "act": 14.496,
+      "ratio": 1.0347
+     },
+     "FTA_per_36": {
+      "pred": 2.899,
+      "act": 2.765,
+      "ratio": 1.0485
+     },
+     "pts_bias_split": {
+      "two_pt": 0.151,
+      "three_pt": -0.338,
+      "free_throws": -0.015,
+      "total": -0.203,
+      "ft_share": 0.075
+     }
+    },
+    "proj_min_25-32": {
+     "n": 1232,
+     "games": 227,
+     "PTS": {
+      "pred_per_game": 13.601,
+      "act_per_game": 13.576,
+      "ratio": 1.0018
+     },
+     "FGA": {
+      "pred_per_game": 10.55,
+      "act_per_game": 10.551,
+      "ratio": 0.9999
+     },
+     "FGM": {
+      "pred_per_game": 4.935,
+      "act_per_game": 4.944,
+      "ratio": 0.9981
+     },
+     "3PM": {
+      "pred_per_game": 1.597,
+      "act_per_game": 1.61,
+      "ratio": 0.9921
+     },
+     "FTA": {
+      "pred_per_game": 2.746,
+      "act_per_game": 2.706,
+      "ratio": 1.0146
+     },
+     "MIN": {
+      "pred_per_game": 28.73,
+      "act_per_game": 28.792,
+      "ratio": 0.9978
+     },
+     "FTM": {
+      "pred_per_game": 2.135,
+      "act_per_game": 2.079,
+      "ratio": 1.027
+     },
+     "FT_PCT": {
+      "pred": 0.7775,
+      "act": 0.7681
+     },
+     "PTS_per_36": {
+      "pred": 17.043,
+      "act": 16.975,
+      "ratio": 1.004
+     },
+     "FTA_per_36": {
+      "pred": 3.441,
+      "act": 3.384,
+      "ratio": 1.0169
+     },
+     "pts_bias_split": {
+      "two_pt": 0.007,
+      "three_pt": -0.038,
+      "free_throws": 0.056,
+      "total": 0.025,
+      "ft_share": 2.266
+     }
+    },
+    "proj_min_32+": {
+     "n": 881,
+     "games": 222,
+     "PTS": {
+      "pred_per_game": 19.005,
+      "act_per_game": 18.995,
+      "ratio": 1.0005
+     },
+     "FGA": {
+      "pred_per_game": 14.416,
+      "act_per_game": 14.573,
+      "ratio": 0.9892
+     },
+     "FGM": {
+      "pred_per_game": 6.744,
+      "act_per_game": 6.749,
+      "ratio": 0.9993
+     },
+     "3PM": {
+      "pred_per_game": 1.997,
+      "act_per_game": 1.994,
+      "ratio": 1.0015
+     },
+     "FTA": {
+      "pred_per_game": 4.413,
+      "act_per_game": 4.372,
+      "ratio": 1.0094
+     },
+     "MIN": {
+      "pred_per_game": 34.259,
+      "act_per_game": 33.157,
+      "ratio": 1.0332
+     },
+     "FTM": {
+      "pred_per_game": 3.519,
+      "act_per_game": 3.503,
+      "ratio": 1.0046
+     },
+     "FT_PCT": {
+      "pred": 0.7973,
+      "act": 0.8011
+     },
+     "PTS_per_36": {
+      "pred": 19.97,
+      "act": 20.624,
+      "ratio": 0.9683
+     },
+     "FTA_per_36": {
+      "pred": 4.638,
+      "act": 4.747,
+      "ratio": 0.9769
+     },
+     "pts_bias_split": {
+      "two_pt": -0.016,
+      "three_pt": 0.009,
+      "free_throws": 0.016,
+      "total": 0.009,
+      "ft_share": 1.76
+     }
+    }
+   },
+   "by_projected_fta_rate": {
+    "proj_FTA36_3-6": {
+     "n": 2208,
+     "games": 228,
+     "PTS": {
+      "pred_per_game": 11.422,
+      "act_per_game": 11.782,
+      "ratio": 0.9694
+     },
+     "FGA": {
+      "pred_per_game": 8.675,
+      "act_per_game": 8.952,
+      "ratio": 0.9691
+     },
+     "FGM": {
+      "pred_per_game": 4.115,
+      "act_per_game": 4.254,
+      "ratio": 0.9673
+     },
+     "3PM": {
+      "pred_per_game": 1.166,
+      "act_per_game": 1.198,
+      "ratio": 0.9728
+     },
+     "FTA": {
+      "pred_per_game": 2.597,
+      "act_per_game": 2.683,
+      "ratio": 0.9682
+     },
+     "MIN": {
+      "pred_per_game": 22.723,
+      "act_per_game": 23.762,
+      "ratio": 0.9563
+     },
+     "FTM": {
+      "pred_per_game": 2.026,
+      "act_per_game": 2.075,
+      "ratio": 0.9762
+     },
+     "FT_PCT": {
+      "pred": 0.78,
+      "act": 0.7736
+     },
+     "PTS_per_36": {
+      "pred": 18.095,
+      "act": 17.849,
+      "ratio": 1.0138
+     },
+     "FTA_per_36": {
+      "pred": 4.115,
+      "act": 4.064,
+      "ratio": 1.0125
+     },
+     "pts_bias_split": {
+      "two_pt": -0.213,
+      "three_pt": -0.098,
+      "free_throws": -0.049,
+      "total": -0.36,
+      "ft_share": 0.137
+     }
+    },
+    "proj_FTA36_6+": {
+     "n": 323,
+     "games": 204,
+     "PTS": {
+      "pred_per_game": 20.956,
+      "act_per_game": 22.926,
+      "ratio": 0.9141
+     },
+     "FGA": {
+      "pred_per_game": 14.842,
+      "act_per_game": 16.498,
+      "ratio": 0.8996
+     },
+     "FGM": {
+      "pred_per_game": 7.097,
+      "act_per_game": 7.864,
+      "ratio": 0.9025
+     },
+     "3PM": {
+      "pred_per_game": 1.818,
+      "act_per_game": 1.972,
+      "ratio": 0.9219
+     },
+     "FTA": {
+      "pred_per_game": 6.133,
+      "act_per_game": 6.437,
+      "ratio": 0.9529
+     },
+     "MIN": {
+      "pred_per_game": 30.938,
+      "act_per_game": 31.877,
+      "ratio": 0.9705
+     },
+     "FTM": {
+      "pred_per_game": 4.944,
+      "act_per_game": 5.226,
+      "ratio": 0.946
+     },
+     "FT_PCT": {
+      "pred": 0.8061,
+      "act": 0.8119
+     },
+     "PTS_per_36": {
+      "pred": 24.385,
+      "act": 25.891,
+      "ratio": 0.9418
+     },
+     "FTA_per_36": {
+      "pred": 7.137,
+      "act": 7.269,
+      "ratio": 0.9818
+     },
+     "pts_bias_split": {
+      "two_pt": -1.226,
+      "three_pt": -0.462,
+      "free_throws": -0.282,
+      "total": -1.97,
+      "ft_share": 0.143
+     }
+    },
+    "proj_FTA36_<3": {
+     "n": 2400,
+     "games": 228,
+     "PTS": {
+      "pred_per_game": 7.357,
+      "act_per_game": 7.325,
+      "ratio": 1.0043
+     },
+     "FGA": {
+      "pred_per_game": 5.988,
+      "act_per_game": 6.049,
+      "ratio": 0.9899
+     },
+     "FGM": {
+      "pred_per_game": 2.706,
+      "act_per_game": 2.677,
+      "ratio": 1.011
+     },
+     "3PM": {
+      "pred_per_game": 1.078,
+      "act_per_game": 1.162,
+      "ratio": 0.9279
+     },
+     "FTA": {
+      "pred_per_game": 1.116,
+      "act_per_game": 1.07,
+      "ratio": 1.0429
+     },
+     "MIN": {
+      "pred_per_game": 18.555,
+      "act_per_game": 19.464,
+      "ratio": 0.9533
+     },
+     "FTM": {
+      "pred_per_game": 0.866,
+      "act_per_game": 0.81,
+      "ratio": 1.0693
+     },
+     "FT_PCT": {
+      "pred": 0.7758,
+      "act": 0.7567
+     },
+     "PTS_per_36": {
+      "pred": 14.273,
+      "act": 13.549,
+      "ratio": 1.0535
+     },
+     "FTA_per_36": {
+      "pred": 2.166,
+      "act": 1.98,
+      "ratio": 1.094
+     },
+     "pts_bias_split": {
+      "two_pt": 0.227,
+      "three_pt": -0.251,
+      "free_throws": 0.056,
+      "total": 0.031,
+      "ft_share": 1.788
+     }
+    }
+   },
+   "by_competition": {
+    "NBA_CUP_GROUP": {
+     "n": 673,
+     "games": 32,
+     "PTS": {
+      "pred_per_game": 10.399,
+      "act_per_game": 10.284,
+      "ratio": 1.0112
+     },
+     "FGA": {
+      "pred_per_game": 8.015,
+      "act_per_game": 8.294,
+      "ratio": 0.9664
+     },
+     "FGM": {
+      "pred_per_game": 3.743,
+      "act_per_game": 3.779,
+      "ratio": 0.9906
+     },
+     "3PM": {
+      "pred_per_game": 1.199,
+      "act_per_game": 1.159,
+      "ratio": 1.0344
+     },
+     "FTA": {
+      "pred_per_game": 2.184,
+      "act_per_game": 2.08,
+      "ratio": 1.0498
+     },
+     "MIN": {
+      "pred_per_game": 21.877,
+      "act_per_game": 22.751,
+      "ratio": 0.9616
+     },
+     "FTM": {
+      "pred_per_game": 1.714,
+      "act_per_game": 1.568,
+      "ratio": 1.0934
+     },
+     "FT_PCT": {
+      "pred": 0.7849,
+      "act": 0.7536
+     },
+     "PTS_per_36": {
+      "pred": 17.112,
+      "act": 16.273,
+      "ratio": 1.0516
+     },
+     "FTA_per_36": {
+      "pred": 3.594,
+      "act": 3.292,
+      "ratio": 1.0917
+     },
+     "pts_bias_split": {
+      "two_pt": -0.151,
+      "three_pt": 0.12,
+      "free_throws": 0.146,
+      "total": 0.115,
+      "ft_share": 1.269
+     }
+    },
+    "NBA_CUP_KNOCKOUT": {
+     "n": 151,
+     "games": 7,
+     "PTS": {
+      "pred_per_game": 10.023,
+      "act_per_game": 9.616,
+      "ratio": 1.0424
+     },
+     "FGA": {
+      "pred_per_game": 7.892,
+      "act_per_game": 8.126,
+      "ratio": 0.9712
+     },
+     "FGM": {
+      "pred_per_game": 3.642,
+      "act_per_game": 3.503,
+      "ratio": 1.0395
+     },
+     "3PM": {
+      "pred_per_game": 1.189,
+      "act_per_game": 1.146,
+      "ratio": 1.0375
+     },
+     "FTA": {
+      "pred_per_game": 1.969,
+      "act_per_game": 1.887,
+      "ratio": 1.043
+     },
+     "MIN": {
+      "pred_per_game": 21.244,
+      "act_per_game": 22.252,
+      "ratio": 0.9547
+     },
+     "FTM": {
+      "pred_per_game": 1.552,
+      "act_per_game": 1.464,
+      "ratio": 1.0601
+     },
+     "FT_PCT": {
+      "pred": 0.7881,
+      "act": 0.7754
+     },
+     "PTS_per_36": {
+      "pred": 16.986,
+      "act": 15.557,
+      "ratio": 1.0919
+     },
+     "FTA_per_36": {
+      "pred": 3.336,
+      "act": 3.053,
+      "ratio": 1.0925
+     },
+     "pts_bias_split": {
+      "two_pt": 0.191,
+      "three_pt": 0.129,
+      "free_throws": 0.088,
+      "total": 0.408,
+      "ft_share": 0.216
+     }
+    },
+    "REGULAR": {
+     "n": 4107,
+     "games": 189,
+     "PTS": {
+      "pred_per_game": 10.015,
+      "act_per_game": 10.379,
+      "ratio": 0.9649
+     },
+     "FGA": {
+      "pred_per_game": 7.727,
+      "act_per_game": 7.987,
+      "ratio": 0.9674
+     },
+     "FGM": {
+      "pred_per_game": 3.605,
+      "act_per_game": 3.722,
+      "ratio": 0.9685
+     },
+     "3PM": {
+      "pred_per_game": 1.16,
+      "act_per_game": 1.246,
+      "ratio": 0.9305
+     },
+     "FTA": {
+      "pred_per_game": 2.101,
+      "act_per_game": 2.164,
+      "ratio": 0.971
+     },
+     "MIN": {
+      "pred_per_game": 21.126,
+      "act_per_game": 22.11,
+      "ratio": 0.9555
+     },
+     "FTM": {
+      "pred_per_game": 1.646,
+      "act_per_game": 1.689,
+      "ratio": 0.9744
+     },
+     "FT_PCT": {
+      "pred": 0.7836,
+      "act": 0.7808
+     },
+     "PTS_per_36": {
+      "pred": 17.066,
+      "act": 16.899,
+      "ratio": 1.0098
+     },
+     "FTA_per_36": {
+      "pred": 3.58,
+      "act": 3.523,
+      "ratio": 1.0162
+     },
+     "pts_bias_split": {
+      "two_pt": -0.061,
+      "three_pt": -0.26,
+      "free_throws": -0.043,
+      "total": -0.364,
+      "ft_share": 0.119
+     }
+    }
+   }
+  },
+  "V14": {
+   "all": {
+    "n": 2331,
+    "games": 108,
+    "PTS": {
+     "pred_per_game": 10.067,
+     "act_per_game": 10.382,
+     "ratio": 0.9697
+    },
+    "FGA": {
+     "pred_per_game": 7.752,
+     "act_per_game": 7.997,
+     "ratio": 0.9694
+    },
+    "FGM": {
+     "pred_per_game": 3.622,
+     "act_per_game": 3.71,
+     "ratio": 0.9763
+    },
+    "3PM": {
+     "pred_per_game": 1.156,
+     "act_per_game": 1.227,
+     "ratio": 0.9419
+    },
+    "FTA": {
+     "pred_per_game": 2.129,
+     "act_per_game": 2.215,
+     "ratio": 0.9614
+    },
+    "MIN": {
+     "pred_per_game": 21.269,
+     "act_per_game": 22.196,
+     "ratio": 0.9583
+    },
+    "FTM": {
+     "pred_per_game": 1.668,
+     "act_per_game": 1.736,
+     "ratio": 0.9609
+    },
+    "FT_PCT": {
+     "pred": 0.7836,
+     "act": 0.784
+    },
+    "PTS_per_36": {
+     "pred": 17.04,
+     "act": 16.839,
+     "ratio": 1.0119
+    },
+    "FTA_per_36": {
+     "pred": 3.604,
+     "act": 3.592,
+     "ratio": 1.0033
+    },
+    "pts_bias_split": {
+     "two_pt": -0.033,
+     "three_pt": -0.214,
+     "free_throws": -0.068,
+     "total": -0.315,
+     "ft_share": 0.216
+    }
+   },
+   "by_period": {
+    "2026-12-01": {
+     "n": 781,
+     "games": 37,
+     "PTS": {
+      "pred_per_game": 10.239,
+      "act_per_game": 10.515,
+      "ratio": 0.9738
+     },
+     "FGA": {
+      "pred_per_game": 7.893,
+      "act_per_game": 8.193,
+      "ratio": 0.9634
+     },
+     "FGM": {
+      "pred_per_game": 3.685,
+      "act_per_game": 3.795,
+      "ratio": 0.9711
+     },
+     "3PM": {
+      "pred_per_game": 1.178,
+      "act_per_game": 1.188,
+      "ratio": 0.9912
+     },
+     "FTA": {
+      "pred_per_game": 2.155,
+      "act_per_game": 2.238,
+      "ratio": 0.9629
+     },
+     "MIN": {
+      "pred_per_game": 21.535,
+      "act_per_game": 22.607,
+      "ratio": 0.9526
+     },
+     "FTM": {
+      "pred_per_game": 1.691,
+      "act_per_game": 1.736,
+      "ratio": 0.9737
+     },
+     "FT_PCT": {
+      "pred": 0.7844,
+      "act": 0.7757
+     },
+     "PTS_per_36": {
+      "pred": 17.117,
+      "act": 16.744,
+      "ratio": 1.0223
+     },
+     "FTA_per_36": {
+      "pred": 3.603,
+      "act": 3.564,
+      "ratio": 1.0108
+     },
+     "pts_bias_split": {
+      "two_pt": -0.198,
+      "three_pt": -0.031,
+      "free_throws": -0.046,
+      "total": -0.276,
+      "ft_share": 0.166
+     }
+    },
+    "2026-12-08": {
+     "n": 896,
+     "games": 41,
+     "PTS": {
+      "pred_per_game": 9.935,
+      "act_per_game": 10.237,
+      "ratio": 0.9705
+     },
+     "FGA": {
+      "pred_per_game": 7.659,
+      "act_per_game": 7.885,
+      "ratio": 0.9714
+     },
+     "FGM": {
+      "pred_per_game": 3.574,
+      "act_per_game": 3.646,
+      "ratio": 0.9801
+     },
+     "3PM": {
+      "pred_per_game": 1.143,
+      "act_per_game": 1.251,
+      "ratio": 0.9132
+     },
+     "FTA": {
+      "pred_per_game": 2.1,
+      "act_per_game": 2.141,
+      "ratio": 0.9809
+     },
+     "MIN": {
+      "pred_per_game": 21.025,
+      "act_per_game": 21.966,
+      "ratio": 0.9572
+     },
+     "FTM": {
+      "pred_per_game": 1.645,
+      "act_per_game": 1.693,
+      "ratio": 0.9715
+     },
+     "FT_PCT": {
+      "pred": 0.7833,
+      "act": 0.7909
+     },
+     "PTS_per_36": {
+      "pred": 17.01,
+      "act": 16.777,
+      "ratio": 1.0139
+     },
+     "FTA_per_36": {
+      "pred": 3.595,
+      "act": 3.508,
+      "ratio": 1.0248
+     },
+     "pts_bias_split": {
+      "two_pt": 0.072,
+      "three_pt": -0.326,
+      "free_throws": -0.048,
+      "total": -0.302,
+      "ft_share": 0.16
+     }
+    },
+    "2026-12-15": {
+     "n": 654,
+     "games": 30,
+     "PTS": {
+      "pred_per_game": 10.044,
+      "act_per_game": 10.424,
+      "ratio": 0.9636
+     },
+     "FGA": {
+      "pred_per_game": 7.711,
+      "act_per_game": 7.914,
+      "ratio": 0.9743
+     },
+     "FGM": {
+      "pred_per_game": 3.612,
+      "act_per_game": 3.694,
+      "ratio": 0.9776
+     },
+     "3PM": {
+      "pred_per_game": 1.147,
+      "act_per_game": 1.24,
+      "ratio": 0.9253
+     },
+     "FTA": {
+      "pred_per_game": 2.138,
+      "act_per_game": 2.287,
+      "ratio": 0.9346
+     },
+     "MIN": {
+      "pred_per_game": 21.286,
+      "act_per_game": 22.019,
+      "ratio": 0.9667
+     },
+     "FTM": {
+      "pred_per_game": 1.674,
+      "act_per_game": 1.795,
+      "ratio": 0.9324
+     },
+     "FT_PCT": {
+      "pred": 0.7829,
+      "act": 0.7848
+     },
+     "PTS_per_36": {
+      "pred": 16.988,
+      "act": 17.042,
+      "ratio": 0.9968
+     },
+     "FTA_per_36": {
+      "pred": 3.616,
+      "act": 3.74,
+      "ratio": 0.9668
+     },
+     "pts_bias_split": {
+      "two_pt": 0.02,
+      "three_pt": -0.278,
+      "free_throws": -0.121,
+      "total": -0.379,
+      "ft_share": 0.32
+     }
+    }
+   },
+   "by_projected_minutes": {
+    "proj_min_00-15": {
+     "n": 704,
+     "games": 108,
+     "PTS": {
+      "pred_per_game": 3.431,
+      "act_per_game": 4.425,
+      "ratio": 0.7755
+     },
+     "FGA": {
+      "pred_per_game": 2.687,
+      "act_per_game": 3.42,
+      "ratio": 0.7855
+     },
+     "FGM": {
+      "pred_per_game": 1.247,
+      "act_per_game": 1.612,
+      "ratio": 0.7734
+     },
+     "3PM": {
+      "pred_per_game": 0.415,
+      "act_per_game": 0.571,
+      "ratio": 0.7259
+     },
+     "FTA": {
+      "pred_per_game": 0.678,
+      "act_per_game": 0.868,
+      "ratio": 0.7814
+     },
+     "MIN": {
+      "pred_per_game": 8.564,
+      "act_per_game": 11.385,
+      "ratio": 0.7522
+     },
+     "FTM": {
+      "pred_per_game": 0.523,
+      "act_per_game": 0.629,
+      "ratio": 0.8314
+     },
+     "FT_PCT": {
+      "pred": 0.7715,
+      "act": 0.725
+     },
+     "PTS_per_36": {
+      "pred": 14.424,
+      "act": 13.991,
+      "ratio": 1.0309
+     },
+     "FTA_per_36": {
+      "pred": 2.851,
+      "act": 2.744,
+      "ratio": 1.0387
+     },
+     "pts_bias_split": {
+      "two_pt": -0.418,
+      "three_pt": -0.469,
+      "free_throws": -0.106,
+      "total": -0.993,
+      "ft_share": 0.107
+     }
+    },
+    "proj_min_15-25": {
+     "n": 624,
+     "games": 108,
+     "PTS": {
+      "pred_per_game": 8.141,
+      "act_per_game": 8.192,
+      "ratio": 0.9937
+     },
+     "FGA": {
+      "pred_per_game": 6.341,
+      "act_per_game": 6.452,
+      "ratio": 0.9828
+     },
+     "FGM": {
+      "pred_per_game": 2.944,
+      "act_per_game": 2.872,
+      "ratio": 1.025
+     },
+     "3PM": {
+      "pred_per_game": 1.015,
+      "act_per_game": 1.093,
+      "ratio": 0.9287
+     },
+     "FTA": {
+      "pred_per_game": 1.598,
+      "act_per_game": 1.729,
+      "ratio": 0.9243
+     },
+     "MIN": {
+      "pred_per_game": 19.762,
+      "act_per_game": 20.89,
+      "ratio": 0.946
+     },
+     "FTM": {
+      "pred_per_game": 1.238,
+      "act_per_game": 1.356,
+      "ratio": 0.9133
+     },
+     "FT_PCT": {
+      "pred": 0.7747,
+      "act": 0.7841
+     },
+     "PTS_per_36": {
+      "pred": 14.83,
+      "act": 14.118,
+      "ratio": 1.0504
+     },
+     "FTA_per_36": {
+      "pred": 2.912,
+      "act": 2.98,
+      "ratio": 0.9771
+     },
+     "pts_bias_split": {
+      "two_pt": 0.3,
+      "three_pt": -0.234,
+      "free_throws": -0.118,
+      "total": -0.052,
+      "ft_share": 2.278
+     }
+    },
+    "proj_min_25-32": {
+     "n": 582,
+     "games": 108,
+     "PTS": {
+      "pred_per_game": 13.669,
+      "act_per_game": 13.741,
+      "ratio": 0.9948
+     },
+     "FGA": {
+      "pred_per_game": 10.583,
+      "act_per_game": 10.466,
+      "ratio": 1.0113
+     },
+     "FGM": {
+      "pred_per_game": 4.951,
+      "act_per_game": 4.991,
+      "ratio": 0.992
+     },
+     "3PM": {
+      "pred_per_game": 1.599,
+      "act_per_game": 1.619,
+      "ratio": 0.9879
+     },
+     "FTA": {
+      "pred_per_game": 2.787,
+      "act_per_game": 2.73,
+      "ratio": 1.0207
+     },
+     "MIN": {
+      "pred_per_game": 28.851,
+      "act_per_game": 28.602,
+      "ratio": 1.0087
+     },
+     "FTM": {
+      "pred_per_game": 2.167,
+      "act_per_game": 2.139,
+      "ratio": 1.0132
+     },
+     "FT_PCT": {
+      "pred": 0.7778,
+      "act": 0.7835
+     },
+     "PTS_per_36": {
+      "pred": 17.056,
+      "act": 17.295,
+      "ratio": 0.9862
+     },
+     "FTA_per_36": {
+      "pred": 3.477,
+      "act": 3.436,
+      "ratio": 1.0119
+     },
+     "pts_bias_split": {
+      "two_pt": -0.041,
+      "three_pt": -0.059,
+      "free_throws": 0.028,
+      "total": -0.071,
+      "ft_share": -0.396
+     }
+    },
+    "proj_min_32+": {
+     "n": 421,
+     "games": 106,
+     "PTS": {
+      "pred_per_game": 19.041,
+      "act_per_game": 18.948,
+      "ratio": 1.0049
+     },
+     "FGA": {
+      "pred_per_game": 14.401,
+      "act_per_game": 14.525,
+      "ratio": 0.9915
+     },
+     "FGM": {
+      "pred_per_game": 6.76,
+      "act_per_game": 6.686,
+      "ratio": 1.011
+     },
+     "3PM": {
+      "pred_per_game": 1.991,
+      "act_per_game": 1.981,
+      "ratio": 1.0049
+     },
+     "FTA": {
+      "pred_per_game": 4.432,
+      "act_per_game": 4.473,
+      "ratio": 0.991
+     },
+     "MIN": {
+      "pred_per_game": 34.266,
+      "act_per_game": 33.351,
+      "ratio": 1.0274
+     },
+     "FTM": {
+      "pred_per_game": 3.53,
+      "act_per_game": 3.594,
+      "ratio": 0.9823
+     },
+     "FT_PCT": {
+      "pred": 0.7965,
+      "act": 0.8035
+     },
+     "PTS_per_36": {
+      "pred": 20.004,
+      "act": 20.452,
+      "ratio": 0.9781
+     },
+     "FTA_per_36": {
+      "pred": 4.657,
+      "act": 4.828,
+      "ratio": 0.9645
+     },
+     "pts_bias_split": {
+      "two_pt": 0.128,
+      "three_pt": 0.029,
+      "free_throws": -0.064,
+      "total": 0.093,
+      "ft_share": -0.683
+     }
+    }
+   },
+   "by_projected_fta_rate": {
+    "proj_FTA36_3-6": {
+     "n": 1028,
+     "games": 108,
+     "PTS": {
+      "pred_per_game": 11.602,
+      "act_per_game": 12.069,
+      "ratio": 0.9613
+     },
+     "FGA": {
+      "pred_per_game": 8.827,
+      "act_per_game": 9.013,
+      "ratio": 0.9794
+     },
+     "FGM": {
+      "pred_per_game": 4.174,
+      "act_per_game": 4.3,
+      "ratio": 0.9707
+     },
+     "3PM": {
+      "pred_per_game": 1.205,
+      "act_per_game": 1.288,
+      "ratio": 0.9353
+     },
+     "FTA": {
+      "pred_per_game": 2.625,
+      "act_per_game": 2.782,
+      "ratio": 0.9437
+     },
+     "MIN": {
+      "pred_per_game": 22.954,
+      "act_per_game": 23.882,
+      "ratio": 0.9611
+     },
+     "FTM": {
+      "pred_per_game": 2.05,
+      "act_per_game": 2.182,
+      "ratio": 0.9395
+     },
+     "FT_PCT": {
+      "pred": 0.7808,
+      "act": 0.7843
+     },
+     "PTS_per_36": {
+      "pred": 18.196,
+      "act": 18.193,
+      "ratio": 1.0002
+     },
+     "FTA_per_36": {
+      "pred": 4.117,
+      "act": 4.194,
+      "ratio": 0.9818
+     },
+     "pts_bias_split": {
+      "two_pt": -0.085,
+      "three_pt": -0.25,
+      "free_throws": -0.132,
+      "total": -0.467,
+      "ft_share": 0.283
+     }
+    },
+    "proj_FTA36_6+": {
+     "n": 160,
+     "games": 98,
+     "PTS": {
+      "pred_per_game": 21.123,
+      "act_per_game": 23.019,
+      "ratio": 0.9176
+     },
+     "FGA": {
+      "pred_per_game": 14.92,
+      "act_per_game": 16.244,
+      "ratio": 0.9185
+     },
+     "FGM": {
+      "pred_per_game": 7.19,
+      "act_per_game": 7.794,
+      "ratio": 0.9225
+     },
+     "3PM": {
+      "pred_per_game": 1.778,
+      "act_per_game": 1.887,
+      "ratio": 0.9421
+     },
+     "FTA": {
+      "pred_per_game": 6.166,
+      "act_per_game": 6.794,
+      "ratio": 0.9076
+     },
+     "MIN": {
+      "pred_per_game": 30.69,
+      "act_per_game": 32.026,
+      "ratio": 0.9583
+     },
+     "FTM": {
+      "pred_per_game": 4.965,
+      "act_per_game": 5.544,
+      "ratio": 0.8955
+     },
+     "FT_PCT": {
+      "pred": 0.8052,
+      "act": 0.816
+     },
+     "PTS_per_36": {
+      "pred": 24.777,
+      "act": 25.875,
+      "ratio": 0.9576
+     },
+     "FTA_per_36": {
+      "pred": 7.233,
+      "act": 7.637,
+      "ratio": 0.9471
+     },
+     "pts_bias_split": {
+      "two_pt": -0.989,
+      "three_pt": -0.328,
+      "free_throws": -0.579,
+      "total": -1.896,
+      "ft_share": 0.305
+     }
+    },
+    "proj_FTA36_<3": {
+     "n": 1143,
+     "games": 108,
+     "PTS": {
+      "pred_per_game": 7.14,
+      "act_per_game": 7.096,
+      "ratio": 1.0061
+     },
+     "FGA": {
+      "pred_per_game": 5.782,
+      "act_per_game": 5.928,
+      "ratio": 0.9754
+     },
+     "FGM": {
+      "pred_per_game": 2.626,
+      "act_per_game": 2.607,
+      "ratio": 1.0071
+     },
+     "3PM": {
+      "pred_per_game": 1.025,
+      "act_per_game": 1.08,
+      "ratio": 0.949
+     },
+     "FTA": {
+      "pred_per_game": 1.117,
+      "act_per_game": 1.063,
+      "ratio": 1.0512
+     },
+     "MIN": {
+      "pred_per_game": 18.435,
+      "act_per_game": 19.302,
+      "ratio": 0.9551
+     },
+     "FTM": {
+      "pred_per_game": 0.864,
+      "act_per_game": 0.802,
+      "ratio": 1.0764
+     },
+     "FT_PCT": {
+      "pred": 0.7728,
+      "act": 0.7547
+     },
+     "PTS_per_36": {
+      "pred": 13.943,
+      "act": 13.235,
+      "ratio": 1.0535
+     },
+     "FTA_per_36": {
+      "pred": 2.182,
+      "act": 1.983,
+      "ratio": 1.1007
+     },
+     "pts_bias_split": {
+      "two_pt": 0.147,
+      "three_pt": -0.165,
+      "free_throws": 0.061,
+      "total": 0.043,
+      "ft_share": 1.411
+     }
+    }
+   },
+   "by_competition": {
+    "NBA_CUP_KNOCKOUT": {
+     "n": 151,
+     "games": 7,
+     "PTS": {
+      "pred_per_game": 10.03,
+      "act_per_game": 9.616,
+      "ratio": 1.0431
+     },
+     "FGA": {
+      "pred_per_game": 7.889,
+      "act_per_game": 8.126,
+      "ratio": 0.9709
+     },
+     "FGM": {
+      "pred_per_game": 3.638,
+      "act_per_game": 3.503,
+      "ratio": 1.0385
+     },
+     "3PM": {
+      "pred_per_game": 1.186,
+      "act_per_game": 1.146,
+      "ratio": 1.0348
+     },
+     "FTA": {
+      "pred_per_game": 1.988,
+      "act_per_game": 1.887,
+      "ratio": 1.0534
+     },
+     "MIN": {
+      "pred_per_game": 21.233,
+      "act_per_game": 22.252,
+      "ratio": 0.9542
+     },
+     "FTM": {
+      "pred_per_game": 1.568,
+      "act_per_game": 1.464,
+      "ratio": 1.0712
+     },
+     "FT_PCT": {
+      "pred": 0.7885,
+      "act": 0.7754
+     },
+     "PTS_per_36": {
+      "pred": 17.005,
+      "act": 15.557,
+      "ratio": 1.0931
+     },
+     "FTA_per_36": {
+      "pred": 3.371,
+      "act": 3.053,
+      "ratio": 1.104
+     },
+     "pts_bias_split": {
+      "two_pt": 0.19,
+      "three_pt": 0.12,
+      "free_throws": 0.104,
+      "total": 0.414,
+      "ft_share": 0.252
+     }
+    },
+    "REGULAR": {
+     "n": 2180,
+     "games": 101,
+     "PTS": {
+      "pred_per_game": 10.07,
+      "act_per_game": 10.435,
+      "ratio": 0.965
+     },
+     "FGA": {
+      "pred_per_game": 7.743,
+      "act_per_game": 7.988,
+      "ratio": 0.9693
+     },
+     "FGM": {
+      "pred_per_game": 3.621,
+      "act_per_game": 3.724,
+      "ratio": 0.9723
+     },
+     "3PM": {
+      "pred_per_game": 1.154,
+      "act_per_game": 1.233,
+      "ratio": 0.936
+     },
+     "FTA": {
+      "pred_per_game": 2.139,
+      "act_per_game": 2.237,
+      "ratio": 0.956
+     },
+     "MIN": {
+      "pred_per_game": 21.272,
+      "act_per_game": 22.192,
+      "ratio": 0.9585
+     },
+     "FTM": {
+      "pred_per_game": 1.675,
+      "act_per_game": 1.755,
+      "ratio": 0.9545
+     },
+     "FT_PCT": {
+      "pred": 0.7833,
+      "act": 0.7845
+     },
+     "PTS_per_36": {
+      "pred": 17.043,
+      "act": 16.929,
+      "ratio": 1.0067
+     },
+     "FTA_per_36": {
+      "pred": 3.62,
+      "act": 3.629,
+      "ratio": 0.9974
+     },
+     "pts_bias_split": {
+      "two_pt": -0.049,
+      "three_pt": -0.237,
+      "free_throws": -0.08,
+      "total": -0.365,
+      "ft_share": 0.219
+     }
+    }
+   }
+  },
+  "V17": {
+   "all": {
+    "n": 1702,
+    "games": 78,
+    "PTS": {
+     "pred_per_game": 9.977,
+     "act_per_game": 10.311,
+     "ratio": 0.9675
+    },
+    "FGA": {
+     "pred_per_game": 7.68,
+     "act_per_game": 7.894,
+     "ratio": 0.9729
+    },
+    "FGM": {
+     "pred_per_game": 3.59,
+     "act_per_game": 3.664,
+     "ratio": 0.9799
+    },
+    "3PM": {
+     "pred_per_game": 1.148,
+     "act_per_game": 1.241,
+     "ratio": 0.9249
+    },
+    "FTA": {
+     "pred_per_game": 2.106,
+     "act_per_game": 2.21,
+     "ratio": 0.953
+    },
+    "MIN": {
+     "pred_per_game": 21.126,
+     "act_per_game": 21.982,
+     "ratio": 0.961
+    },
+    "FTM": {
+     "pred_per_game": 1.648,
+     "act_per_game": 1.743,
+     "ratio": 0.9459
+    },
+    "FT_PCT": {
+     "pred": 0.7828,
+     "act": 0.7886
+    },
+    "PTS_per_36": {
+     "pred": 17.001,
+     "act": 16.887,
+     "ratio": 1.0068
+    },
+    "FTA_per_36": {
+     "pred": 3.589,
+     "act": 3.619,
+     "ratio": 0.9916
+    },
+    "pts_bias_split": {
+     "two_pt": 0.039,
+     "three_pt": -0.28,
+     "free_throws": -0.094,
+     "total": -0.335,
+     "ft_share": 0.282
+    }
+   },
+   "by_period": {
+    "2026-12-01": {
+     "n": 152,
+     "games": 7,
+     "PTS": {
+      "pred_per_game": 10.004,
+      "act_per_game": 10.27,
+      "ratio": 0.9741
+     },
+     "FGA": {
+      "pred_per_game": 7.645,
+      "act_per_game": 7.855,
+      "ratio": 0.9732
+     },
+     "FGM": {
+      "pred_per_game": 3.596,
+      "act_per_game": 3.638,
+      "ratio": 0.9885
+     },
+     "3PM": {
+      "pred_per_game": 1.148,
+      "act_per_game": 1.184,
+      "ratio": 0.9691
+     },
+     "FTA": {
+      "pred_per_game": 2.124,
+      "act_per_game": 2.283,
+      "ratio": 0.9304
+     },
+     "MIN": {
+      "pred_per_game": 21.023,
+      "act_per_game": 21.923,
+      "ratio": 0.9589
+     },
+     "FTM": {
+      "pred_per_game": 1.664,
+      "act_per_game": 1.809,
+      "ratio": 0.9198
+     },
+     "FT_PCT": {
+      "pred": 0.7834,
+      "act": 0.7925
+     },
+     "PTS_per_36": {
+      "pred": 17.131,
+      "act": 16.864,
+      "ratio": 1.0159
+     },
+     "FTA_per_36": {
+      "pred": 3.637,
+      "act": 3.749,
+      "ratio": 0.9703
+     },
+     "pts_bias_split": {
+      "two_pt": -0.011,
+      "three_pt": -0.11,
+      "free_throws": -0.145,
+      "total": -0.266,
+      "ft_share": 0.546
+     }
+    },
+    "2026-12-08": {
+     "n": 896,
+     "games": 41,
+     "PTS": {
+      "pred_per_game": 9.925,
+      "act_per_game": 10.237,
+      "ratio": 0.9696
+     },
+     "FGA": {
+      "pred_per_game": 7.66,
+      "act_per_game": 7.885,
+      "ratio": 0.9714
+     },
+     "FGM": {
+      "pred_per_game": 3.573,
+      "act_per_game": 3.646,
+      "ratio": 0.9799
+     },
+     "3PM": {
+      "pred_per_game": 1.145,
+      "act_per_game": 1.251,
+      "ratio": 0.9155
+     },
+     "FTA": {
+      "pred_per_game": 2.086,
+      "act_per_game": 2.141,
+      "ratio": 0.9747
+     },
+     "MIN": {
+      "pred_per_game": 21.027,
+      "act_per_game": 21.966,
+      "ratio": 0.9573
+     },
+     "FTM": {
+      "pred_per_game": 1.634,
+      "act_per_game": 1.693,
+      "ratio": 0.9648
+     },
+     "FT_PCT": {
+      "pred": 0.7829,
+      "act": 0.7909
+     },
+     "PTS_per_36": {
+      "pred": 16.993,
+      "act": 16.777,
+      "ratio": 1.0129
+     },
+     "FTA_per_36": {
+      "pred": 3.572,
+      "act": 3.508,
+      "ratio": 1.0182
+     },
+     "pts_bias_split": {
+      "two_pt": 0.065,
+      "three_pt": -0.317,
+      "free_throws": -0.06,
+      "total": -0.312,
+      "ft_share": 0.191
+     }
+    },
+    "2026-12-15": {
+     "n": 654,
+     "games": 30,
+     "PTS": {
+      "pred_per_game": 10.041,
+      "act_per_game": 10.424,
+      "ratio": 0.9633
+     },
+     "FGA": {
+      "pred_per_game": 7.715,
+      "act_per_game": 7.914,
+      "ratio": 0.9748
+     },
+     "FGM": {
+      "pred_per_game": 3.613,
+      "act_per_game": 3.694,
+      "ratio": 0.9779
+     },
+     "3PM": {
+      "pred_per_game": 1.151,
+      "act_per_game": 1.24,
+      "ratio": 0.928
+     },
+     "FTA": {
+      "pred_per_game": 2.128,
+      "act_per_game": 2.287,
+      "ratio": 0.9304
+     },
+     "MIN": {
+      "pred_per_game": 21.285,
+      "act_per_game": 22.019,
+      "ratio": 0.9667
+     },
+     "FTM": {
+      "pred_per_game": 1.665,
+      "act_per_game": 1.795,
+      "ratio": 0.9276
+     },
+     "FT_PCT": {
+      "pred": 0.7824,
+      "act": 0.7848
+     },
+     "PTS_per_36": {
+      "pred": 16.983,
+      "act": 17.042,
+      "ratio": 0.9965
+     },
+     "FTA_per_36": {
+      "pred": 3.6,
+      "act": 3.74,
+      "ratio": 0.9625
+     },
+     "pts_bias_split": {
+      "two_pt": 0.015,
+      "three_pt": -0.268,
+      "free_throws": -0.13,
+      "total": -0.382,
+      "ft_share": 0.34
+     }
+    }
+   },
+   "by_projected_minutes": {
+    "proj_min_00-15": {
+     "n": 519,
+     "games": 78,
+     "PTS": {
+      "pred_per_game": 3.396,
+      "act_per_game": 4.511,
+      "ratio": 0.753
+     },
+     "FGA": {
+      "pred_per_game": 2.664,
+      "act_per_game": 3.385,
+      "ratio": 0.7868
+     },
+     "FGM": {
+      "pred_per_game": 1.235,
+      "act_per_game": 1.634,
+      "ratio": 0.7561
+     },
+     "3PM": {
+      "pred_per_game": 0.41,
+      "act_per_game": 0.582,
+      "ratio": 0.7054
+     },
+     "FTA": {
+      "pred_per_game": 0.667,
+      "act_per_game": 0.894,
+      "ratio": 0.7462
+     },
+     "MIN": {
+      "pred_per_game": 8.399,
+      "act_per_game": 11.212,
+      "ratio": 0.7491
+     },
+     "FTM": {
+      "pred_per_game": 0.515,
+      "act_per_game": 0.661,
+      "ratio": 0.7796
+     },
+     "FT_PCT": {
+      "pred": 0.7724,
+      "act": 0.7392
+     },
+     "PTS_per_36": {
+      "pred": 14.558,
+      "act": 14.482,
+      "ratio": 1.0052
+     },
+     "FTA_per_36": {
+      "pred": 2.859,
+      "act": 2.871,
+      "ratio": 0.9961
+     },
+     "pts_bias_split": {
+      "two_pt": -0.454,
+      "three_pt": -0.514,
+      "free_throws": -0.146,
+      "total": -1.114,
+      "ft_share": 0.131
+     }
+    },
+    "proj_min_15-25": {
+     "n": 457,
+     "games": 78,
+     "PTS": {
+      "pred_per_game": 8.059,
+      "act_per_game": 8.289,
+      "ratio": 0.9723
+     },
+     "FGA": {
+      "pred_per_game": 6.285,
+      "act_per_game": 6.368,
+      "ratio": 0.9871
+     },
+     "FGM": {
+      "pred_per_game": 2.915,
+      "act_per_game": 2.891,
+      "ratio": 1.0085
+     },
+     "3PM": {
+      "pred_per_game": 1.003,
+      "act_per_game": 1.123,
+      "ratio": 0.8937
+     },
+     "FTA": {
+      "pred_per_game": 1.584,
+      "act_per_game": 1.755,
+      "ratio": 0.9027
+     },
+     "MIN": {
+      "pred_per_game": 19.646,
+      "act_per_game": 20.91,
+      "ratio": 0.9395
+     },
+     "FTM": {
+      "pred_per_game": 1.226,
+      "act_per_game": 1.385,
+      "ratio": 0.8849
+     },
+     "FT_PCT": {
+      "pred": 0.7737,
+      "act": 0.7893
+     },
+     "PTS_per_36": {
+      "pred": 14.768,
+      "act": 14.27,
+      "ratio": 1.0348
+     },
+     "FTA_per_36": {
+      "pred": 2.903,
+      "act": 3.021,
+      "ratio": 0.9608
+     },
+     "pts_bias_split": {
+      "two_pt": 0.288,
+      "three_pt": -0.358,
+      "free_throws": -0.159,
+      "total": -0.23,
+      "ft_share": 0.694
+     }
+    },
+    "proj_min_25-32": {
+     "n": 421,
+     "games": 78,
+     "PTS": {
+      "pred_per_game": 13.7,
+      "act_per_game": 13.682,
+      "ratio": 1.0013
+     },
+     "FGA": {
+      "pred_per_game": 10.594,
+      "act_per_game": 10.425,
+      "ratio": 1.0162
+     },
+     "FGM": {
+      "pred_per_game": 4.962,
+      "act_per_game": 4.933,
+      "ratio": 1.0058
+     },
+     "3PM": {
+      "pred_per_game": 1.597,
+      "act_per_game": 1.66,
+      "ratio": 0.9619
+     },
+     "FTA": {
+      "pred_per_game": 2.798,
+      "act_per_game": 2.732,
+      "ratio": 1.0243
+     },
+     "MIN": {
+      "pred_per_game": 28.852,
+      "act_per_game": 28.519,
+      "ratio": 1.0117
+     },
+     "FTM": {
+      "pred_per_game": 2.179,
+      "act_per_game": 2.154,
+      "ratio": 1.0114
+     },
+     "FT_PCT": {
+      "pred": 0.7788,
+      "act": 0.7887
+     },
+     "PTS_per_36": {
+      "pred": 17.095,
+      "act": 17.271,
+      "ratio": 0.9898
+     },
+     "FTA_per_36": {
+      "pred": 3.491,
+      "act": 3.448,
+      "ratio": 1.0125
+     },
+     "pts_bias_split": {
+      "two_pt": 0.184,
+      "three_pt": -0.19,
+      "free_throws": 0.025,
+      "total": 0.018,
+      "ft_share": 1.331
+     }
+    },
+    "proj_min_32+": {
+     "n": 305,
+     "games": 76,
+     "PTS": {
+      "pred_per_game": 18.908,
+      "act_per_game": 18.561,
+      "ratio": 1.0187
+     },
+     "FGA": {
+      "pred_per_game": 14.281,
+      "act_per_game": 14.357,
+      "ratio": 0.9947
+     },
+     "FGM": {
+      "pred_per_game": 6.716,
+      "act_per_game": 6.525,
+      "ratio": 1.0293
+     },
+     "3PM": {
+      "pred_per_game": 1.998,
+      "act_per_game": 1.961,
+      "ratio": 1.0192
+     },
+     "FTA": {
+      "pred_per_game": 4.38,
+      "act_per_game": 4.41,
+      "ratio": 0.9933
+     },
+     "MIN": {
+      "pred_per_game": 34.335,
+      "act_per_game": 32.892,
+      "ratio": 1.0439
+     },
+     "FTM": {
+      "pred_per_game": 3.478,
+      "act_per_game": 3.551,
+      "ratio": 0.9794
+     },
+     "FT_PCT": {
+      "pred": 0.7939,
+      "act": 0.8052
+     },
+     "PTS_per_36": {
+      "pred": 19.825,
+      "act": 20.314,
+      "ratio": 0.9759
+     },
+     "FTA_per_36": {
+      "pred": 4.593,
+      "act": 4.827,
+      "ratio": 0.9515
+     },
+     "pts_bias_split": {
+      "two_pt": 0.308,
+      "three_pt": 0.113,
+      "free_throws": -0.073,
+      "total": 0.347,
+      "ft_share": -0.211
+     }
+    }
+   },
+   "by_projected_fta_rate": {
+    "proj_FTA36_3-6": {
+     "n": 779,
+     "games": 78,
+     "PTS": {
+      "pred_per_game": 11.52,
+      "act_per_game": 12.059,
+      "ratio": 0.9553
+     },
+     "FGA": {
+      "pred_per_game": 8.739,
+      "act_per_game": 8.968,
+      "ratio": 0.9745
+     },
+     "FGM": {
+      "pred_per_game": 4.146,
+      "act_per_game": 4.289,
+      "ratio": 0.9668
+     },
+     "3PM": {
+      "pred_per_game": 1.179,
+      "act_per_game": 1.276,
+      "ratio": 0.9241
+     },
+     "FTA": {
+      "pred_per_game": 2.628,
+      "act_per_game": 2.815,
+      "ratio": 0.9337
+     },
+     "MIN": {
+      "pred_per_game": 22.963,
+      "act_per_game": 23.812,
+      "ratio": 0.9643
+     },
+     "FTM": {
+      "pred_per_game": 2.048,
+      "act_per_game": 2.205,
+      "ratio": 0.9287
+     },
+     "FT_PCT": {
+      "pred": 0.7792,
+      "act": 0.7834
+     },
+     "PTS_per_36": {
+      "pred": 18.06,
+      "act": 18.231,
+      "ratio": 0.9906
+     },
+     "FTA_per_36": {
+      "pred": 4.121,
+      "act": 4.256,
+      "ratio": 0.9682
+     },
+     "pts_bias_split": {
+      "two_pt": -0.091,
+      "three_pt": -0.291,
+      "free_throws": -0.157,
+      "total": -0.539,
+      "ft_share": 0.292
+     }
+    },
+    "proj_FTA36_6+": {
+     "n": 110,
+     "games": 71,
+     "PTS": {
+      "pred_per_game": 20.285,
+      "act_per_game": 23.036,
+      "ratio": 0.8805
+     },
+     "FGA": {
+      "pred_per_game": 14.243,
+      "act_per_game": 16.0,
+      "ratio": 0.8902
+     },
+     "FGM": {
+      "pred_per_game": 6.882,
+      "act_per_game": 7.764,
+      "ratio": 0.8864
+     },
+     "3PM": {
+      "pred_per_game": 1.689,
+      "act_per_game": 1.964,
+      "ratio": 0.8604
+     },
+     "FTA": {
+      "pred_per_game": 6.013,
+      "act_per_game": 6.718,
+      "ratio": 0.895
+     },
+     "MIN": {
+      "pred_per_game": 30.121,
+      "act_per_game": 31.288,
+      "ratio": 0.9627
+     },
+     "FTM": {
+      "pred_per_game": 4.831,
+      "act_per_game": 5.545,
+      "ratio": 0.8712
+     },
+     "FT_PCT": {
+      "pred": 0.8035,
+      "act": 0.8254
+     },
+     "PTS_per_36": {
+      "pred": 24.244,
+      "act": 26.506,
+      "ratio": 0.9147
+     },
+     "FTA_per_36": {
+      "pred": 7.187,
+      "act": 7.73,
+      "ratio": 0.9297
+     },
+     "pts_bias_split": {
+      "two_pt": -1.215,
+      "three_pt": -0.823,
+      "free_throws": -0.714,
+      "total": -2.752,
+      "ft_share": 0.26
+     }
+    },
+    "proj_FTA36_<3": {
+     "n": 813,
+     "games": 78,
+     "PTS": {
+      "pred_per_game": 7.103,
+      "act_per_game": 6.915,
+      "ratio": 1.0272
+     },
+     "FGA": {
+      "pred_per_game": 5.777,
+      "act_per_game": 5.768,
+      "ratio": 1.0016
+     },
+     "FGM": {
+      "pred_per_game": 2.612,
+      "act_per_game": 2.51,
+      "ratio": 1.0405
+     },
+     "3PM": {
+      "pred_per_game": 1.044,
+      "act_per_game": 1.109,
+      "ratio": 0.9412
+     },
+     "FTA": {
+      "pred_per_game": 1.076,
+      "act_per_game": 1.02,
+      "ratio": 1.0557
+     },
+     "MIN": {
+      "pred_per_game": 18.148,
+      "act_per_game": 18.97,
+      "ratio": 0.9567
+     },
+     "FTM": {
+      "pred_per_game": 0.835,
+      "act_per_game": 0.785,
+      "ratio": 1.0639
+     },
+     "FT_PCT": {
+      "pred": 0.7756,
+      "act": 0.7696
+     },
+     "PTS_per_36": {
+      "pred": 14.091,
+      "act": 13.123,
+      "ratio": 1.0737
+     },
+     "FTA_per_36": {
+      "pred": 2.135,
+      "act": 1.935,
+      "ratio": 1.1035
+     },
+     "pts_bias_split": {
+      "two_pt": 0.334,
+      "three_pt": -0.196,
+      "free_throws": 0.05,
+      "total": 0.188,
+      "ft_share": 0.266
+     }
+    }
+   },
+   "by_competition": {
+    "NBA_CUP_KNOCKOUT": {
+     "n": 64,
+     "games": 3,
+     "PTS": {
+      "pred_per_game": 9.947,
+      "act_per_game": 9.156,
+      "ratio": 1.0864
+     },
+     "FGA": {
+      "pred_per_game": 7.894,
+      "act_per_game": 8.203,
+      "ratio": 0.9623
+     },
+     "FGM": {
+      "pred_per_game": 3.618,
+      "act_per_game": 3.188,
+      "ratio": 1.135
+     },
+     "3PM": {
+      "pred_per_game": 1.23,
+      "act_per_game": 1.25,
+      "ratio": 0.9841
+     },
+     "FTA": {
+      "pred_per_game": 1.881,
+      "act_per_game": 1.938,
+      "ratio": 0.9706
+     },
+     "MIN": {
+      "pred_per_game": 21.262,
+      "act_per_game": 22.5,
+      "ratio": 0.945
+     },
+     "FTM": {
+      "pred_per_game": 1.481,
+      "act_per_game": 1.531,
+      "ratio": 0.9675
+     },
+     "FT_PCT": {
+      "pred": 0.7878,
+      "act": 0.7903
+     },
+     "PTS_per_36": {
+      "pred": 16.843,
+      "act": 14.65,
+      "ratio": 1.1497
+     },
+     "FTA_per_36": {
+      "pred": 3.184,
+      "act": 3.1,
+      "ratio": 1.0272
+     },
+     "pts_bias_split": {
+      "two_pt": 0.9,
+      "three_pt": -0.059,
+      "free_throws": -0.05,
+      "total": 0.791,
+      "ft_share": -0.063
+     }
+    },
+    "REGULAR": {
+     "n": 1638,
+     "games": 75,
+     "PTS": {
+      "pred_per_game": 9.978,
+      "act_per_game": 10.357,
+      "ratio": 0.9634
+     },
+     "FGA": {
+      "pred_per_game": 7.671,
+      "act_per_game": 7.882,
+      "ratio": 0.9733
+     },
+     "FGM": {
+      "pred_per_game": 3.589,
+      "act_per_game": 3.683,
+      "ratio": 0.9747
+     },
+     "3PM": {
+      "pred_per_game": 1.144,
+      "act_per_game": 1.241,
+      "ratio": 0.9225
+     },
+     "FTA": {
+      "pred_per_game": 2.115,
+      "act_per_game": 2.22,
+      "ratio": 0.9524
+     },
+     "MIN": {
+      "pred_per_game": 21.12,
+      "act_per_game": 21.962,
+      "ratio": 0.9617
+     },
+     "FTM": {
+      "pred_per_game": 1.655,
+      "act_per_game": 1.751,
+      "ratio": 0.9452
+     },
+     "FT_PCT": {
+      "pred": 0.7826,
+      "act": 0.7886
+     },
+     "PTS_per_36": {
+      "pred": 17.007,
+      "act": 16.976,
+      "ratio": 1.0018
+     },
+     "FTA_per_36": {
+      "pred": 3.604,
+      "act": 3.64,
+      "ratio": 0.9903
+     },
+     "pts_bias_split": {
+      "two_pt": 0.006,
+      "three_pt": -0.288,
+      "free_throws": -0.096,
+      "total": -0.379,
+      "ft_share": 0.253
+     }
+    }
+   }
+  }
+ },
+ "C_nba_cup": {
+  "CHAMPION": {
+   "REGULAR": {
+    "games": 189,
+    "TOTAL": {
+     "n": 189,
+     "mae": 13.765,
+     "bias": 0.885,
+     "crps": 9.7998,
+     "cov80": 0.819
+    },
+    "MARGIN": {
+     "n": 189,
+     "mae": 11.086,
+     "bias": 0.078,
+     "crps": 7.9083,
+     "cov80": 0.809
+    },
+    "HOME_PTS": {
+     "n": 189,
+     "mae": 9.04,
+     "bias": 0.482,
+     "crps": 6.2755,
+     "cov80": 0.846
+    },
+    "AWAY_PTS": {
+     "n": 189,
+     "mae": 9.12,
+     "bias": 0.404,
+     "crps": 6.4481,
+     "cov80": 0.809
+    },
+    "p_home_win": {
+     "n": 189,
+     "brier": 0.239,
+     "mean_p": 0.532,
+     "home_win_rate": 0.508
+    },
+    "MIN": {
+     "n": 4107,
+     "mae": 4.655,
+     "bias": -0.984
+    },
+    "PTS": {
+     "n": 4107,
+     "mae": 4.413,
+     "bias": -0.364
+    },
+    "FTA": {
+     "n": 4107,
+     "mae": 1.585,
+     "bias": -0.063
+    },
+    "MIN_starters": {
+     "n": 1887,
+     "mae": 4.324,
+     "bias": -0.317
+    },
+    "poss_bias": -0.12
+   },
+   "REGULAR_SAME_DATES": {
+    "games": 0,
+    "TOTAL": {
+     "n": 0,
+     "mae": null,
+     "bias": null,
+     "crps": null,
+     "cov80": null
+    },
+    "MARGIN": {
+     "n": 0,
+     "mae": null,
+     "bias": null,
+     "crps": null,
+     "cov80": null
+    },
+    "HOME_PTS": {
+     "n": 0,
+     "mae": null,
+     "bias": null,
+     "crps": null,
+     "cov80": null
+    },
+    "AWAY_PTS": {
+     "n": 0,
+     "mae": null,
+     "bias": null,
+     "crps": null,
+     "cov80": null
+    },
+    "p_home_win": {
+     "n": 0,
+     "brier": null,
+     "mean_p": null,
+     "home_win_rate": null
+    },
+    "MIN": {
+     "n": 0,
+     "mae": null,
+     "bias": null
+    },
+    "PTS": {
+     "n": 0,
+     "mae": null,
+     "bias": null
+    },
+    "FTA": {
+     "n": 0,
+     "mae": null,
+     "bias": null
+    },
+    "MIN_starters": {
+     "n": 0,
+     "mae": null,
+     "bias": null
+    },
+    "poss_bias": null
+   },
+   "CUP_GROUP": {
+    "games": 35,
+    "TOTAL": {
+     "n": 35,
+     "mae": 16.527,
+     "bias": 10.434,
+     "crps": 11.9723,
+     "cov80": 0.719
+    },
+    "MARGIN": {
+     "n": 35,
+     "mae": 9.041,
+     "bias": 0.773,
+     "crps": 6.0472,
+     "cov80": 0.938
+    },
+    "HOME_PTS": {
+     "n": 35,
+     "mae": 10.631,
+     "bias": 5.604,
+     "crps": 7.874,
+     "cov80": 0.719
+    },
+    "AWAY_PTS": {
+     "n": 35,
+     "mae": 7.725,
+     "bias": 4.831,
+     "crps": 5.2733,
+     "cov80": 0.875
+    },
+    "p_home_win": {
+     "n": 35,
+     "brier": 0.2082,
+     "mean_p": 0.573,
+     "home_win_rate": 0.486
+    },
+    "MIN": {
+     "n": 737,
+     "mae": 4.316,
+     "bias": -0.888
+    },
+    "PTS": {
+     "n": 737,
+     "mae": 4.318,
+     "bias": 0.089
+    },
+    "FTA": {
+     "n": 737,
+     "mae": 1.537,
+     "bias": 0.101
+    },
+    "MIN_starters": {
+     "n": 349,
+     "mae": 3.84,
+     "bias": -0.535
+    },
+    "poss_bias": null,
+    "total_bias_minus_regular": {
+     "diff": 9.55,
+     "ci95": [
+      3.37,
+      15.94
+     ],
+     "n_cup": 35,
+     "n_regular": 189
+    }
+   },
+   "CUP_KNOCKOUT": {
+    "games": 6,
+    "TOTAL": {
+     "n": 6,
+     "mae": 21.84,
+     "bias": 14.322,
+     "crps": 15.295,
+     "cov80": 0.5
+    },
+    "MARGIN": {
+     "n": 6,
+     "mae": 9.836,
+     "bias": 7.689,
+     "crps": 6.5854,
+     "cov80": 1.0
+    },
+    "HOME_PTS": {
+     "n": 6,
+     "mae": 14.395,
+     "bias": 11.006,
+     "crps": 9.7962,
+     "cov80": 0.667
+    },
+    "AWAY_PTS": {
+     "n": 6,
+     "mae": 9.477,
+     "bias": 3.317,
+     "crps": 6.1235,
+     "cov80": 0.833
+    },
+    "p_home_win": {
+     "n": 6,
+     "brier": 0.1853,
+     "mean_p": 0.447,
+     "home_win_rate": 0.167
+    },
+    "MIN": {
+     "n": 129,
+     "mae": 4.769,
+     "bias": -0.937
+    },
+    "PTS": {
+     "n": 129,
+     "mae": 4.325,
+     "bias": 0.242
+    },
+    "FTA": {
+     "n": 129,
+     "mae": 1.527,
+     "bias": 0.008
+    },
+    "MIN_starters": {
+     "n": 60,
+     "mae": 4.219,
+     "bias": -1.937
+    },
+    "poss_bias": 3.38,
+    "total_bias_minus_regular": {
+     "diff": 13.44,
+     "ci95": [
+      -3.01,
+      28.85
+     ],
+     "n_cup": 6,
+     "n_regular": 189
+    }
+   },
+   "CUP_NEUTRAL": {
+    "games": 1,
+    "TOTAL": {
+     "n": 1,
+     "mae": 43.247,
+     "bias": 43.247,
+     "crps": 33.2291,
+     "cov80": 0.0
+    },
+    "MARGIN": {
+     "n": 1,
+     "mae": 14.849,
+     "bias": -14.849,
+     "crps": 8.9344,
+     "cov80": 1.0
+    },
+    "HOME_PTS": {
+     "n": 1,
+     "mae": 14.199,
+     "bias": 14.199,
+     "crps": 8.8304,
+     "cov80": 1.0
+    },
+    "AWAY_PTS": {
+     "n": 1,
+     "mae": 29.048,
+     "bias": 29.048,
+     "crps": 22.5449,
+     "cov80": 0.0
+    },
+    "p_home_win": {
+     "n": 1,
+     "brier": 0.3937,
+     "mean_p": 0.373,
+     "home_win_rate": 1.0
+    },
+    "MIN": {
+     "n": 22,
+     "mae": 4.735,
+     "bias": -1.43
+    },
+    "PTS": {
+     "n": 22,
+     "mae": 3.855,
+     "bias": 1.379
+    },
+    "FTA": {
+     "n": 22,
+     "mae": 0.891,
+     "bias": 0.509
+    },
+    "MIN_starters": {
+     "n": 10,
+     "mae": 5.536,
+     "bias": -1.341
+    },
+    "poss_bias": 6.15
+   },
+   "_rule": "Measured only. No Cup-specific correction is fitted (knockout n is small); the neutral site is handled structurally (no home edge)."
+  },
+  "V14": {
+   "REGULAR": {
+    "games": 101,
+    "TOTAL": {
+     "n": 101,
+     "mae": 12.539,
+     "bias": 0.128,
+     "crps": 8.9535,
+     "cov80": 0.861
+    },
+    "MARGIN": {
+     "n": 101,
+     "mae": 11.133,
+     "bias": -0.097,
+     "crps": 8.0438,
+     "cov80": 0.812
+    },
+    "HOME_PTS": {
+     "n": 101,
+     "mae": 8.81,
+     "bias": 0.016,
+     "crps": 6.2542,
+     "cov80": 0.822
+    },
+    "AWAY_PTS": {
+     "n": 101,
+     "mae": 8.365,
+     "bias": 0.112,
+     "crps": 5.9196,
+     "cov80": 0.851
+    },
+    "p_home_win": {
+     "n": 101,
+     "brier": 0.2376,
+     "mean_p": 0.546,
+     "home_win_rate": 0.505
+    },
+    "MIN": {
+     "n": 2180,
+     "mae": 4.532,
+     "bias": -0.92
+    },
+    "PTS": {
+     "n": 2180,
+     "mae": 4.372,
+     "bias": -0.365
+    },
+    "FTA": {
+     "n": 2180,
+     "mae": 1.61,
+     "bias": -0.098
+    },
+    "MIN_starters": {
+     "n": 1008,
+     "mae": 4.228,
+     "bias": -0.139
+    },
+    "poss_bias": -0.12
+   },
+   "REGULAR_SAME_DATES": {
+    "games": 0,
+    "TOTAL": {
+     "n": 0,
+     "mae": null,
+     "bias": null,
+     "crps": null,
+     "cov80": null
+    },
+    "MARGIN": {
+     "n": 0,
+     "mae": null,
+     "bias": null,
+     "crps": null,
+     "cov80": null
+    },
+    "HOME_PTS": {
+     "n": 0,
+     "mae": null,
+     "bias": null,
+     "crps": null,
+     "cov80": null
+    },
+    "AWAY_PTS": {
+     "n": 0,
+     "mae": null,
+     "bias": null,
+     "crps": null,
+     "cov80": null
+    },
+    "p_home_win": {
+     "n": 0,
+     "brier": null,
+     "mean_p": null,
+     "home_win_rate": null
+    },
+    "MIN": {
+     "n": 0,
+     "mae": null,
+     "bias": null
+    },
+    "PTS": {
+     "n": 0,
+     "mae": null,
+     "bias": null
+    },
+    "FTA": {
+     "n": 0,
+     "mae": null,
+     "bias": null
+    },
+    "MIN_starters": {
+     "n": 0,
+     "mae": null,
+     "bias": null
+    },
+    "poss_bias": null
+   },
+   "CUP_GROUP": {
+    "games": 0,
+    "TOTAL": {
+     "n": 0,
+     "mae": null,
+     "bias": null,
+     "crps": null,
+     "cov80": null
+    },
+    "MARGIN": {
+     "n": 0,
+     "mae": null,
+     "bias": null,
+     "crps": null,
+     "cov80": null
+    },
+    "HOME_PTS": {
+     "n": 0,
+     "mae": null,
+     "bias": null,
+     "crps": null,
+     "cov80": null
+    },
+    "AWAY_PTS": {
+     "n": 0,
+     "mae": null,
+     "bias": null,
+     "crps": null,
+     "cov80": null
+    },
+    "p_home_win": {
+     "n": 0,
+     "brier": null,
+     "mean_p": null,
+     "home_win_rate": null
+    },
+    "MIN": {
+     "n": 0,
+     "mae": null,
+     "bias": null
+    },
+    "PTS": {
+     "n": 0,
+     "mae": null,
+     "bias": null
+    },
+    "FTA": {
+     "n": 0,
+     "mae": null,
+     "bias": null
+    },
+    "MIN_starters": {
+     "n": 0,
+     "mae": null,
+     "bias": null
+    },
+    "poss_bias": null
+   },
+   "CUP_KNOCKOUT": {
+    "games": 6,
+    "TOTAL": {
+     "n": 6,
+     "mae": 21.977,
+     "bias": 14.311,
+     "crps": 15.3026,
+     "cov80": 0.5
+    },
+    "MARGIN": {
+     "n": 6,
+     "mae": 9.707,
+     "bias": 7.593,
+     "crps": 6.5068,
+     "cov80": 1.0
+    },
+    "HOME_PTS": {
+     "n": 6,
+     "mae": 14.376,
+     "bias": 10.952,
+     "crps": 9.7921,
+     "cov80": 0.667
+    },
+    "AWAY_PTS": {
+     "n": 6,
+     "mae": 9.543,
+     "bias": 3.359,
+     "crps": 6.1279,
+     "cov80": 1.0
+    },
+    "p_home_win": {
+     "n": 6,
+     "brier": 0.1823,
+     "mean_p": 0.445,
+     "home_win_rate": 0.167
+    },
+    "MIN": {
+     "n": 129,
+     "mae": 4.777,
+     "bias": -0.946
+    },
+    "PTS": {
+     "n": 129,
+     "mae": 4.206,
+     "bias": 0.247
+    },
+    "FTA": {
+     "n": 129,
+     "mae": 1.528,
+     "bias": 0.025
+    },
+    "MIN_starters": {
+     "n": 60,
+     "mae": 4.248,
+     "bias": -1.975
+    },
+    "poss_bias": 3.39,
+    "total_bias_minus_regular": {
+     "diff": 14.18,
+     "ci95": [
+      -3.69,
+      29.93
+     ],
+     "n_cup": 6,
+     "n_regular": 101
+    }
+   },
+   "CUP_NEUTRAL": {
+    "games": 1,
+    "TOTAL": {
+     "n": 1,
+     "mae": 43.318,
+     "bias": 43.318,
+     "crps": 33.2832,
+     "cov80": 0.0
+    },
+    "MARGIN": {
+     "n": 1,
+     "mae": 14.832,
+     "bias": -14.832,
+     "crps": 8.9211,
+     "cov80": 1.0
+    },
+    "HOME_PTS": {
+     "n": 1,
+     "mae": 14.243,
+     "bias": 14.243,
+     "crps": 8.8135,
+     "cov80": 1.0
+    },
+    "AWAY_PTS": {
+     "n": 1,
+     "mae": 29.075,
+     "bias": 29.075,
+     "crps": 22.5355,
+     "cov80": 0.0
+    },
+    "p_home_win": {
+     "n": 1,
+     "brier": 0.3931,
+     "mean_p": 0.373,
+     "home_win_rate": 1.0
+    },
+    "MIN": {
+     "n": 22,
+     "mae": 4.733,
+     "bias": -1.445
+    },
+    "PTS": {
+     "n": 22,
+     "mae": 3.793,
+     "bias": 1.39
+    },
+    "FTA": {
+     "n": 22,
+     "mae": 0.952,
+     "bias": 0.548
+    },
+    "MIN_starters": {
+     "n": 10,
+     "mae": 5.537,
+     "bias": -1.387
+    },
+    "poss_bias": 6.2
+   },
+   "_rule": "Measured only. No Cup-specific correction is fitted (knockout n is small); the neutral site is handled structurally (no home edge)."
+  },
+  "V17": {
+   "REGULAR": {
+    "games": 75,
+    "TOTAL": {
+     "n": 75,
+     "mae": 12.265,
+     "bias": -1.0,
+     "crps": 8.7277,
+     "cov80": 0.88
+    },
+    "MARGIN": {
+     "n": 75,
+     "mae": 11.4,
+     "bias": -0.73,
+     "crps": 8.3555,
+     "cov80": 0.8
+    },
+    "HOME_PTS": {
+     "n": 75,
+     "mae": 8.629,
+     "bias": -0.865,
+     "crps": 6.2012,
+     "cov80": 0.8
+    },
+    "AWAY_PTS": {
+     "n": 75,
+     "mae": 8.533,
+     "bias": -0.135,
+     "crps": 6.0221,
+     "cov80": 0.84
+    },
+    "p_home_win": {
+     "n": 75,
+     "brier": 0.2286,
+     "mean_p": 0.534,
+     "home_win_rate": 0.493
+    },
+    "MIN": {
+     "n": 1638,
+     "mae": 4.574,
+     "bias": -0.842
+    },
+    "PTS": {
+     "n": 1638,
+     "mae": 4.404,
+     "bias": -0.379
+    },
+    "FTA": {
+     "n": 1638,
+     "mae": 1.615,
+     "bias": -0.106
+    },
+    "MIN_starters": {
+     "n": 748,
+     "mae": 4.234,
+     "bias": 0.357
+    },
+    "poss_bias": -0.18
+   },
+   "REGULAR_SAME_DATES": {
+    "games": 0,
+    "TOTAL": {
+     "n": 0,
+     "mae": null,
+     "bias": null,
+     "crps": null,
+     "cov80": null
+    },
+    "MARGIN": {
+     "n": 0,
+     "mae": null,
+     "bias": null,
+     "crps": null,
+     "cov80": null
+    },
+    "HOME_PTS": {
+     "n": 0,
+     "mae": null,
+     "bias": null,
+     "crps": null,
+     "cov80": null
+    },
+    "AWAY_PTS": {
+     "n": 0,
+     "mae": null,
+     "bias": null,
+     "crps": null,
+     "cov80": null
+    },
+    "p_home_win": {
+     "n": 0,
+     "brier": null,
+     "mean_p": null,
+     "home_win_rate": null
+    },
+    "MIN": {
+     "n": 0,
+     "mae": null,
+     "bias": null
+    },
+    "PTS": {
+     "n": 0,
+     "mae": null,
+     "bias": null
+    },
+    "FTA": {
+     "n": 0,
+     "mae": null,
+     "bias": null
+    },
+    "MIN_starters": {
+     "n": 0,
+     "mae": null,
+     "bias": null
+    },
+    "poss_bias": null
+   },
+   "CUP_GROUP": {
+    "games": 0,
+    "TOTAL": {
+     "n": 0,
+     "mae": null,
+     "bias": null,
+     "crps": null,
+     "cov80": null
+    },
+    "MARGIN": {
+     "n": 0,
+     "mae": null,
+     "bias": null,
+     "crps": null,
+     "cov80": null
+    },
+    "HOME_PTS": {
+     "n": 0,
+     "mae": null,
+     "bias": null,
+     "crps": null,
+     "cov80": null
+    },
+    "AWAY_PTS": {
+     "n": 0,
+     "mae": null,
+     "bias": null,
+     "crps": null,
+     "cov80": null
+    },
+    "p_home_win": {
+     "n": 0,
+     "brier": null,
+     "mean_p": null,
+     "home_win_rate": null
+    },
+    "MIN": {
+     "n": 0,
+     "mae": null,
+     "bias": null
+    },
+    "PTS": {
+     "n": 0,
+     "mae": null,
+     "bias": null
+    },
+    "FTA": {
+     "n": 0,
+     "mae": null,
+     "bias": null
+    },
+    "MIN_starters": {
+     "n": 0,
+     "mae": null,
+     "bias": null
+    },
+    "poss_bias": null
+   },
+   "CUP_KNOCKOUT": {
+    "games": 2,
+    "TOTAL": {
+     "n": 2,
+     "mae": 20.89,
+     "bias": 20.89,
+     "crps": 13.5727,
+     "cov80": 0.5
+    },
+    "MARGIN": {
+     "n": 2,
+     "mae": 11.9,
+     "bias": 11.9,
+     "crps": 7.1159,
+     "cov80": 1.0
+    },
+    "HOME_PTS": {
+     "n": 2,
+     "mae": 16.395,
+     "bias": 16.395,
+     "crps": 10.8916,
+     "cov80": 0.5
+    },
+    "AWAY_PTS": {
+     "n": 2,
+     "mae": 4.495,
+     "bias": 4.495,
+     "crps": 3.8036,
+     "cov80": 1.0
+    },
+    "p_home_win": {
+     "n": 2,
+     "brier": 0.1561,
+     "mean_p": 0.394,
+     "home_win_rate": 0.0
+    },
+    "MIN": {
+     "n": 42,
+     "mae": 4.284,
+     "bias": -1.132
+    },
+    "PTS": {
+     "n": 42,
+     "mae": 3.864,
+     "bias": 0.476
+    },
+    "FTA": {
+     "n": 42,
+     "mae": 1.482,
+     "bias": -0.355
+    },
+    "MIN_starters": {
+     "n": 20,
+     "mae": 4.016,
+     "bias": -0.163
+    },
+    "poss_bias": 0.9
+   },
+   "CUP_NEUTRAL": {
+    "games": 1,
+    "TOTAL": {
+     "n": 1,
+     "mae": 43.583,
+     "bias": 43.583,
+     "crps": 33.4784,
+     "cov80": 0.0
+    },
+    "MARGIN": {
+     "n": 1,
+     "mae": 14.644,
+     "bias": -14.644,
+     "crps": 8.7945,
+     "cov80": 1.0
+    },
+    "HOME_PTS": {
+     "n": 1,
+     "mae": 14.47,
+     "bias": 14.47,
+     "crps": 8.9895,
+     "cov80": 1.0
+    },
+    "AWAY_PTS": {
+     "n": 1,
+     "mae": 29.113,
+     "bias": 29.113,
+     "crps": 22.5745,
+     "cov80": 0.0
+    },
+    "p_home_win": {
+     "n": 1,
+     "brier": 0.3894,
+     "mean_p": 0.376,
+     "home_win_rate": 1.0
+    },
+    "MIN": {
+     "n": 22,
+     "mae": 4.74,
+     "bias": -1.44
+    },
+    "PTS": {
+     "n": 22,
+     "mae": 3.863,
+     "bias": 1.392
+    },
+    "FTA": {
+     "n": 22,
+     "mae": 0.896,
+     "bias": 0.512
+    },
+    "MIN_starters": {
+     "n": 10,
+     "mae": 5.522,
+     "bias": -1.391
+    },
+    "poss_bias": 6.19
+   },
+   "_rule": "Measured only. No Cup-specific correction is fitted (knockout n is small); the neutral site is handled structurally (no home edge)."
+  }
+ },
+ "D_role_changes": {
+  "CHAMPION": {
+   "model": "CHAMPION",
+   "rows": 587,
+   "share_of_all_min_abs_error": 0.289,
+   "causes": {
+    "BLOWOUT": {
+     "n": 69,
+     "share_of_role_change_error": 0.112,
+     "mean_actual_minus_proj": 2.19,
+     "status_known_pretip": 0.0
+    },
+    "EARLY_EXIT": {
+     "n": 24,
+     "share_of_role_change_error": 0.056,
+     "mean_actual_minus_proj": -18.85,
+     "status_known_pretip": 0.0
+    },
+    "OTHER": {
+     "n": 261,
+     "share_of_role_change_error": 0.417,
+     "mean_actual_minus_proj": 4.58,
+     "status_known_pretip": 0.0
+    },
+    "OVERTIME": {
+     "n": 14,
+     "share_of_role_change_error": 0.022,
+     "mean_actual_minus_proj": 12.53,
+     "status_known_pretip": 0.0
+    },
+    "OWN_DNP": {
+     "n": 123,
+     "share_of_role_change_error": 0.216,
+     "mean_actual_minus_proj": -14.3,
+     "status_known_pretip": 0.106
+    },
+    "STARTER_CHANGE": {
+     "n": 60,
+     "share_of_role_change_error": 0.115,
+     "mean_actual_minus_proj": 3.35,
+     "status_known_pretip": 0.0
+    },
+    "TEAMMATE_OUT_KNOWN": {
+     "n": 2,
+     "share_of_role_change_error": 0.003,
+     "mean_actual_minus_proj": 13.18,
+     "status_known_pretip": 1.0
+    },
+    "TEAMMATE_OUT_LATE": {
+     "n": 34,
+     "share_of_role_change_error": 0.06,
+     "mean_actual_minus_proj": 14.37,
+     "status_known_pretip": 0.0
+    }
+   }
+  },
+  "V14": {
+   "model": "V14",
+   "rows": 277,
+   "share_of_all_min_abs_error": 0.292,
+   "causes": {
+    "BLOWOUT": {
+     "n": 29,
+     "share_of_role_change_error": 0.096,
+     "mean_actual_minus_proj": 2.55,
+     "status_known_pretip": 0.0
+    },
+    "EARLY_EXIT": {
+     "n": 15,
+     "share_of_role_change_error": 0.08,
+     "mean_actual_minus_proj": -20.16,
+     "status_known_pretip": 0.0
+    },
+    "OTHER": {
+     "n": 127,
+     "share_of_role_change_error": 0.435,
+     "mean_actual_minus_proj": 4.21,
+     "status_known_pretip": 0.0
+    },
+    "OVERTIME": {
+     "n": 3,
+     "share_of_role_change_error": 0.011,
+     "mean_actual_minus_proj": 14.4,
+     "status_known_pretip": 0.0
+    },
+    "OWN_DNP": {
+     "n": 62,
+     "share_of_role_change_error": 0.218,
+     "mean_actual_minus_proj": -13.31,
+     "status_known_pretip": 0.0
+    },
+    "STARTER_CHANGE": {
+     "n": 31,
+     "share_of_role_change_error": 0.123,
+     "mean_actual_minus_proj": 4.68,
+     "status_known_pretip": 0.0
+    },
+    "TEAMMATE_OUT_LATE": {
+     "n": 10,
+     "share_of_role_change_error": 0.036,
+     "mean_actual_minus_proj": 13.55,
+     "status_known_pretip": 0.0
+    }
+   }
+  },
+  "V17": {
+   "model": "V17",
+   "rows": 196,
+   "share_of_all_min_abs_error": 0.287,
+   "causes": {
+    "BLOWOUT": {
+     "n": 26,
+     "share_of_role_change_error": 0.122,
+     "mean_actual_minus_proj": 3.28,
+     "status_known_pretip": 0.0
+    },
+    "EARLY_EXIT": {
+     "n": 13,
+     "share_of_role_change_error": 0.101,
+     "mean_actual_minus_proj": -20.73,
+     "status_known_pretip": 0.0
+    },
+    "OTHER": {
+     "n": 93,
+     "share_of_role_change_error": 0.445,
+     "mean_actual_minus_proj": 4.04,
+     "status_known_pretip": 0.0
+    },
+    "OVERTIME": {
+     "n": 3,
+     "share_of_role_change_error": 0.016,
+     "mean_actual_minus_proj": 14.24,
+     "status_known_pretip": 0.0
+    },
+    "OWN_DNP": {
+     "n": 41,
+     "share_of_role_change_error": 0.211,
+     "mean_actual_minus_proj": -13.78,
+     "status_known_pretip": 0.0
+    },
+    "STARTER_CHANGE": {
+     "n": 10,
+     "share_of_role_change_error": 0.055,
+     "mean_actual_minus_proj": 0.78,
+     "status_known_pretip": 0.0
+    },
+    "TEAMMATE_OUT_LATE": {
+     "n": 10,
+     "share_of_role_change_error": 0.051,
+     "mean_actual_minus_proj": 13.52,
+     "status_known_pretip": 0.0
+    }
+   }
+  }
+ }
+}
