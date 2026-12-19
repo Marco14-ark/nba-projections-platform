@@ -1,0 +1,102 @@
+{
+ "shadow": "STACK_V18B_ROLE",
+ "since": "2026-12-10T23:29:47.246787+00:00",
+ "rule": "Pre-registered (2026-12-10, before the shadow produced any snapshot; same criteria as V18 so both are judged alike):\n  sample   NBA games dated from the shadow's first snapshot on, whose tip has passed and whose final box is known; each\n           model scored on its OWN last snapshot created before tip; players who played and are projected by both.\n           The walk-forward games used to select it (2026-11-01..12-08 and the 2025-26 holdout) can never enter.\n  success  with >= 30 NBA games:\n             PTS and PRA mean |error| difference (V18-B - V14): game-clustered 95% CI upper bound < 0, AND\n             FGA, FTA, 3PA, REB, AST and MIN mean |error| difference: CI upper bound <= +0.02, AND\n             game total mean |error| difference: CI upper bound <= +0.25 points.\n           Fewer games -> PENDING. Nothing is promoted automatically (a MEETS_CRITERIA result needs the owner's approval).\n  Walk-forward evidence that motivated it (full Monte Carlo, scripts/research/v51_full_mc.py): exploratory 254 games\n  PTS MAE -0.0287 [-0.0358, -0.0218], 3PA -0.0037 [-0.0050, -0.0025]; 2025-26 holdout 209 games PTS -0.0173\n  [-0.0265, -0.0080], 3PA -0.0006 [-0.0019, +0.0008].\n  python scripts/eval/v18b_compare.py OUT.json",
+ "games": 69,
+ "markets": {
+  "PTS": {
+   "n": 1508,
+   "v14_mae": 4.322,
+   "v18_mae": 4.321,
+   "diff": -0.001,
+   "ci95": [
+    -0.013,
+    0.0105
+   ]
+  },
+  "PRA": {
+   "n": 1508,
+   "v14_mae": 5.608,
+   "v18_mae": 5.611,
+   "diff": 0.0031,
+   "ci95": [
+    -0.0145,
+    0.0208
+   ]
+  },
+  "FGA": {
+   "n": 1508,
+   "v14_mae": 2.459,
+   "v18_mae": 2.459,
+   "diff": -0.0004,
+   "ci95": [
+    -0.0051,
+    0.0042
+   ]
+  },
+  "FTA": {
+   "n": 1508,
+   "v14_mae": 1.595,
+   "v18_mae": 1.591,
+   "diff": -0.0039,
+   "ci95": [
+    -0.0085,
+    0.0006
+   ]
+  },
+  "3PA": {
+   "n": 1508,
+   "v14_mae": 1.465,
+   "v18_mae": 1.463,
+   "diff": -0.0017,
+   "ci95": [
+    -0.0039,
+    0.0005
+   ]
+  },
+  "REB": {
+   "n": 1508,
+   "v14_mae": 1.791,
+   "v18_mae": 1.789,
+   "diff": -0.0015,
+   "ci95": [
+    -0.0036,
+    0.0005
+   ]
+  },
+  "AST": {
+   "n": 1508,
+   "v14_mae": 1.294,
+   "v18_mae": 1.291,
+   "diff": -0.003,
+   "ci95": [
+    -0.0074,
+    0.0016
+   ]
+  },
+  "MIN": {
+   "n": 1508,
+   "v14_mae": 4.522,
+   "v18_mae": 4.517,
+   "diff": -0.0055,
+   "ci95": [
+    -0.0096,
+    -0.0012
+   ]
+  }
+ },
+ "total": {
+  "games": 69,
+  "v14_mae": 12.7,
+  "v18_mae": 12.82,
+  "v14_bias": -0.67,
+  "v18_bias": -1.66,
+  "diff": 0.112,
+  "ci95": [
+   -0.1626,
+   0.3775
+  ]
+ },
+ "status": "DOES_NOT_MEET_CRITERIA",
+ "games_needed": 0
+}
