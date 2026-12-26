@@ -1,0 +1,132 @@
+{
+ "generated_at": "2026-12-26T21:11:53+00:00",
+ "registered": "2026-12-05",
+ "primary_from": "2026-12-06",
+ "min_games": 30,
+ "rule": "V43 PRE-REGISTERED experiments D2 and A1 (registered 2026-12-05, before any of their results were computed).\nRead-only post-processing of the Champion's FROZEN pregame snapshots. Nothing changes the Champion, a shadow, a snapshot\nor what the page publishes; a PASS only makes the change a candidate for a prospective shadow, never a promotion.\n\n  python scripts/eval/v43_prereg.py OUT.json\n\nCOMMON RULES\n  * Primary evaluation sample: NBA games with game date >= REG_DATE (2026-12-06), i.e. games played after registration.\n    Verdict needs >= 30 such NBA games; fewer -> PENDING.\n  * Parameters are fitted walk-forward: a game dated d only uses games dated before d (earlier dates, any period).\n  * CIs: 95% bootstrap over NBA games (2000 resamples, seed fixed in three_way._boot).\n  * Games dated before REG_DATE are also reported, labelled EXPLORATORY (those data were already seen in V43); they\n    never decide the verdict.\n\nD2  MARGIN mean and dispersion together\n  Transformation of the published margin distribution X (mean mu): Z = s*mu + k*(X - mu).\n  s in {0.70, 0.75, ..., 1.10} (shrinks the expected margin toward 0), k in {0.70, 0.75, ..., 1.20} (dispersion).\n  (s, k) = the grid pair with the lowest mean margin CRPS on earlier dates (needs >= 40 earlier games, else s = k = 1).\n  PASS iff, on the primary sample: margin CRPS difference (D2 - Champion) has CI upper < 0 AND the difference in Brier of\n  P(home win) (P = P(Z > 0) + 0.5 P(Z = 0)) has CI upper <= 0. Reported too: coverage 50/95% and blowout rate.\n\nA1  Efficiency vs volume for points\n  For each projected player-game: projected volume v = projected FGA + 0.44 * projected FTA; pregame volume u = mean of\n  (FGA + 0.44 FTA) over the player's last 15 played games before the date (needs >= 5 games and u >= 3);\n  dev = clip(v / u - 1, -0.5, 0.5). Adjusted points = projected PTS * (1 + beta * dev), volume unchanged.\n  beta = least-squares slope (no intercept) of (actual PTS - projected PTS) on (projected PTS * dev) over earlier dates,\n  shrunk by n / (n + 500); player-games without dev keep the Champion's projection.\n  Groups: T1 = u >= 15 (high-volume scorers), ALL = every projected player-game.\n  PASS iff, on the primary sample: T1 points MAE difference (A1 - Champion) has CI upper < 0 AND ALL points MAE difference\n  has CI upper <= +0.01 AND |ALL points bias| does not grow by more than 0.05.",
+ "D2_margin": {
+  "primary": {
+   "nba_games": 130,
+   "params_last": [
+    0.7,
+    0.9
+   ],
+   "crps_diff": -0.1284,
+   "crps_diff_ci95": [
+    -0.3301,
+    0.0786
+   ],
+   "win_brier_diff": -0.0005,
+   "win_brier_diff_ci95": [
+    -0.0057,
+    0.0042
+   ],
+   "cover50": {
+    "champion": 0.585,
+    "d2": 0.5
+   },
+   "cover95": {
+    "champion": 0.923,
+    "d2": 0.862
+   },
+   "blowout_model": {
+    "champion": 0.235,
+    "d2": 0.149
+   },
+   "blowout_observed": 0.185
+  },
+  "exploratory_seen_data": {
+   "nba_games": 145,
+   "params_last": [
+    0.7,
+    0.85
+   ],
+   "crps_diff": -0.1402,
+   "crps_diff_ci95": [
+    -0.281,
+    0.0014
+   ],
+   "win_brier_diff": -7e-05,
+   "win_brier_diff_ci95": [
+    -0.0032,
+    0.0032
+   ],
+   "cover50": {
+    "champion": 0.628,
+    "d2": 0.559
+   },
+   "cover95": {
+    "champion": 0.986,
+    "d2": 0.972
+   },
+   "blowout_model": {
+    "champion": 0.239,
+    "d2": 0.176
+   },
+   "blowout_observed": 0.145
+  },
+  "verdict": "FAIL",
+  "games_needed": 0
+ },
+ "A1_points_efficiency": {
+  "primary": {
+   "T1": {
+    "player_games": 436,
+    "mae_champion": 6.212,
+    "mae_a1": 6.2,
+    "mae_diff": -0.0117,
+    "mae_diff_ci95": [
+     -0.0903,
+     0.0667
+    ],
+    "bias_champion": -0.867,
+    "bias_a1": -0.473
+   },
+   "ALL": {
+    "player_games": 3292,
+    "mae_champion": 4.072,
+    "mae_a1": 4.05,
+    "mae_diff": -0.0215,
+    "mae_diff_ci95": [
+     -0.0414,
+     -0.0019
+    ],
+    "bias_champion": 0.068,
+    "bias_a1": 0.046
+   },
+   "nba_games": 130,
+   "beta_last": -0.3612
+  },
+  "exploratory_seen_data": {
+   "T1": {
+    "player_games": 461,
+    "mae_champion": 6.042,
+    "mae_a1": 5.984,
+    "mae_diff": -0.0576,
+    "mae_diff_ci95": [
+     -0.1007,
+     -0.0164
+    ],
+    "bias_champion": -0.882,
+    "bias_a1": -0.644
+   },
+   "ALL": {
+    "player_games": 3851,
+    "mae_champion": 4.033,
+    "mae_a1": 4.005,
+    "mae_diff": -0.0281,
+    "mae_diff_ci95": [
+     -0.0415,
+     -0.0145
+    ],
+    "bias_champion": 0.183,
+    "bias_a1": 0.132
+   },
+   "nba_games": 149,
+   "beta_last": -0.31
+  },
+  "verdict": "FAIL",
+  "games_needed": 0
+ },
+ "note": "Nada se promueve autom\u00e1ticamente; un PASS solo habilita proponer un shadow prospectivo."
+}

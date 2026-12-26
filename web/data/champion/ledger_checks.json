@@ -1,0 +1,226 @@
+{
+ "checks": [
+  {
+   "at": "2026-12-20T23:40:55+00:00",
+   "run_id": "50695187417",
+   "remote_matches_push": true,
+   "file": "entries/2026-12-20/50695187417.jsonl.gz.enc",
+   "decrypt_ok": true,
+   "rows_in_file": 476,
+   "rows_identical": 476,
+   "duplicates": 0,
+   "ok": true
+  },
+  {
+   "at": "2026-12-21T02:01:07+00:00",
+   "run_id": "50708097863",
+   "remote_matches_push": true,
+   "file": "entries/2026-12-21/50708097863.jsonl.gz.enc",
+   "decrypt_ok": true,
+   "rows_in_file": 204,
+   "rows_identical": 204,
+   "duplicates": 0,
+   "ok": true
+  },
+  {
+   "at": "2026-12-21T02:27:01+00:00",
+   "run_id": "50703445143",
+   "remote_matches_push": true,
+   "file": "entries/2026-12-21/50703445143.jsonl.gz.enc",
+   "decrypt_ok": true,
+   "rows_in_file": 90,
+   "rows_identical": 90,
+   "duplicates": 0,
+   "ok": true
+  },
+  {
+   "at": "2026-12-21T02:41:57+00:00",
+   "run_id": "50714918335",
+   "remote_matches_push": true,
+   "file": "entries/2026-12-21/50714918335.jsonl.gz.enc",
+   "decrypt_ok": true,
+   "rows_in_file": 474,
+   "rows_identical": 474,
+   "duplicates": 0,
+   "ok": true
+  },
+  {
+   "at": "2026-12-21T08:31:40+00:00",
+   "run_id": "50754793136",
+   "remote_matches_push": true,
+   "file": "entries/2026-12-21/50754793136.jsonl.gz.enc",
+   "decrypt_ok": true,
+   "rows_in_file": 560,
+   "rows_identical": 560,
+   "duplicates": 0,
+   "ok": true
+  },
+  {
+   "at": "2026-12-22T02:57:50+00:00",
+   "run_id": "50957555554",
+   "remote_matches_push": true,
+   "file": "entries/2026-12-22/50957555554.jsonl.gz.enc",
+   "decrypt_ok": true,
+   "rows_in_file": 592,
+   "rows_identical": 592,
+   "duplicates": 0,
+   "ok": true
+  },
+  {
+   "at": "2026-12-22T03:25:25+00:00",
+   "run_id": "50962111609",
+   "remote_matches_push": true,
+   "file": "entries/2026-12-22/50962111609.jsonl.gz.enc",
+   "decrypt_ok": true,
+   "rows_in_file": 80,
+   "rows_identical": 80,
+   "duplicates": 0,
+   "ok": true
+  },
+  {
+   "at": "2026-12-22T07:12:55+00:00",
+   "run_id": "50995643264",
+   "remote_matches_push": true,
+   "file": "entries/2026-12-22/50995643264.jsonl.gz.enc",
+   "decrypt_ok": true,
+   "rows_in_file": 718,
+   "rows_identical": 718,
+   "duplicates": 0,
+   "ok": true
+  },
+  {
+   "at": "2026-12-23T03:08:05+00:00",
+   "run_id": "51233710127",
+   "remote_matches_push": true,
+   "file": "entries/2026-12-23/51233710127.jsonl.gz.enc",
+   "decrypt_ok": true,
+   "rows_in_file": 202,
+   "rows_identical": 202,
+   "duplicates": 0,
+   "ok": true
+  },
+  {
+   "at": "2026-12-23T08:19:51+00:00",
+   "run_id": "51279714095",
+   "remote_matches_push": true,
+   "file": "entries/2026-12-23/51279714095.jsonl.gz.enc",
+   "decrypt_ok": true,
+   "rows_in_file": 514,
+   "rows_identical": 514,
+   "duplicates": 0,
+   "ok": true
+  },
+  {
+   "at": "2026-12-24T02:38:49+00:00",
+   "run_id": "51492274595",
+   "remote_matches_push": true,
+   "file": "entries/2026-12-24/51492274595.jsonl.gz.enc",
+   "decrypt_ok": true,
+   "rows_in_file": 364,
+   "rows_identical": 364,
+   "duplicates": 0,
+   "ok": true
+  },
+  {
+   "at": "2026-12-24T02:55:57+00:00",
+   "run_id": "51494942368",
+   "remote_matches_push": true,
+   "file": "entries/2026-12-24/51494942368.jsonl.gz.enc",
+   "decrypt_ok": true,
+   "rows_in_file": 158,
+   "rows_identical": 158,
+   "duplicates": 0,
+   "ok": true
+  },
+  {
+   "at": "2026-12-24T03:27:44+00:00",
+   "run_id": "51499400944",
+   "remote_matches_push": true,
+   "file": "entries/2026-12-24/51499400944.jsonl.gz.enc",
+   "decrypt_ok": true,
+   "rows_in_file": 804,
+   "rows_identical": 804,
+   "duplicates": 0,
+   "ok": true
+  },
+  {
+   "at": "2026-12-24T09:25:14+00:00",
+   "run_id": "51548405178",
+   "remote_matches_push": true,
+   "file": "entries/2026-12-24/51548405178.jsonl.gz.enc",
+   "decrypt_ok": true,
+   "rows_in_file": 958,
+   "rows_identical": 958,
+   "duplicates": 0,
+   "ok": true
+  },
+  {
+   "at": "2026-12-25T20:44:30+00:00",
+   "run_id": "51844127226",
+   "remote_matches_push": true,
+   "file": "entries/2026-12-25/51844127226.jsonl.gz.enc",
+   "decrypt_ok": true,
+   "rows_in_file": 294,
+   "rows_identical": 294,
+   "duplicates": 0,
+   "ok": true
+  },
+  {
+   "at": "2026-12-25T22:22:37+00:00",
+   "run_id": "51853086674",
+   "remote_matches_push": true,
+   "file": "entries/2026-12-25/51853086674.jsonl.gz.enc",
+   "decrypt_ok": true,
+   "rows_in_file": 306,
+   "rows_identical": 306,
+   "duplicates": 0,
+   "ok": true
+  },
+  {
+   "at": "2026-12-26T00:58:17+00:00",
+   "run_id": "51873320969",
+   "remote_matches_push": true,
+   "file": "entries/2026-12-26/51873320969.jsonl.gz.enc",
+   "decrypt_ok": true,
+   "rows_in_file": 318,
+   "rows_identical": 318,
+   "duplicates": 0,
+   "ok": true
+  },
+  {
+   "at": "2026-12-26T08:46:51+00:00",
+   "run_id": "51922473874",
+   "remote_matches_push": true,
+   "file": "entries/2026-12-26/51922473874.jsonl.gz.enc",
+   "decrypt_ok": true,
+   "rows_in_file": 506,
+   "rows_identical": 506,
+   "duplicates": 0,
+   "ok": true
+  },
+  {
+   "at": "2026-12-26T21:04:17+00:00",
+   "run_id": "52004787840",
+   "remote_matches_push": true,
+   "file": "entries/2026-12-26/52004787840.jsonl.gz.enc",
+   "decrypt_ok": true,
+   "rows_in_file": 146,
+   "rows_identical": 146,
+   "duplicates": 0,
+   "ok": true
+  },
+  {
+   "at": "2026-12-26T23:43:42+00:00",
+   "run_id": "52025370998",
+   "remote_matches_push": true,
+   "file": "entries/2026-12-26/52025370998.jsonl.gz.enc",
+   "decrypt_ok": true,
+   "rows_in_file": 240,
+   "rows_identical": 240,
+   "duplicates": 0,
+   "ok": true
+  }
+ ],
+ "n": 62,
+ "all_ok": true
+}

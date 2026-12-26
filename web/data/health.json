@@ -1,0 +1,12 @@
+{
+ "checked_at": "2026-12-26T23:46:07+00:00",
+ "status": "OK",
+ "n_critical": 0,
+ "issues": [],
+ "official_stats": {
+  "official_through_utc": "2026-12-26T20:30:00Z",
+  "missing_games": 0,
+  "oldest_missing_age_h": 0.0
+ },
+ "incidents_recorded": 0
+}

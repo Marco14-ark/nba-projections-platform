@@ -1,0 +1,18 @@
+{
+ "generated_at": "2026-12-26T21:13:40+00:00",
+ "since": "2026-12-23T21:13:40.881735+00:00",
+ "models": {
+  "CHAMPION": {
+   "snapshots": 144,
+   "issues": {}
+  },
+  "V14": {
+   "snapshots": 144,
+   "issues": {}
+  },
+  "V17": {
+   "snapshots": 144,
+   "issues": {}
+  }
+ }
+}

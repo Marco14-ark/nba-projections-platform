@@ -1,0 +1,297 @@
+{
+ "run_finished_at": "2026-12-26T23:46:07+00:00",
+ "run_url": "https://github.com/Marco14-ark/nba-projections-platform/actions/runs/52025370998",
+ "runner": "GitHub Actions (ubuntu-latest)",
+ "steps": {
+  "probe": "success",
+  "fetch": "success",
+  "cycle": "success",
+  "export": "success",
+  "odds": "success",
+  "market_gate": "skipped",
+  "alt_results": "success",
+  "results_api": "success",
+  "scores": "success",
+  "credits": "success",
+  "odds_audit": "success",
+  "ledger": "success",
+  "photos": "skipped",
+  "props_audit": "skipped",
+  "settle_evals": "success",
+  "ledger_restore": "success",
+  "ledger_save": "success"
+ },
+ "sources": {
+  "schedule (cdn.nba.com)": {
+   "ok": true,
+   "http": 200
+  },
+  "boxscore (cdn.nba.com)": {
+   "ok": true,
+   "http": 200
+  },
+  "playbyplay (cdn.nba.com)": {
+   "ok": true,
+   "http": 200
+  },
+  "injury report PDF (ak-static.cms.nba.com)": {
+   "ok": true,
+   "http": 200
+  },
+  "team roster (stats.nba.com)": {
+   "ok": false,
+   "http": 0
+  },
+  "results: balldontlie games (free key required)": {
+   "ok": false,
+   "http": 401
+  },
+  "results: stats.nba.com boxscore": {
+   "ok": false,
+   "http": 0
+  }
+ },
+ "archive": {
+  "before": 459,
+  "added": 1,
+  "duplicates_in_archive": 0
+ },
+ "snapshots_frozen_this_run": 12,
+ "games_settled_this_run": 17,
+ "odds": {
+  "checked_at": "2026-12-26T23:42:45+00:00",
+  "pending_games": 10,
+  "providers": {
+   "sportsgameodds": {
+    "configured": false,
+    "state": "NO_KEY",
+    "decision": null,
+    "http": null,
+    "error": null,
+    "events": null,
+    "quotes": null,
+    "unmatched_players": null,
+    "last_fetch": null
+   },
+   "the_odds_api": {
+    "configured": true,
+    "state": "SKIPPED",
+    "decision": "PLAN24H(games=5, per_game=1.35, budget=1.8); ",
+    "http": null,
+    "error": null,
+    "events": null,
+    "quotes": null,
+    "unmatched_players": null,
+    "last_fetch": {
+     "requested_at": "2026-12-26T22:40:23.304257+00:00",
+     "ok": 1,
+     "http_status": 200,
+     "error": null,
+     "n_events": 2,
+     "n_quotes": 196
+    }
+   },
+   "bovada": {
+    "configured": false,
+    "state": "DISABLED_TERMS",
+    "decision": null,
+    "http": null,
+    "error": null,
+    "events": null,
+    "quotes": null,
+    "unmatched_players": null,
+    "last_fetch": null
+   }
+  }
+ },
+ "settlement_this_run": [
+  {
+   "db": "prospective.db",
+   "game_id": "0022600439",
+   "snapshot_id": "0022600439:30M:629c8cc113ea972c:20261226T201228",
+   "category": "PROSPECTIVE",
+   "stack": "STACK_V2_ENV",
+   "settle_method": "PUBLISHED_SINGLE",
+   "rows": 128,
+   "settled_at": "2026-12-26T23:42:07.503463+00:00"
+  },
+  {
+   "db": "shadow_STACK_V10_MINUTES.db",
+   "game_id": "0022600439",
+   "snapshot_id": "0022600439:90M:ea43d6e4ef741a99:20261226T191929",
+   "category": "SHADOW",
+   "stack": "STACK_V10_MINUTES",
+   "settle_method": "PUBLISHED_SINGLE",
+   "rows": 128,
+   "settled_at": "2026-12-26T23:42:41.086941+00:00"
+  },
+  {
+   "db": "shadow_STACK_V11_STARTERS.db",
+   "game_id": "0022600439",
+   "snapshot_id": "0022600439:90M:8af7c7afdd00a6d4:20261226T191145",
+   "category": "SHADOW",
+   "stack": "STACK_V11_STARTERS",
+   "settle_method": "PUBLISHED_SINGLE",
+   "rows": 128,
+   "settled_at": "2026-12-26T23:42:20.891786+00:00"
+  },
+  {
+   "db": "shadow_STACK_V12_LINEUPS.db",
+   "game_id": "0022600439",
+   "snapshot_id": "0022600439:90M:6167b35443630861:20261226T192015",
+   "category": "SHADOW",
+   "stack": "STACK_V12_LINEUPS",
+   "settle_method": "PUBLISHED_SINGLE",
+   "rows": 128,
+   "settled_at": "2026-12-26T23:42:43.294786+00:00"
+  },
+  {
+   "db": "shadow_STACK_V13_TOTALS.db",
+   "game_id": "0022600439",
+   "snapshot_id": "0022600439:90M:cfe839488e42d832:20261226T191309",
+   "category": "SHADOW",
+   "stack": "STACK_V13_TOTALS",
+   "settle_method": "PUBLISHED_SINGLE",
+   "rows": 128,
+   "settled_at": "2026-12-26T23:42:25.337884+00:00"
+  },
+  {
+   "db": "shadow_STACK_V14_USAGE.db",
+   "game_id": "0022600439",
+   "snapshot_id": "0022600439:30M:1508c4d96be52848:20261226T201324",
+   "category": "SHADOW",
+   "stack": "STACK_V14_USAGE",
+   "settle_method": "PUBLISHED_SINGLE",
+   "rows": 128,
+   "settled_at": "2026-12-26T23:42:11.998276+00:00"
+  },
+  {
+   "db": "shadow_STACK_V15_EST_RATES.db",
+   "game_id": "0022600439",
+   "snapshot_id": "0022600439:90M:7b32c836a3851bdf:20261226T191228",
+   "category": "SHADOW",
+   "stack": "STACK_V15_EST_RATES",
+   "settle_method": "PUBLISHED_SINGLE",
+   "rows": 128,
+   "settled_at": "2026-12-26T23:42:23.129207+00:00"
+  },
+  {
+   "db": "shadow_STACK_V16_A2_STARTERS.db",
+   "game_id": "0022600439",
+   "snapshot_id": "0022600439:90M:dc78c705b22e855c:20261226T191104",
+   "category": "SHADOW",
+   "stack": "STACK_V16_A2_STARTERS",
+   "settle_method": "PUBLISHED_SINGLE",
+   "rows": 128,
+   "settled_at": "2026-12-26T23:42:18.662787+00:00"
+  },
+  {
+   "db": "shadow_STACK_V17_BOX_VOLUME.db",
+   "game_id": "0022600439",
+   "snapshot_id": "0022600439:30M:4403b8e546051c0f:20261226T201403",
+   "category": "SHADOW",
+   "stack": "STACK_V17_BOX_VOLUME",
+   "settle_method": "PUBLISHED_SINGLE",
+   "rows": 128,
+   "settled_at": "2026-12-26T23:42:14.200327+00:00"
+  },
+  {
+   "db": "shadow_STACK_V18B_ROLE.db",
+   "game_id": "0022600439",
+   "snapshot_id": "0022600439:30M:b97be7cf5e62b73b:20261226T201154",
+   "category": "SHADOW",
+   "stack": "STACK_V18B_ROLE",
+   "settle_method": "PUBLISHED_SINGLE",
+   "rows": 128,
+   "settled_at": "2026-12-26T23:42:09.735749+00:00"
+  },
+  {
+   "db": "shadow_STACK_V18_ROLE.db",
+   "game_id": "0022600439",
+   "snapshot_id": "0022600439:90M:6ab74a800586f0f7:20261226T191026",
+   "category": "SHADOW",
+   "stack": "STACK_V18_ROLE",
+   "settle_method": "PUBLISHED_SINGLE",
+   "rows": 128,
+   "settled_at": "2026-12-26T23:42:16.426161+00:00"
+  },
+  {
+   "db": "shadow_STACK_V3_SIGMA.db",
+   "game_id": "0022600439",
+   "snapshot_id": "0022600439:90M:0e030400fd90e9de:20261226T191351",
+   "category": "SHADOW",
+   "stack": "STACK_V3_SIGMA",
+   "settle_method": "PUBLISHED_SINGLE",
+   "rows": 128,
+   "settled_at": "2026-12-26T23:42:27.574366+00:00"
+  },
+  {
+   "db": "shadow_STACK_V4_BLOWOUT.db",
+   "game_id": "0022600439",
+   "snapshot_id": "0022600439:90M:5722aed8a0729724:20261226T191448",
+   "category": "SHADOW",
+   "stack": "STACK_V4_BLOWOUT",
+   "settle_method": "PUBLISHED_SINGLE",
+   "rows": 128,
+   "settled_at": "2026-12-26T23:42:29.819484+00:00"
+  },
+  {
+   "db": "shadow_STACK_V5_PACE.db",
+   "game_id": "0022600439",
+   "snapshot_id": "0022600439:90M:8f1ee95ac847d3af:20261226T191544",
+   "category": "SHADOW",
+   "stack": "STACK_V5_PACE",
+   "settle_method": "PUBLISHED_SINGLE",
+   "rows": 128,
+   "settled_at": "2026-12-26T23:42:32.081976+00:00"
+  },
+  {
+   "db": "shadow_STACK_V6_MINROLE.db",
+   "game_id": "0022600439",
+   "snapshot_id": "0022600439:90M:325fc1a414f4913f:20261226T191641",
+   "category": "SHADOW",
+   "stack": "STACK_V6_MINROLE",
+   "settle_method": "PUBLISHED_SINGLE",
+   "rows": 128,
+   "settled_at": "2026-12-26T23:42:34.327873+00:00"
+  },
+  {
+   "db": "shadow_STACK_V8_TEAMVAR.db",
+   "game_id": "0022600439",
+   "snapshot_id": "0022600439:90M:e7180f0fe37423b9:20261226T191835",
+   "category": "SHADOW",
+   "stack": "STACK_V8_TEAMVAR",
+   "settle_method": "PUBLISHED_SINGLE",
+   "rows": 128,
+   "settled_at": "2026-12-26T23:42:38.815088+00:00"
+  },
+  {
+   "db": "shadow_STACK_V9_COHERENT.db",
+   "game_id": "0022600439",
+   "snapshot_id": "0022600439:90M:e7180f0fe37423b9:20261226T191741",
+   "category": "SHADOW",
+   "stack": "STACK_V9_COHERENT",
+   "settle_method": "PUBLISHED_SINGLE",
+   "rows": 128,
+   "settled_at": "2026-12-26T23:42:36.566775+00:00"
+  }
+ ],
+ "cloud_settlements_total": {
+  "runs": 104,
+  "games": 277,
+  "first": "2026-11-15T03:29:23.496789+00:00"
+ },
+ "data_state": "FULL",
+ "data_source": {
+  "state": "FULL",
+  "at": "2026-12-26T23:36:01.643597+00:00",
+  "detail": []
+ },
+ "ok": true,
+ "errors": [],
+ "warnings": [
+  "optional source unavailable: team roster (stats.nba.com)",
+  "optional source unavailable: results: balldontlie games (free key required)",
+  "optional source unavailable: results: stats.nba.com boxscore"
+ ]
+}

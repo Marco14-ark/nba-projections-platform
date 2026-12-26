@@ -1,0 +1,174 @@
+{
+ "generated_at": "2026-12-26T23:42:45+00:00",
+ "providers": {
+  "sportsgameodds": {
+   "configured": false,
+   "unit": "objects",
+   "monthly_limit": 2500,
+   "state": "NO_KEY"
+  },
+  "the_odds_api": {
+   "configured": true,
+   "unit": "credits",
+   "monthly_limit": 500,
+   "coverage": {
+    "error": null,
+    "n_events": 7,
+    "games": {
+     "0022600438": {
+      "status": "NOT_LISTED_BY_PROVIDER",
+      "tip_utc": "2026-12-26T18:00:00+00:00"
+     },
+     "0022600439": {
+      "status": "NOT_LISTED_BY_PROVIDER",
+      "tip_utc": "2026-12-26T20:30:00+00:00"
+     },
+     "0022600440": {
+      "status": "MATCHED",
+      "tip_utc": "2026-12-26T22:00:00+00:00",
+      "provider_commence": "2026-12-26T22:11:18Z",
+      "delta_min": 11,
+      "provider_teams": "Indiana Pacers @ Utah Jazz"
+     },
+     "0022600441": {
+      "status": "MATCHED",
+      "tip_utc": "2026-12-26T23:00:00+00:00",
+      "provider_commence": "2026-12-26T23:10:39Z",
+      "delta_min": 11,
+      "provider_teams": "New Orleans Pelicans @ Brooklyn Nets"
+     },
+     "0022600442": {
+      "status": "MATCHED",
+      "tip_utc": "2026-12-27T00:00:00+00:00",
+      "provider_commence": "2026-12-27T00:10:00Z",
+      "delta_min": 10,
+      "provider_teams": "Toronto Raptors @ Orlando Magic"
+     },
+     "0022600443": {
+      "status": "MATCHED",
+      "tip_utc": "2026-12-27T01:00:00+00:00",
+      "provider_commence": "2026-12-27T01:10:00Z",
+      "delta_min": 10,
+      "provider_teams": "Detroit Pistons @ Chicago Bulls"
+     },
+     "0022600444": {
+      "status": "MATCHED",
+      "tip_utc": "2026-12-27T01:00:00+00:00",
+      "provider_commence": "2026-12-27T01:10:00Z",
+      "delta_min": 10,
+      "provider_teams": "Phoenix Suns @ Dallas Mavericks"
+     },
+     "0022600445": {
+      "status": "MATCHED",
+      "tip_utc": "2026-12-27T03:30:00+00:00",
+      "provider_commence": "2026-12-27T03:40:00Z",
+      "delta_min": 10,
+      "provider_teams": "Memphis Grizzlies @ Los Angeles Clippers"
+     },
+     "0022600446": {
+      "status": "MATCHED",
+      "tip_utc": "2026-12-27T20:30:00+00:00",
+      "provider_commence": "2026-12-27T20:40:00Z",
+      "delta_min": 10,
+      "provider_teams": "Oklahoma City Thunder @ Houston Rockets"
+     },
+     "0022600447": {
+      "status": "NOT_LISTED_BY_PROVIDER",
+      "tip_utc": "2026-12-27T23:00:00+00:00"
+     },
+     "0022600448": {
+      "status": "NOT_LISTED_BY_PROVIDER",
+      "tip_utc": "2026-12-27T23:00:00+00:00"
+     },
+     "0022600449": {
+      "status": "NOT_LISTED_BY_PROVIDER",
+      "tip_utc": "2026-12-27T23:00:00+00:00"
+     },
+     "0022600450": {
+      "status": "NOT_LISTED_BY_PROVIDER",
+      "tip_utc": "2026-12-27T23:00:00+00:00"
+     },
+     "0022600451": {
+      "status": "NOT_LISTED_BY_PROVIDER",
+      "tip_utc": "2026-12-27T23:00:00+00:00"
+     },
+     "0022600452": {
+      "status": "NOT_LISTED_BY_PROVIDER",
+      "tip_utc": "2026-12-28T00:00:00+00:00"
+     },
+     "0022600453": {
+      "status": "NOT_LISTED_BY_PROVIDER",
+      "tip_utc": "2026-12-28T00:00:00+00:00"
+     },
+     "0022600454": {
+      "status": "NOT_LISTED_BY_PROVIDER",
+      "tip_utc": "2026-12-28T01:00:00+00:00"
+     },
+     "0022600455": {
+      "status": "NOT_LISTED_BY_PROVIDER",
+      "tip_utc": "2026-12-28T01:30:00+00:00"
+     },
+     "0022600456": {
+      "status": "NOT_LISTED_BY_PROVIDER",
+      "tip_utc": "2026-12-28T02:00:00+00:00"
+     },
+     "0022600457": {
+      "status": "NOT_LISTED_BY_PROVIDER",
+      "tip_utc": "2026-12-28T02:00:00+00:00"
+     }
+    },
+    "unmatched_events": []
+   },
+   "decision": "PLAN24H(games=5, per_game=1.35, budget=1.8); ",
+   "budget": {
+    "limit": 500,
+    "effective_limit": 439,
+    "results_reserve": 12,
+    "used_month": 356,
+    "lines_reserve": 18,
+    "games_left_month": 48,
+    "per_game": 1.4,
+    "et_day": "2026-12-26",
+    "window_games": 10,
+    "provider_remaining": 110,
+    "window_budget": 1.8,
+    "spent_on_window_games": 5,
+    "lines_done_today": true,
+    "plan": {
+     "calls": 0,
+     "game_lines": false,
+     "reserved_pts": 1,
+     "spare": 0.77
+    }
+   },
+   "props_priority": [
+    "player_points",
+    "player_rebounds",
+    "player_assists",
+    "player_threes",
+    "player_points_rebounds_assists",
+    "player_points_rebounds",
+    "player_points_assists",
+    "player_rebounds_assists",
+    "team_totals"
+   ],
+   "state": "SKIPPED",
+   "fetched": false,
+   "last_fetch": {
+    "requested_at": "2026-12-26T22:40:23.304257+00:00",
+    "ok": 1,
+    "http_status": 200,
+    "error": null,
+    "n_events": 2,
+    "n_quotes": 196
+   }
+  },
+  "bovada": {
+   "configured": false,
+   "unit": "requests",
+   "monthly_limit": 0,
+   "state": "DISABLED_TERMS"
+  }
+ },
+ "pending_games": 10
+}

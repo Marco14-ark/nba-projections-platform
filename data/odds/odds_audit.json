@@ -1,0 +1,69 @@
+{
+ "generated_at": "2026-12-26T23:42:50+00:00",
+ "checks": {
+  "ambiguous_name_keys_in_directory": 0,
+  "captured_after_tip": 224,
+  "duplicates": 14886,
+  "game:checked": 62449,
+  "game_time:fail": 82,
+  "line:checked": 62449,
+  "line_changes": 16748,
+  "market:checked": 62449,
+  "pairs:checked": 23989,
+  "pairs:one_sided": 415,
+  "player:checked": 48847,
+  "player:fuzzy_name": 78,
+  "player_not_in_snapshot:fail": 1521,
+  "player_unmatched:fail": 12,
+  "price:checked": 62449,
+  "price_changes": 2672,
+  "provider:bovada": 1016,
+  "provider:the_odds_api": 61577,
+  "rows_offered": 62593,
+  "rows_total": 62695,
+  "unmatched_game": 144
+ },
+ "examples": {
+  "player_not_in_snapshot": [
+   "bovada|33964625|PTS|over|Anthony Black P1641710",
+   "bovada|33964625|PTS|under|Anthony Black P1641710",
+   "bovada|33964625|PTS|over|Anthony Davis P203076",
+   "bovada|33964625|PTS|under|Anthony Davis P203076",
+   "bovada|33964625|REB|over|Anthony Black P1641710",
+   "bovada|33964625|REB|under|Anthony Black P1641710",
+   "bovada|33964625|REB|over|Anthony Davis P203076",
+   "bovada|33964625|REB|under|Anthony Davis P203076"
+  ],
+  "player_unmatched": [
+   "the_odds_api|98ce6561f79a35dda6053e2004aa78fc|REB|over|Cam Thomas",
+   "the_odds_api|98ce6561f79a35dda6053e2004aa78fc|REB|under|Cam Thomas",
+   "the_odds_api|98ce6561f79a35dda6053e2004aa78fc|REB|over|Cam Thomas",
+   "the_odds_api|98ce6561f79a35dda6053e2004aa78fc|REB|under|Cam Thomas",
+   "the_odds_api|98ce6561f79a35dda6053e2004aa78fc|REB|over|Cam Thomas",
+   "the_odds_api|98ce6561f79a35dda6053e2004aa78fc|REB|under|Cam Thomas",
+   "the_odds_api|98ce6561f79a35dda6053e2004aa78fc|REB|over|Cam Thomas",
+   "the_odds_api|98ce6561f79a35dda6053e2004aa78fc|REB|under|Cam Thomas"
+  ],
+  "player_fuzzy_name": [
+   "Herb Jones -> jones|herbert",
+   "Herb Jones -> jones|herbert",
+   "Herb Jones -> jones|herbert",
+   "Herb Jones -> jones|herbert",
+   "Herb Jones -> jones|herbert",
+   "Herb Jones -> jones|herbert",
+   "Herb Jones -> jones|herbert",
+   "Herb Jones -> jones|herbert"
+  ],
+  "game_time": [
+   "the_odds_api|337a082604acb078e9485c194fca3c0f|PTS|over|Bam Adebayo start 2026-12-19T00:10:00Z vs tip 2026-12-19T01:00:00+00:00",
+   "the_odds_api|337a082604acb078e9485c194fca3c0f|PTS|under|Bam Adebayo start 2026-12-19T00:10:00Z vs tip 2026-12-19T01:00:00+00:00",
+   "the_odds_api|337a082604acb078e9485c194fca3c0f|PTS|over|Andrew Wiggins start 2026-12-19T00:10:00Z vs tip 2026-12-19T01:00:00+00:00",
+   "the_odds_api|337a082604acb078e9485c194fca3c0f|PTS|under|Andrew Wiggins start 2026-12-19T00:10:00Z vs tip 2026-12-19T01:00:00+00:00",
+   "the_odds_api|337a082604acb078e9485c194fca3c0f|PTS|over|Klay Thompson start 2026-12-19T00:10:00Z vs tip 2026-12-19T01:00:00+00:00",
+   "the_odds_api|337a082604acb078e9485c194fca3c0f|PTS|under|Klay Thompson start 2026-12-19T00:10:00Z vs tip 2026-12-19T01:00:00+00:00",
+   "the_odds_api|337a082604acb078e9485c194fca3c0f|PTS|over|Pelle Larsson start 2026-12-19T00:10:00Z vs tip 2026-12-19T01:00:00+00:00",
+   "the_odds_api|337a082604acb078e9485c194fca3c0f|PTS|under|Pelle Larsson start 2026-12-19T00:10:00Z vs tip 2026-12-19T01:00:00+00:00"
+  ]
+ },
+ "state": "ISSUES"
+}

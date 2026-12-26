@@ -1,0 +1,3835 @@
+{
+ "generated_at": "2026-12-26T23:36:19+00:00",
+ "games": {
+  "0022600320": {
+   "home": {
+    "team_id": 1610612755,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-01T23:33:37.951936+00:00",
+    "first_observed_at": "2026-12-01T22:34:25.456947+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612763,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-01T23:33:37.951936+00:00",
+    "first_observed_at": "2026-12-01T22:34:25.456947+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600319": {
+   "home": {
+    "team_id": 1610612739,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-01T23:33:37.951936+00:00",
+    "first_observed_at": "2026-12-01T22:34:25.456947+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612754,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-01T23:33:37.951936+00:00",
+    "first_observed_at": "2026-12-01T22:34:25.456947+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600321": {
+   "home": {
+    "team_id": 1610612748,
+    "starters": [
+     "P1628389",
+     "P1630558",
+     "P1641796",
+     "P202691",
+     "P203507"
+    ],
+    "complete": true,
+    "observed_at": "2026-12-02T00:28:59.172015+00:00",
+    "first_observed_at": "2026-12-02T00:28:59.172015+00:00",
+    "changed_from": [],
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612737,
+    "starters": [
+     "P1630168",
+     "P1630552",
+     "P1630598",
+     "P1630700",
+     "P1643412"
+    ],
+    "complete": true,
+    "observed_at": "2026-12-02T00:28:59.172015+00:00",
+    "first_observed_at": "2026-12-02T00:28:59.172015+00:00",
+    "changed_from": [],
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600322": {
+   "home": {
+    "team_id": 1610612741,
+    "starters": [
+     "P1627741",
+     "P1630171",
+     "P1630188",
+     "P1630581",
+     "P1641824"
+    ],
+    "complete": true,
+    "observed_at": "2026-12-02T00:52:31.381303+00:00",
+    "first_observed_at": "2026-12-02T00:52:31.381303+00:00",
+    "changed_from": [],
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612752,
+    "starters": [
+     "P1626157",
+     "P1628384",
+     "P1628969",
+     "P1628973",
+     "P1629013"
+    ],
+    "complete": true,
+    "observed_at": "2026-12-02T00:52:31.381303+00:00",
+    "first_observed_at": "2026-12-02T00:52:31.381303+00:00",
+    "changed_from": [],
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600323": {
+   "home": {
+    "team_id": 1610612745,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-02T00:52:31.381303+00:00",
+    "first_observed_at": "2026-12-02T00:01:49.428347+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612761,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-02T00:52:31.381303+00:00",
+    "first_observed_at": "2026-12-02T00:01:49.428347+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600324": {
+   "home": {
+    "team_id": 1610612756,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-02T01:18:41.518234+00:00",
+    "first_observed_at": "2026-12-02T00:28:59.172015+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612746,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-02T01:18:41.518234+00:00",
+    "first_observed_at": "2026-12-02T00:28:59.172015+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600326": {
+   "home": {
+    "team_id": 1610612744,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-02T02:33:40.830546+00:00",
+    "first_observed_at": "2026-12-02T01:33:32.456554+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612762,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-02T02:33:40.830546+00:00",
+    "first_observed_at": "2026-12-02T01:33:32.456554+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600325": {
+   "home": {
+    "team_id": 1610612757,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-02T03:27:55.823090+00:00",
+    "first_observed_at": "2026-12-02T02:33:40.830546+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612750,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-02T03:27:55.823090+00:00",
+    "first_observed_at": "2026-12-02T02:33:40.830546+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600328": {
+   "home": {
+    "team_id": 1610612755,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-02T23:33:43.714328+00:00",
+    "first_observed_at": "2026-12-02T22:34:42.181351+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612743,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-02T23:33:43.714328+00:00",
+    "first_observed_at": "2026-12-02T22:34:42.181351+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600327": {
+   "home": {
+    "team_id": 1610612765,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-02T23:33:43.714328+00:00",
+    "first_observed_at": "2026-12-02T22:34:42.181351+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612763,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-02T23:33:43.714328+00:00",
+    "first_observed_at": "2026-12-02T22:34:42.181351+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600329": {
+   "home": {
+    "team_id": 1610612738,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-03T00:00:59.794331+00:00",
+    "first_observed_at": "2026-12-02T23:04:45.402606+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612766,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-03T00:00:59.794331+00:00",
+    "first_observed_at": "2026-12-02T23:04:45.402606+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600339": {
+   "home": {
+    "team_id": 1610612759,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-03T00:13:32.369925+00:00",
+    "first_observed_at": "2026-12-02T23:33:43.714328+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612761,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-03T00:13:32.369925+00:00",
+    "first_observed_at": "2026-12-02T23:33:43.714328+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600336": {
+   "home": {
+    "team_id": 1610612737,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-03T00:13:32.369925+00:00",
+    "first_observed_at": "2026-12-02T23:33:43.714328+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612754,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-03T00:13:32.369925+00:00",
+    "first_observed_at": "2026-12-02T23:33:43.714328+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600333": {
+   "home": {
+    "team_id": 1610612760,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-03T00:13:32.369925+00:00",
+    "first_observed_at": "2026-12-02T23:33:43.714328+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612751,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-03T00:13:32.369925+00:00",
+    "first_observed_at": "2026-12-02T23:33:43.714328+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600332": {
+   "home": {
+    "team_id": 1610612740,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-03T00:13:32.369925+00:00",
+    "first_observed_at": "2026-12-02T23:33:43.714328+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612747,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-03T00:13:32.369925+00:00",
+    "first_observed_at": "2026-12-02T23:33:43.714328+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600331": {
+   "home": {
+    "team_id": 1610612749,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-03T00:13:32.369925+00:00",
+    "first_observed_at": "2026-12-02T23:33:43.714328+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612752,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-03T00:13:32.369925+00:00",
+    "first_observed_at": "2026-12-02T23:33:43.714328+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600330": {
+   "home": {
+    "team_id": 1610612742,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-03T00:13:32.369925+00:00",
+    "first_observed_at": "2026-12-02T23:33:43.714328+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612753,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-03T00:13:32.369925+00:00",
+    "first_observed_at": "2026-12-02T23:33:43.714328+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600334": {
+   "home": {
+    "team_id": 1610612756,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-03T01:33:34.976989+00:00",
+    "first_observed_at": "2026-12-03T00:20:14.781124+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612758,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-03T01:33:34.976989+00:00",
+    "first_observed_at": "2026-12-03T00:20:14.781124+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600335": {
+   "home": {
+    "team_id": 1610612746,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-03T03:03:33.881238+00:00",
+    "first_observed_at": "2026-12-03T02:04:44.291616+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612750,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-03T03:03:33.881238+00:00",
+    "first_observed_at": "2026-12-03T02:04:44.291616+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600337": {
+   "home": {
+    "team_id": 1610612748,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-03T23:55:43.000280+00:00",
+    "first_observed_at": "2026-12-03T23:04:42.263758+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612764,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-03T23:55:43.000280+00:00",
+    "first_observed_at": "2026-12-03T23:04:42.263758+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600338": {
+   "home": {
+    "team_id": 1610612741,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-04T00:18:54.726968+00:00",
+    "first_observed_at": "2026-12-03T23:34:44.042664+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612739,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-04T00:18:54.726968+00:00",
+    "first_observed_at": "2026-12-03T23:34:44.042664+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600340": {
+   "home": {
+    "team_id": 1610612757,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-04T02:22:29.188271+00:00",
+    "first_observed_at": "2026-12-04T01:34:49.756211+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612762,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-04T02:22:29.188271+00:00",
+    "first_observed_at": "2026-12-04T01:34:49.756211+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022601202": {
+   "home": {
+    "team_id": 1610612737,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-04T23:33:40.749368+00:00",
+    "first_observed_at": "2026-12-04T22:34:39.256179+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612755,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-04T23:33:40.749368+00:00",
+    "first_observed_at": "2026-12-04T22:34:39.256179+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022601203": {
+   "home": {
+    "team_id": 1610612742,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-05T02:03:41.546662+00:00",
+    "first_observed_at": "2026-12-05T01:04:39.898165+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612759,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-05T02:03:41.546662+00:00",
+    "first_observed_at": "2026-12-05T01:04:39.898165+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022601201": {
+   "home": {
+    "team_id": 1610612765,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-06T00:03:46.317318+00:00",
+    "first_observed_at": "2026-12-05T22:53:30.831784+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612738,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-06T00:03:46.317318+00:00",
+    "first_observed_at": "2026-12-05T22:53:30.831784+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022601204": {
+   "home": {
+    "team_id": 1610612757,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-06T02:33:36.741163+00:00",
+    "first_observed_at": "2026-12-06T01:34:42.994507+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612763,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-06T02:33:36.741163+00:00",
+    "first_observed_at": "2026-12-06T01:34:42.994507+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022601205": {
+   "home": {
+    "team_id": 1610612745,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-06T20:03:47.816304+00:00",
+    "first_observed_at": "2026-12-06T19:04:36.229464+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612756,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-06T20:03:47.816304+00:00",
+    "first_observed_at": "2026-12-06T19:04:36.229464+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022601206": {
+   "home": {
+    "team_id": 1610612762,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-06T21:30:07.494924+00:00",
+    "first_observed_at": "2026-12-06T20:21:58.582648+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612749,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-06T21:30:07.494924+00:00",
+    "first_observed_at": "2026-12-06T20:21:58.582648+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022601208": {
+   "home": {
+    "team_id": 1610612752,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-06T22:28:02.386969+00:00",
+    "first_observed_at": "2026-12-06T21:30:07.494924+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612764,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-06T22:28:02.386969+00:00",
+    "first_observed_at": "2026-12-06T21:30:07.494924+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022601207": {
+   "home": {
+    "team_id": 1610612739,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-06T22:28:02.386969+00:00",
+    "first_observed_at": "2026-12-06T21:30:07.494924+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612753,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-06T22:28:02.386969+00:00",
+    "first_observed_at": "2026-12-06T21:30:07.494924+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022601210": {
+   "home": {
+    "team_id": 1610612760,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-06T23:24:23.879518+00:00",
+    "first_observed_at": "2026-12-06T22:28:02.386969+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612747,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-06T23:24:23.879518+00:00",
+    "first_observed_at": "2026-12-06T22:28:02.386969+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022601209": {
+   "home": {
+    "team_id": 1610612750,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-06T23:24:23.879518+00:00",
+    "first_observed_at": "2026-12-06T22:28:02.386969+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612746,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-06T23:24:23.879518+00:00",
+    "first_observed_at": "2026-12-06T22:28:02.386969+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022601211": {
+   "home": {
+    "team_id": 1610612743,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-07T01:33:48.884194+00:00",
+    "first_observed_at": "2026-12-07T00:26:20.148541+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612758,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-07T01:33:48.884194+00:00",
+    "first_observed_at": "2026-12-07T00:26:20.148541+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022601212": {
+   "home": {
+    "team_id": 1610612754,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-07T23:18:21.516356+00:00",
+    "first_observed_at": "2026-12-07T22:34:45.234316+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612748,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-07T23:18:21.516356+00:00",
+    "first_observed_at": "2026-12-07T22:34:45.234316+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022601213": {
+   "home": {
+    "team_id": 1610612761,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-07T23:52:01.458013+00:00",
+    "first_observed_at": "2026-12-07T23:04:36.831550+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612766,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-07T23:52:01.458013+00:00",
+    "first_observed_at": "2026-12-07T23:04:36.831550+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022601215": {
+   "home": {
+    "team_id": 1610612740,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-08T00:22:11.967886+00:00",
+    "first_observed_at": "2026-12-07T23:30:28.202422+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612744,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-08T00:22:11.967886+00:00",
+    "first_observed_at": "2026-12-07T23:30:28.202422+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022601214": {
+   "home": {
+    "team_id": 1610612741,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-08T00:22:11.967886+00:00",
+    "first_observed_at": "2026-12-07T23:30:28.202422+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612751,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-08T00:22:11.967886+00:00",
+    "first_observed_at": "2026-12-07T23:30:28.202422+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022601230": {
+   "home": {
+    "team_id": 1610612763,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-09T02:03:46.572537+00:00",
+    "first_observed_at": "2026-12-09T01:04:52.843282+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612759,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-09T02:03:46.572537+00:00",
+    "first_observed_at": "2026-12-09T01:04:52.843282+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022601227": {
+   "home": {
+    "team_id": 1610612755,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-10T23:28:55.264076+00:00",
+    "first_observed_at": "2026-12-10T22:34:42.456321+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612765,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-10T23:28:55.264076+00:00",
+    "first_observed_at": "2026-12-10T22:34:42.456321+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022601218": {
+   "home": {
+    "team_id": 1610612764,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-10T23:28:55.264076+00:00",
+    "first_observed_at": "2026-12-10T22:34:42.456321+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612754,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-10T23:28:55.264076+00:00",
+    "first_observed_at": "2026-12-10T22:34:42.456321+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022601217": {
+   "home": {
+    "team_id": 1610612753,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-10T23:28:55.264076+00:00",
+    "first_observed_at": "2026-12-10T22:34:42.456321+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612741,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-10T23:28:55.264076+00:00",
+    "first_observed_at": "2026-12-10T22:34:42.456321+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022601216": {
+   "home": {
+    "team_id": 1610612766,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-10T23:28:55.264076+00:00",
+    "first_observed_at": "2026-12-10T22:34:42.456321+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612752,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-10T23:28:55.264076+00:00",
+    "first_observed_at": "2026-12-10T22:34:42.456321+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022601220": {
+   "home": {
+    "team_id": 1610612748,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-10T23:52:12.264912+00:00",
+    "first_observed_at": "2026-12-10T23:04:52.358214+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612739,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-10T23:52:12.264912+00:00",
+    "first_observed_at": "2026-12-10T23:04:52.358214+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022601219": {
+   "home": {
+    "team_id": 1610612751,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-10T23:52:12.264912+00:00",
+    "first_observed_at": "2026-12-10T23:04:52.358214+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612740,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-10T23:52:12.264912+00:00",
+    "first_observed_at": "2026-12-10T23:04:52.358214+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022601228": {
+   "home": {
+    "team_id": 1610612742,
+    "starters": [
+     "P1628997",
+     "P1629023",
+     "P1629655",
+     "P1642843",
+     "P202681"
+    ],
+    "complete": true,
+    "observed_at": "2026-12-11T00:57:41.105620+00:00",
+    "first_observed_at": "2026-12-11T00:57:41.105620+00:00",
+    "changed_from": [],
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612757,
+    "starters": [
+     "P1629630",
+     "P1630166",
+     "P1631321",
+     "P1641739",
+     "P1642270"
+    ],
+    "complete": true,
+    "observed_at": "2026-12-11T00:57:41.105620+00:00",
+    "first_observed_at": "2026-12-11T00:57:41.105620+00:00",
+    "changed_from": [],
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022601221": {
+   "home": {
+    "team_id": 1610612749,
+    "starters": [
+     "P1628398",
+     "P1629639",
+     "P1631157",
+     "P1631170",
+     "P1642276"
+    ],
+    "complete": true,
+    "observed_at": "2026-12-11T00:57:41.105620+00:00",
+    "first_observed_at": "2026-12-11T00:57:41.105620+00:00",
+    "changed_from": [],
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612761,
+    "starters": [
+     "P1627751",
+     "P1629628",
+     "P1630193",
+     "P1630567",
+     "P1643512"
+    ],
+    "complete": true,
+    "observed_at": "2026-12-11T00:57:41.105620+00:00",
+    "first_observed_at": "2026-12-11T00:57:41.105620+00:00",
+    "changed_from": [],
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022601222": {
+   "home": {
+    "team_id": 1610612756,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-11T01:34:08.387624+00:00",
+    "first_observed_at": "2026-12-11T00:22:07.124024+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612760,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-11T01:34:08.387624+00:00",
+    "first_observed_at": "2026-12-11T00:22:07.124024+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022601225": {
+   "home": {
+    "team_id": 1610612758,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-11T02:33:55.286308+00:00",
+    "first_observed_at": "2026-12-11T01:34:08.387624+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612750,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-11T02:33:55.286308+00:00",
+    "first_observed_at": "2026-12-11T01:34:08.387624+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022601224": {
+   "home": {
+    "team_id": 1610612747,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-11T02:33:55.286308+00:00",
+    "first_observed_at": "2026-12-11T01:34:08.387624+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612762,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-11T02:33:55.286308+00:00",
+    "first_observed_at": "2026-12-11T01:34:08.387624+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022601223": {
+   "home": {
+    "team_id": 1610612744,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-11T02:33:55.286308+00:00",
+    "first_observed_at": "2026-12-11T01:34:08.387624+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612743,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-11T02:33:55.286308+00:00",
+    "first_observed_at": "2026-12-11T01:34:08.387624+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022601226": {
+   "home": {
+    "team_id": 1610612746,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-11T03:11:44.297127+00:00",
+    "first_observed_at": "2026-12-11T01:52:15.803529+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612745,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-11T03:11:44.297127+00:00",
+    "first_observed_at": "2026-12-11T01:52:15.803529+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0062600001": {
+   "home": {
+    "team_id": 1610612738,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-12T00:34:05.051209+00:00",
+    "first_observed_at": "2026-12-11T23:35:07.837106+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612759,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-12T00:34:05.051209+00:00",
+    "first_observed_at": "2026-12-11T23:35:07.837106+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600341": {
+   "home": {
+    "team_id": 1610612763,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-12T21:26:58.282348+00:00",
+    "first_observed_at": "2026-12-12T20:35:12.214335+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612749,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-12T21:26:58.282348+00:00",
+    "first_observed_at": "2026-12-12T20:35:12.214335+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600342": {
+   "home": {
+    "team_id": 1610612764,
+    "starters": [
+     "P1629027",
+     "P1642259",
+     "P1642273",
+     "P1643407",
+     "P203076"
+    ],
+    "complete": true,
+    "observed_at": "2026-12-12T23:47:04.936931+00:00",
+    "first_observed_at": "2026-12-12T23:47:04.936931+00:00",
+    "changed_from": [],
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612766,
+    "starters": [
+     "P1628960",
+     "P1629632",
+     "P1629675",
+     "P1631217",
+     "P1641706"
+    ],
+    "complete": true,
+    "observed_at": "2026-12-12T23:47:04.936931+00:00",
+    "first_observed_at": "2026-12-12T23:47:04.936931+00:00",
+    "changed_from": [],
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600343": {
+   "home": {
+    "team_id": 1610612755,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-13T00:09:25.952895+00:00",
+    "first_observed_at": "2026-12-12T22:51:07.595389+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612753,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-13T00:09:25.952895+00:00",
+    "first_observed_at": "2026-12-12T22:51:07.595389+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600344": {
+   "home": {
+    "team_id": 1610612739,
+    "starters": [
+     "P1628378",
+     "P1628386",
+     "P1630596",
+     "P1643509",
+     "P201935"
+    ],
+    "complete": true,
+    "observed_at": "2026-12-13T00:52:16.678073+00:00",
+    "first_observed_at": "2026-12-13T00:52:16.678073+00:00",
+    "changed_from": [],
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612744,
+    "starters": [
+     "P1629646",
+     "P1630611",
+     "P1641764",
+     "P1642865",
+     "P201939"
+    ],
+    "complete": true,
+    "observed_at": "2026-12-13T00:52:16.678073+00:00",
+    "first_observed_at": "2026-12-13T00:52:16.678073+00:00",
+    "changed_from": [],
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600345": {
+   "home": {
+    "team_id": 1610612748,
+    "starters": [
+     "P1628389",
+     "P1630558",
+     "P1642066",
+     "P202691",
+     "P203507"
+    ],
+    "complete": true,
+    "observed_at": "2026-12-13T01:22:44.784964+00:00",
+    "first_observed_at": "2026-12-13T01:22:44.784964+00:00",
+    "changed_from": [],
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612752,
+    "starters": [
+     "P1626157",
+     "P1628384",
+     "P1628404",
+     "P1628969",
+     "P1628973"
+    ],
+    "complete": true,
+    "observed_at": "2026-12-13T01:22:44.784964+00:00",
+    "first_observed_at": "2026-12-13T01:22:44.784964+00:00",
+    "changed_from": [],
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600346": {
+   "home": {
+    "team_id": 1610612756,
+    "starters": [
+     "P1626164",
+     "P1628415",
+     "P1628970",
+     "P1631221",
+     "P1642863"
+    ],
+    "complete": true,
+    "observed_at": "2026-12-13T01:52:35.710166+00:00",
+    "first_observed_at": "2026-12-13T01:52:35.710166+00:00",
+    "changed_from": [],
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612750,
+    "starters": [
+     "P1630183",
+     "P1630228",
+     "P1630245",
+     "P1630538",
+     "P203497"
+    ],
+    "complete": true,
+    "observed_at": "2026-12-13T01:52:35.710166+00:00",
+    "first_observed_at": "2026-12-13T01:52:35.710166+00:00",
+    "changed_from": [],
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600347": {
+   "home": {
+    "team_id": 1610612762,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-13T01:52:35.710166+00:00",
+    "first_observed_at": "2026-12-13T00:52:16.678073+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612743,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-13T01:52:35.710166+00:00",
+    "first_observed_at": "2026-12-13T00:52:16.678073+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600348": {
+   "home": {
+    "team_id": 1610612757,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-13T02:22:56.725578+00:00",
+    "first_observed_at": "2026-12-13T01:22:44.784964+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612737,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-13T02:22:56.725578+00:00",
+    "first_observed_at": "2026-12-13T01:22:44.784964+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600349": {
+   "home": {
+    "team_id": 1610612751,
+    "starters": [
+     "P1630530",
+     "P1630549",
+     "P1642874",
+     "P1643414",
+     "P203944"
+    ],
+    "complete": true,
+    "observed_at": "2026-12-13T19:52:38.511173+00:00",
+    "first_observed_at": "2026-12-13T19:52:38.511173+00:00",
+    "changed_from": [],
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612738,
+    "starters": [
+     "P1628369",
+     "P1628401",
+     "P1629011",
+     "P1631199",
+     "P1641775"
+    ],
+    "complete": true,
+    "observed_at": "2026-12-13T19:52:38.511173+00:00",
+    "first_observed_at": "2026-12-13T19:52:38.511173+00:00",
+    "changed_from": [],
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600350": {
+   "home": {
+    "team_id": 1610612760,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-13T19:52:38.511173+00:00",
+    "first_observed_at": "2026-12-13T19:15:33.269919+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612761,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-13T19:52:38.511173+00:00",
+    "first_observed_at": "2026-12-13T19:15:33.269919+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600351": {
+   "home": {
+    "team_id": 1610612754,
+    "starters": [
+     "P1627783",
+     "P1627826",
+     "P1629614",
+     "P1630174",
+     "P1643552"
+    ],
+    "complete": true,
+    "observed_at": "2026-12-13T21:52:41.216828+00:00",
+    "first_observed_at": "2026-12-13T21:52:41.216828+00:00",
+    "changed_from": [],
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612765,
+    "starters": [
+     "P1628381",
+     "P1629130",
+     "P1630198",
+     "P1641709",
+     "P1642450"
+    ],
+    "complete": true,
+    "observed_at": "2026-12-13T21:52:41.216828+00:00",
+    "first_observed_at": "2026-12-13T21:52:41.216828+00:00",
+    "changed_from": [],
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600352": {
+   "home": {
+    "team_id": 1610612741,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-13T22:16:44.310180+00:00",
+    "first_observed_at": "2026-12-13T21:34:05.974806+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612745,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-13T22:16:44.310180+00:00",
+    "first_observed_at": "2026-12-13T21:34:05.974806+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600353": {
+   "home": {
+    "team_id": 1610612759,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-13T23:34:20.680790+00:00",
+    "first_observed_at": "2026-12-13T22:41:37.734828+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612746,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-13T23:34:20.680790+00:00",
+    "first_observed_at": "2026-12-13T22:41:37.734828+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600354": {
+   "home": {
+    "team_id": 1610612758,
+    "starters": [
+     "P1627734",
+     "P1629631",
+     "P1641778",
+     "P1643411",
+     "P203897"
+    ],
+    "complete": true,
+    "observed_at": "2026-12-14T01:52:25.941353+00:00",
+    "first_observed_at": "2026-12-14T01:52:25.941353+00:00",
+    "changed_from": [],
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612740,
+    "starters": [
+     "P1629008",
+     "P1629627",
+     "P1630224",
+     "P1642274",
+     "P1642847"
+    ],
+    "complete": true,
+    "observed_at": "2026-12-14T01:52:25.941353+00:00",
+    "first_observed_at": "2026-12-14T01:52:25.941353+00:00",
+    "changed_from": [],
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600358": {
+   "home": {
+    "team_id": 1610612738,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-14T23:51:43.004127+00:00",
+    "first_observed_at": "2026-12-14T23:05:25.298554+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612764,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-14T23:51:43.004127+00:00",
+    "first_observed_at": "2026-12-14T23:05:25.298554+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600357": {
+   "home": {
+    "team_id": 1610612753,
+    "starters": [
+     "P1628976",
+     "P1629048",
+     "P1630217",
+     "P1630591",
+     "P1641783"
+    ],
+    "complete": true,
+    "observed_at": "2026-12-14T23:51:43.004127+00:00",
+    "first_observed_at": "2026-12-14T23:51:43.004127+00:00",
+    "changed_from": [],
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612755,
+    "starters": [
+     "P1630178",
+     "P1642845",
+     "P203484",
+     "P203954",
+     "P2544"
+    ],
+    "complete": true,
+    "observed_at": "2026-12-14T23:51:43.004127+00:00",
+    "first_observed_at": "2026-12-14T23:51:43.004127+00:00",
+    "changed_from": [],
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600356": {
+   "home": {
+    "team_id": 1610612765,
+    "starters": [
+     "P1628381",
+     "P1629130",
+     "P1630198",
+     "P1641709",
+     "P1642450"
+    ],
+    "complete": true,
+    "observed_at": "2026-12-14T23:51:43.004127+00:00",
+    "first_observed_at": "2026-12-14T23:51:43.004127+00:00",
+    "changed_from": [],
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612751,
+    "starters": [
+     "P1630549",
+     "P1641730",
+     "P1642874",
+     "P1643414",
+     "P203944"
+    ],
+    "complete": true,
+    "observed_at": "2026-12-14T23:51:43.004127+00:00",
+    "first_observed_at": "2026-12-14T23:51:43.004127+00:00",
+    "changed_from": [],
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600355": {
+   "home": {
+    "team_id": 1610612766,
+    "starters": [
+     "P1628960",
+     "P1629632",
+     "P1629675",
+     "P1631217",
+     "P1641706"
+    ],
+    "complete": true,
+    "observed_at": "2026-12-14T23:51:43.004127+00:00",
+    "first_observed_at": "2026-12-14T23:51:43.004127+00:00",
+    "changed_from": [],
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612761,
+    "starters": [
+     "P1627751",
+     "P1630193",
+     "P1630567",
+     "P1642266",
+     "P1642419"
+    ],
+    "complete": true,
+    "observed_at": "2026-12-14T23:51:43.004127+00:00",
+    "first_observed_at": "2026-12-14T23:51:43.004127+00:00",
+    "changed_from": [],
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600362": {
+   "home": {
+    "team_id": 1610612745,
+    "starters": [
+     "P1631095",
+     "P1631106",
+     "P1641708",
+     "P201142",
+     "P203935"
+    ],
+    "complete": true,
+    "observed_at": "2026-12-15T01:23:00.526008+00:00",
+    "first_observed_at": "2026-12-15T01:23:00.526008+00:00",
+    "changed_from": [],
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612752,
+    "starters": [
+     "P1626157",
+     "P1628384",
+     "P1628404",
+     "P1628969",
+     "P1628973"
+    ],
+    "complete": true,
+    "observed_at": "2026-12-15T01:23:00.526008+00:00",
+    "first_observed_at": "2026-12-15T01:23:00.526008+00:00",
+    "changed_from": [],
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600361": {
+   "home": {
+    "team_id": 1610612763,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-15T00:36:07.363925+00:00",
+    "first_observed_at": "2026-12-14T23:51:43.004127+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612744,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-15T00:36:07.363925+00:00",
+    "first_observed_at": "2026-12-14T23:51:43.004127+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600360": {
+   "home": {
+    "team_id": 1610612742,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-15T00:36:07.363925+00:00",
+    "first_observed_at": "2026-12-14T23:51:43.004127+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612749,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-15T00:36:07.363925+00:00",
+    "first_observed_at": "2026-12-14T23:51:43.004127+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600359": {
+   "home": {
+    "team_id": 1610612741,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-15T00:36:07.363925+00:00",
+    "first_observed_at": "2026-12-14T23:51:43.004127+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612748,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-15T00:36:07.363925+00:00",
+    "first_observed_at": "2026-12-14T23:51:43.004127+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600364": {
+   "home": {
+    "team_id": 1610612762,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-15T01:23:00.526008+00:00",
+    "first_observed_at": "2026-12-15T00:22:43.023189+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612750,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-15T01:23:00.526008+00:00",
+    "first_observed_at": "2026-12-15T00:22:43.023189+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600363": {
+   "home": {
+    "team_id": 1610612756,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-15T01:23:00.526008+00:00",
+    "first_observed_at": "2026-12-15T00:22:43.023189+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612737,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-15T01:23:00.526008+00:00",
+    "first_observed_at": "2026-12-15T00:22:43.023189+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600365": {
+   "home": {
+    "team_id": 1610612747,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-15T02:35:16.386124+00:00",
+    "first_observed_at": "2026-12-15T01:23:00.526008+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612740,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-15T02:35:16.386124+00:00",
+    "first_observed_at": "2026-12-15T01:23:00.526008+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600366": {
+   "home": {
+    "team_id": 1610612739,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-16T00:34:21.078068+00:00",
+    "first_observed_at": "2026-12-15T23:35:17.803708+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612759,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-16T00:34:21.078068+00:00",
+    "first_observed_at": "2026-12-15T23:35:17.803708+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600367": {
+   "home": {
+    "team_id": 1610612757,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-16T03:34:13.898296+00:00",
+    "first_observed_at": "2026-12-16T02:35:50.913226+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612743,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-16T03:34:13.898296+00:00",
+    "first_observed_at": "2026-12-16T02:35:50.913226+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600372": {
+   "home": {
+    "team_id": 1610612753,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-16T23:34:21.945571+00:00",
+    "first_observed_at": "2026-12-16T22:35:20.574090+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612739,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-16T23:34:21.945571+00:00",
+    "first_observed_at": "2026-12-16T22:35:20.574090+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600371": {
+   "home": {
+    "team_id": 1610612754,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-16T23:34:21.945571+00:00",
+    "first_observed_at": "2026-12-16T22:35:20.574090+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612744,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-16T23:34:21.945571+00:00",
+    "first_observed_at": "2026-12-16T22:35:20.574090+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600370": {
+   "home": {
+    "team_id": 1610612765,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-16T23:34:21.945571+00:00",
+    "first_observed_at": "2026-12-16T22:35:20.574090+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612756,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-16T23:34:21.945571+00:00",
+    "first_observed_at": "2026-12-16T22:35:20.574090+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600369": {
+   "home": {
+    "team_id": 1610612766,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-16T23:34:21.945571+00:00",
+    "first_observed_at": "2026-12-16T22:35:20.574090+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612746,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-16T23:34:21.945571+00:00",
+    "first_observed_at": "2026-12-16T22:35:20.574090+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600368": {
+   "home": {
+    "team_id": 1610612738,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-16T23:34:21.945571+00:00",
+    "first_observed_at": "2026-12-16T22:35:20.574090+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612764,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-16T23:34:21.945571+00:00",
+    "first_observed_at": "2026-12-16T22:35:20.574090+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600374": {
+   "home": {
+    "team_id": 1610612761,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-16T23:53:07.868479+00:00",
+    "first_observed_at": "2026-12-16T23:05:41.018536+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612759,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-16T23:53:07.868479+00:00",
+    "first_observed_at": "2026-12-16T23:05:41.018536+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600373": {
+   "home": {
+    "team_id": 1610612751,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-16T23:53:07.868479+00:00",
+    "first_observed_at": "2026-12-16T23:05:41.018536+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612742,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-16T23:53:07.868479+00:00",
+    "first_observed_at": "2026-12-16T23:05:41.018536+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600378": {
+   "home": {
+    "team_id": 1610612760,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-17T00:23:17.236928+00:00",
+    "first_observed_at": "2026-12-16T23:34:21.945571+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612758,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-17T00:23:17.236928+00:00",
+    "first_observed_at": "2026-12-16T23:34:21.945571+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600377": {
+   "home": {
+    "team_id": 1610612740,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-17T00:23:17.236928+00:00",
+    "first_observed_at": "2026-12-16T23:34:21.945571+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612752,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-17T00:23:17.236928+00:00",
+    "first_observed_at": "2026-12-16T23:34:21.945571+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600376": {
+   "home": {
+    "team_id": 1610612763,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-17T00:23:17.236928+00:00",
+    "first_observed_at": "2026-12-16T23:34:21.945571+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612748,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-17T00:23:17.236928+00:00",
+    "first_observed_at": "2026-12-16T23:34:21.945571+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600375": {
+   "home": {
+    "team_id": 1610612741,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-17T00:23:17.236928+00:00",
+    "first_observed_at": "2026-12-16T23:34:21.945571+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612762,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-17T00:23:17.236928+00:00",
+    "first_observed_at": "2026-12-16T23:34:21.945571+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600379": {
+   "home": {
+    "team_id": 1610612745,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-17T00:53:41.742499+00:00",
+    "first_observed_at": "2026-12-16T23:53:07.868479+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612749,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-17T00:53:41.742499+00:00",
+    "first_observed_at": "2026-12-16T23:53:07.868479+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600380": {
+   "home": {
+    "team_id": 1610612750,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-17T02:05:12.349633+00:00",
+    "first_observed_at": "2026-12-17T00:53:41.742499+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612747,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-17T02:05:12.349633+00:00",
+    "first_observed_at": "2026-12-17T00:53:41.742499+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600382": {
+   "home": {
+    "team_id": 1610612755,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-17T23:24:01.240859+00:00",
+    "first_observed_at": "2026-12-17T22:35:20.949521+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612742,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-17T23:24:01.240859+00:00",
+    "first_observed_at": "2026-12-17T22:35:20.949521+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600381": {
+   "home": {
+    "team_id": 1610612754,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-17T23:24:01.240859+00:00",
+    "first_observed_at": "2026-12-17T22:35:20.949521+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612757,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-17T23:24:01.240859+00:00",
+    "first_observed_at": "2026-12-17T22:35:20.949521+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600383": {
+   "home": {
+    "team_id": 1610612743,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-18T01:34:37.344308+00:00",
+    "first_observed_at": "2026-12-18T00:36:31.665241+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612737,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-18T01:34:37.344308+00:00",
+    "first_observed_at": "2026-12-18T00:36:31.665241+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600390": {
+   "home": {
+    "team_id": 1610612761,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-18T23:34:43.727683+00:00",
+    "first_observed_at": "2026-12-18T22:35:36.006851+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612744,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-18T23:34:43.727683+00:00",
+    "first_observed_at": "2026-12-18T22:35:36.006851+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600386": {
+   "home": {
+    "team_id": 1610612764,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-18T23:34:43.727683+00:00",
+    "first_observed_at": "2026-12-18T22:35:36.006851+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612752,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-18T23:34:43.727683+00:00",
+    "first_observed_at": "2026-12-18T22:35:36.006851+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600384": {
+   "home": {
+    "team_id": 1610612766,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-18T23:34:43.727683+00:00",
+    "first_observed_at": "2026-12-18T22:35:36.006851+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612760,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-18T23:34:43.727683+00:00",
+    "first_observed_at": "2026-12-18T22:35:36.006851+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600395": {
+   "home": {
+    "team_id": 1610612759,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-19T00:23:39.774827+00:00",
+    "first_observed_at": "2026-12-18T23:34:43.727683+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612741,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-19T00:23:39.774827+00:00",
+    "first_observed_at": "2026-12-18T23:34:43.727683+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600394": {
+   "home": {
+    "team_id": 1610612740,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-19T00:23:39.774827+00:00",
+    "first_observed_at": "2026-12-18T23:34:43.727683+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612758,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-19T00:23:39.774827+00:00",
+    "first_observed_at": "2026-12-18T23:34:43.727683+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600393": {
+   "home": {
+    "team_id": 1610612750,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-19T00:23:39.774827+00:00",
+    "first_observed_at": "2026-12-18T23:34:43.727683+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612747,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-19T00:23:39.774827+00:00",
+    "first_observed_at": "2026-12-18T23:34:43.727683+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600392": {
+   "home": {
+    "team_id": 1610612749,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-19T00:23:39.774827+00:00",
+    "first_observed_at": "2026-12-18T23:34:43.727683+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612756,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-19T00:23:39.774827+00:00",
+    "first_observed_at": "2026-12-18T23:34:43.727683+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600391": {
+   "home": {
+    "team_id": 1610612763,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-19T00:23:39.774827+00:00",
+    "first_observed_at": "2026-12-18T23:34:43.727683+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612745,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-19T00:23:39.774827+00:00",
+    "first_observed_at": "2026-12-18T23:34:43.727683+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600385": {
+   "home": {
+    "team_id": 1610612748,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-19T00:23:39.774827+00:00",
+    "first_observed_at": "2026-12-18T23:34:43.727683+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612746,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-19T00:23:39.774827+00:00",
+    "first_observed_at": "2026-12-18T23:34:43.727683+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600389": {
+   "home": {
+    "team_id": 1610612765,
+    "starters": [
+     "P1628381",
+     "P1629130",
+     "P1631105",
+     "P1641709",
+     "P1642450"
+    ],
+    "complete": true,
+    "observed_at": "2026-12-19T00:23:39.774827+00:00",
+    "first_observed_at": "2026-12-19T00:23:39.774827+00:00",
+    "changed_from": [],
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612739,
+    "starters": [
+     "P1628378",
+     "P1628386",
+     "P1630241",
+     "P1630596",
+     "P201935"
+    ],
+    "complete": true,
+    "observed_at": "2026-12-19T00:23:39.774827+00:00",
+    "first_observed_at": "2026-12-19T00:23:39.774827+00:00",
+    "changed_from": [],
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600388": {
+   "home": {
+    "team_id": 1610612751,
+    "starters": [
+     "P1630530",
+     "P1630549",
+     "P1642874",
+     "P1643414",
+     "P203944"
+    ],
+    "complete": true,
+    "observed_at": "2026-12-19T00:23:39.774827+00:00",
+    "first_observed_at": "2026-12-19T00:23:39.774827+00:00",
+    "changed_from": [],
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612753,
+    "starters": [
+     "P1629048",
+     "P1630217",
+     "P1630591",
+     "P1641783",
+     "P202696"
+    ],
+    "complete": true,
+    "observed_at": "2026-12-19T00:23:39.774827+00:00",
+    "first_observed_at": "2026-12-19T00:23:39.774827+00:00",
+    "changed_from": [],
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600387": {
+   "home": {
+    "team_id": 1610612738,
+    "starters": [
+     "P1628369",
+     "P1628401",
+     "P1629674",
+     "P1641775",
+     "P202331"
+    ],
+    "complete": true,
+    "observed_at": "2026-12-19T00:23:39.774827+00:00",
+    "first_observed_at": "2026-12-19T00:23:39.774827+00:00",
+    "changed_from": [],
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612762,
+    "starters": [
+     "P1628374",
+     "P1629637",
+     "P1641718",
+     "P1642268",
+     "P1642846"
+    ],
+    "complete": true,
+    "observed_at": "2026-12-19T00:23:39.774827+00:00",
+    "first_observed_at": "2026-12-19T00:23:39.774827+00:00",
+    "changed_from": [],
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600396": {
+   "home": {
+    "team_id": 1610612766,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-19T22:35:09.208889+00:00",
+    "first_observed_at": "2026-12-19T21:35:41.671823+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612757,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-19T22:35:09.208889+00:00",
+    "first_observed_at": "2026-12-19T21:35:41.671823+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600397": {
+   "home": {
+    "team_id": 1610612737,
+    "starters": [
+     "P1629638",
+     "P1629652",
+     "P1630168",
+     "P1630700",
+     "P1643412"
+    ],
+    "complete": true,
+    "observed_at": "2026-12-19T23:50:56.230544+00:00",
+    "first_observed_at": "2026-12-19T23:50:56.230544+00:00",
+    "changed_from": [],
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612753,
+    "starters": [
+     "P1628976",
+     "P1629048",
+     "P1630217",
+     "P1630591",
+     "P1641783"
+    ],
+    "complete": true,
+    "observed_at": "2026-12-19T23:50:56.230544+00:00",
+    "first_observed_at": "2026-12-19T23:50:56.230544+00:00",
+    "changed_from": [],
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600398": {
+   "home": {
+    "team_id": 1610612742,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-20T00:34:36.908000+00:00",
+    "first_observed_at": "2026-12-19T23:50:56.230544+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612741,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-20T00:34:36.908000+00:00",
+    "first_observed_at": "2026-12-19T23:50:56.230544+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600399": {
+   "home": {
+    "team_id": 1610612743,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-20T01:35:25.791882+00:00",
+    "first_observed_at": "2026-12-20T00:34:36.908000+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612747,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-20T01:35:25.791882+00:00",
+    "first_observed_at": "2026-12-20T00:34:36.908000+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600401": {
+   "home": {
+    "team_id": 1610612761,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-20T19:41:21.671239+00:00",
+    "first_observed_at": "2026-12-20T18:50:39.568880+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612745,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-20T19:41:21.671239+00:00",
+    "first_observed_at": "2026-12-20T18:50:39.568880+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600400": {
+   "home": {
+    "team_id": 1610612751,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-20T19:41:21.671239+00:00",
+    "first_observed_at": "2026-12-20T18:50:39.568880+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612764,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-20T19:41:21.671239+00:00",
+    "first_observed_at": "2026-12-20T18:50:39.568880+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600402": {
+   "home": {
+    "team_id": 1610612763,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-20T20:35:07.015343+00:00",
+    "first_observed_at": "2026-12-20T19:41:21.671239+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612756,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-20T20:35:07.015343+00:00",
+    "first_observed_at": "2026-12-20T19:41:21.671239+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600404": {
+   "home": {
+    "team_id": 1610612748,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-20T22:21:12.344170+00:00",
+    "first_observed_at": "2026-12-20T21:36:38.191285+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612758,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-20T22:21:12.344170+00:00",
+    "first_observed_at": "2026-12-20T21:36:38.191285+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600403": {
+   "home": {
+    "team_id": 1610612739,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-20T22:21:12.344170+00:00",
+    "first_observed_at": "2026-12-20T21:36:38.191285+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612762,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-20T22:21:12.344170+00:00",
+    "first_observed_at": "2026-12-20T21:36:38.191285+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600406": {
+   "home": {
+    "team_id": 1610612740,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-20T23:35:37.513610+00:00",
+    "first_observed_at": "2026-12-20T22:21:12.344170+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612759,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-20T23:35:37.513610+00:00",
+    "first_observed_at": "2026-12-20T22:21:12.344170+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600405": {
+   "home": {
+    "team_id": 1610612737,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-20T23:35:37.513610+00:00",
+    "first_observed_at": "2026-12-20T22:21:12.344170+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612760,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-20T23:35:37.513610+00:00",
+    "first_observed_at": "2026-12-20T22:21:12.344170+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600408": {
+   "home": {
+    "team_id": 1610612749,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-21T00:35:29.868457+00:00",
+    "first_observed_at": "2026-12-20T23:35:37.513610+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612744,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-21T00:35:29.868457+00:00",
+    "first_observed_at": "2026-12-20T23:35:37.513610+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600407": {
+   "home": {
+    "team_id": 1610612738,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-21T00:35:29.868457+00:00",
+    "first_observed_at": "2026-12-20T23:35:37.513610+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612765,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-21T00:35:29.868457+00:00",
+    "first_observed_at": "2026-12-20T23:35:37.513610+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600409": {
+   "home": {
+    "team_id": 1610612746,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-21T02:22:34.062212+00:00",
+    "first_observed_at": "2026-12-21T01:35:14.911984+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612754,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-21T02:22:34.062212+00:00",
+    "first_observed_at": "2026-12-21T01:35:14.911984+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600412": {
+   "home": {
+    "team_id": 1610612753,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-21T23:35:00.307895+00:00",
+    "first_observed_at": "2026-12-21T22:35:41.968583+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612758,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-21T23:35:00.307895+00:00",
+    "first_observed_at": "2026-12-21T22:35:41.968583+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600411": {
+   "home": {
+    "team_id": 1610612739,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-21T23:35:00.307895+00:00",
+    "first_observed_at": "2026-12-21T22:35:41.968583+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612752,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-21T23:35:00.307895+00:00",
+    "first_observed_at": "2026-12-21T22:35:41.968583+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600410": {
+   "home": {
+    "team_id": 1610612766,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-21T23:35:00.307895+00:00",
+    "first_observed_at": "2026-12-21T22:35:41.968583+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612755,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-21T23:35:00.307895+00:00",
+    "first_observed_at": "2026-12-21T22:35:41.968583+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600417": {
+   "home": {
+    "team_id": 1610612759,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-22T00:29:41.776012+00:00",
+    "first_observed_at": "2026-12-21T23:35:00.307895+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612749,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-22T00:29:41.776012+00:00",
+    "first_observed_at": "2026-12-21T23:35:00.307895+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600416": {
+   "home": {
+    "team_id": 1610612740,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-22T00:29:41.776012+00:00",
+    "first_observed_at": "2026-12-21T23:35:00.307895+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612763,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-22T00:29:41.776012+00:00",
+    "first_observed_at": "2026-12-21T23:35:00.307895+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600415": {
+   "home": {
+    "team_id": 1610612750,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-22T00:29:41.776012+00:00",
+    "first_observed_at": "2026-12-21T23:35:00.307895+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612756,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-22T00:29:41.776012+00:00",
+    "first_observed_at": "2026-12-21T23:35:00.307895+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600414": {
+   "home": {
+    "team_id": 1610612748,
+    "starters": [
+     "P1628389",
+     "P1630558",
+     "P1641796",
+     "P202691",
+     "P203507"
+    ],
+    "complete": true,
+    "observed_at": "2026-12-22T00:29:41.776012+00:00",
+    "first_observed_at": "2026-12-22T00:29:41.776012+00:00",
+    "changed_from": [],
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612741,
+    "starters": [
+     "P1626181",
+     "P1629651",
+     "P1630171",
+     "P1630581",
+     "P1641824"
+    ],
+    "complete": true,
+    "observed_at": "2026-12-22T00:29:41.776012+00:00",
+    "first_observed_at": "2026-12-22T00:29:41.776012+00:00",
+    "changed_from": [],
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600413": {
+   "home": {
+    "team_id": 1610612751,
+    "starters": [
+     "P1631165",
+     "P1641761",
+     "P1642856",
+     "P1642874",
+     "P203944"
+    ],
+    "complete": true,
+    "observed_at": "2026-12-22T00:29:41.776012+00:00",
+    "first_observed_at": "2026-12-22T00:29:41.776012+00:00",
+    "changed_from": [],
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612757,
+    "starters": [
+     "P1629630",
+     "P1630166",
+     "P1641739",
+     "P1642270",
+     "P1643257"
+    ],
+    "complete": true,
+    "observed_at": "2026-12-22T00:29:41.776012+00:00",
+    "first_observed_at": "2026-12-22T00:29:41.776012+00:00",
+    "changed_from": [],
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600418": {
+   "home": {
+    "team_id": 1610612747,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-22T02:35:05.960506+00:00",
+    "first_observed_at": "2026-12-22T01:36:13.113827+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612754,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-22T02:35:05.960506+00:00",
+    "first_observed_at": "2026-12-22T01:36:13.113827+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600419": {
+   "home": {
+    "team_id": 1610612746,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-22T02:53:30.709235+00:00",
+    "first_observed_at": "2026-12-22T02:05:44.509377+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612743,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-22T02:53:30.709235+00:00",
+    "first_observed_at": "2026-12-22T02:05:44.509377+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600420": {
+   "home": {
+    "team_id": 1610612764,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-22T23:34:49.084339+00:00",
+    "first_observed_at": "2026-12-22T22:35:38.998890+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612761,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-22T23:34:49.084339+00:00",
+    "first_observed_at": "2026-12-22T22:35:38.998890+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600421": {
+   "home": {
+    "team_id": 1610612760,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-23T00:35:16.882660+00:00",
+    "first_observed_at": "2026-12-22T23:34:49.084339+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612765,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-23T00:35:16.882660+00:00",
+    "first_observed_at": "2026-12-22T23:34:49.084339+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600422": {
+   "home": {
+    "team_id": 1610612744,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-23T03:04:50.976474+00:00",
+    "first_observed_at": "2026-12-23T02:05:40.263337+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612742,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-23T03:04:50.976474+00:00",
+    "first_observed_at": "2026-12-23T02:05:40.263337+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600425": {
+   "home": {
+    "team_id": 1610612764,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-23T23:37:18.038410+00:00",
+    "first_observed_at": "2026-12-23T22:35:36.011931+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612739,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-23T23:37:18.038410+00:00",
+    "first_observed_at": "2026-12-23T22:35:36.011931+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600424": {
+   "home": {
+    "team_id": 1610612753,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-23T23:37:18.038410+00:00",
+    "first_observed_at": "2026-12-23T22:35:36.011931+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612766,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-23T23:37:18.038410+00:00",
+    "first_observed_at": "2026-12-23T22:35:36.011931+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600423": {
+   "home": {
+    "team_id": 1610612737,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-23T23:37:18.038410+00:00",
+    "first_observed_at": "2026-12-23T22:35:36.011931+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612765,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-23T23:37:18.038410+00:00",
+    "first_observed_at": "2026-12-23T22:35:36.011931+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600430": {
+   "home": {
+    "team_id": 1610612755,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-23T23:54:31.478529+00:00",
+    "first_observed_at": "2026-12-23T23:05:59.175218+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612745,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-23T23:54:31.478529+00:00",
+    "first_observed_at": "2026-12-23T23:05:59.175218+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600429": {
+   "home": {
+    "team_id": 1610612752,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-23T23:54:31.478529+00:00",
+    "first_observed_at": "2026-12-23T23:05:59.175218+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612762,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-23T23:54:31.478529+00:00",
+    "first_observed_at": "2026-12-23T23:05:59.175218+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600428": {
+   "home": {
+    "team_id": 1610612748,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-23T23:54:31.478529+00:00",
+    "first_observed_at": "2026-12-23T23:05:59.175218+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612741,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-23T23:54:31.478529+00:00",
+    "first_observed_at": "2026-12-23T23:05:59.175218+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600427": {
+   "home": {
+    "team_id": 1610612751,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-23T23:54:31.478529+00:00",
+    "first_observed_at": "2026-12-23T23:05:59.175218+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612759,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-23T23:54:31.478529+00:00",
+    "first_observed_at": "2026-12-23T23:05:59.175218+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600426": {
+   "home": {
+    "team_id": 1610612738,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-23T23:54:31.478529+00:00",
+    "first_observed_at": "2026-12-23T23:05:59.175218+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612757,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-23T23:54:31.478529+00:00",
+    "first_observed_at": "2026-12-23T23:05:59.175218+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600433": {
+   "home": {
+    "team_id": 1610612740,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-24T00:25:58.458570+00:00",
+    "first_observed_at": "2026-12-23T23:37:18.038410+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612760,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-24T00:25:58.458570+00:00",
+    "first_observed_at": "2026-12-23T23:37:18.038410+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600432": {
+   "home": {
+    "team_id": 1610612749,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-24T00:25:58.458570+00:00",
+    "first_observed_at": "2026-12-23T23:37:18.038410+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612750,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-24T00:25:58.458570+00:00",
+    "first_observed_at": "2026-12-23T23:37:18.038410+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600431": {
+   "home": {
+    "team_id": 1610612763,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-24T00:25:58.458570+00:00",
+    "first_observed_at": "2026-12-23T23:37:18.038410+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612761,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-24T00:25:58.458570+00:00",
+    "first_observed_at": "2026-12-23T23:37:18.038410+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600434": {
+   "home": {
+    "team_id": 1610612756,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-24T01:36:44.761567+00:00",
+    "first_observed_at": "2026-12-24T00:25:58.458570+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612754,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-24T01:36:44.761567+00:00",
+    "first_observed_at": "2026-12-24T00:25:58.458570+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600436": {
+   "home": {
+    "team_id": 1610612758,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-24T02:35:22.892657+00:00",
+    "first_observed_at": "2026-12-24T01:36:44.761567+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612742,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-24T02:35:22.892657+00:00",
+    "first_observed_at": "2026-12-24T01:36:44.761567+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600435": {
+   "home": {
+    "team_id": 1610612747,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-24T02:35:22.892657+00:00",
+    "first_observed_at": "2026-12-24T01:36:44.761567+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612743,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-24T02:35:22.892657+00:00",
+    "first_observed_at": "2026-12-24T01:36:44.761567+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600437": {
+   "home": {
+    "team_id": 1610612746,
+    "starters": [
+     "P1627742",
+     "P1629636",
+     "P1642394",
+     "P1642949",
+     "P203932"
+    ],
+    "complete": true,
+    "observed_at": "2026-12-24T03:22:54.893223+00:00",
+    "first_observed_at": "2026-12-24T03:22:54.893223+00:00",
+    "changed_from": [],
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612744,
+    "starters": [
+     "P1630611",
+     "P1641764",
+     "P1642865",
+     "P201939",
+     "P203110"
+    ],
+    "complete": true,
+    "observed_at": "2026-12-24T03:22:54.893223+00:00",
+    "first_observed_at": "2026-12-24T03:22:54.893223+00:00",
+    "changed_from": [],
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600010": {
+   "home": {
+    "team_id": 1610612752,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-25T16:40:14.367294+00:00",
+    "first_observed_at": "2026-12-25T15:35:33.345770+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612759,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-25T16:40:14.367294+00:00",
+    "first_observed_at": "2026-12-25T15:35:33.345770+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600011": {
+   "home": {
+    "team_id": 1610612738,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-25T19:04:33.878505+00:00",
+    "first_observed_at": "2026-12-25T18:06:38.022054+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612748,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-25T19:04:33.878505+00:00",
+    "first_observed_at": "2026-12-25T18:06:38.022054+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600012": {
+   "home": {
+    "team_id": 1610612747,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-25T21:34:45.042520+00:00",
+    "first_observed_at": "2026-12-25T20:36:12.602815+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612755,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-25T21:34:45.042520+00:00",
+    "first_observed_at": "2026-12-25T20:36:12.602815+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600013": {
+   "home": {
+    "team_id": 1610612750,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-26T00:35:05.992152+00:00",
+    "first_observed_at": "2026-12-25T23:35:34.218770+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612760,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-26T00:35:05.992152+00:00",
+    "first_observed_at": "2026-12-25T23:35:34.218770+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600014": {
+   "home": {
+    "team_id": 1610612744,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-26T03:04:47.343049+00:00",
+    "first_observed_at": "2026-12-26T02:22:04.688851+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612743,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-26T03:04:47.343049+00:00",
+    "first_observed_at": "2026-12-26T02:22:04.688851+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600438": {
+   "home": {
+    "team_id": 1610612764,
+    "starters": [
+     "P1629027",
+     "P1641731",
+     "P1642259",
+     "P1642860",
+     "P1643407"
+    ],
+    "complete": true,
+    "observed_at": "2026-12-26T17:52:47.357026+00:00",
+    "first_observed_at": "2026-12-26T17:52:47.357026+00:00",
+    "changed_from": [],
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612757,
+    "starters": [
+     "P1629630",
+     "P1630166",
+     "P1641739",
+     "P1642270",
+     "P1643257"
+    ],
+    "complete": true,
+    "observed_at": "2026-12-26T17:52:47.357026+00:00",
+    "first_observed_at": "2026-12-26T17:52:47.357026+00:00",
+    "changed_from": [],
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600439": {
+   "home": {
+    "team_id": 1610612737,
+    "starters": [
+     "P1629638",
+     "P1629652",
+     "P1630168",
+     "P1630700",
+     "P1643412"
+    ],
+    "complete": true,
+    "observed_at": "2026-12-26T20:29:53.173398+00:00",
+    "first_observed_at": "2026-12-26T20:29:53.173398+00:00",
+    "changed_from": [],
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612766,
+    "starters": [
+     "P1629675",
+     "P1641706",
+     "P1641750",
+     "P1643515",
+     "P203471"
+    ],
+    "complete": true,
+    "observed_at": "2026-12-26T20:29:53.173398+00:00",
+    "first_observed_at": "2026-12-26T20:29:53.173398+00:00",
+    "changed_from": [],
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600440": {
+   "home": {
+    "team_id": 1610612762,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-26T21:34:35.172080+00:00",
+    "first_observed_at": "2026-12-26T20:29:53.173398+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612754,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-26T21:34:35.172080+00:00",
+    "first_observed_at": "2026-12-26T20:29:53.173398+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600441": {
+   "home": {
+    "team_id": 1610612751,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-26T22:35:35.566726+00:00",
+    "first_observed_at": "2026-12-26T21:34:35.172080+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612740,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-26T22:35:35.566726+00:00",
+    "first_observed_at": "2026-12-26T21:34:35.172080+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600442": {
+   "home": {
+    "team_id": 1610612753,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-26T23:36:19.321315+00:00",
+    "first_observed_at": "2026-12-26T22:35:35.566726+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612761,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-26T23:36:19.321315+00:00",
+    "first_observed_at": "2026-12-26T22:35:35.566726+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600444": {
+   "home": {
+    "team_id": 1610612742,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-26T23:36:19.321315+00:00",
+    "first_observed_at": "2026-12-26T23:36:19.321315+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612756,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-26T23:36:19.321315+00:00",
+    "first_observed_at": "2026-12-26T23:36:19.321315+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  },
+  "0022600443": {
+   "home": {
+    "team_id": 1610612741,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-26T23:36:19.321315+00:00",
+    "first_observed_at": "2026-12-26T23:36:19.321315+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   },
+   "away": {
+    "team_id": 1610612765,
+    "starters": [],
+    "complete": false,
+    "observed_at": "2026-12-26T23:36:19.321315+00:00",
+    "first_observed_at": "2026-12-26T23:36:19.321315+00:00",
+    "changed_from": null,
+    "source": "Highlightly /lineups",
+    "state": "REPORTED"
+   }
+  }
+ }
+}
