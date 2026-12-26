@@ -1,0 +1,1272 @@
+{
+ "rule": "one snapshot per game (last pregame) for headline numbers; post-game box used only to score",
+ "overall_last_snapshot": {
+  "team_games": 558,
+  "starters_correct": 2661,
+  "starters_total": 2790,
+  "accuracy": 0.9538,
+  "perfect_lineups": 444,
+  "false_starters": 129,
+  "missed_starters": 129,
+  "by_cause": {
+   "NO_NEW_INFORMATION": 84,
+   "INJURY_NEWS_AFTER": 31,
+   "CONFIRMED_AFTER_SNAPSHOT": 3,
+   "SOURCE_ERROR": 11
+  },
+  "mean_abs_min_error_wrong_starters": 9.46
+ },
+ "projected_only": {
+  "team_games": 198,
+  "starters_correct": 872,
+  "starters_total": 990,
+  "accuracy": 0.8808,
+  "perfect_lineups": 95,
+  "false_starters": 118,
+  "missed_starters": 118,
+  "by_cause": {
+   "NO_NEW_INFORMATION": 84,
+   "INJURY_NEWS_AFTER": 31,
+   "CONFIRMED_AFTER_SNAPSHOT": 3,
+   "SOURCE_ERROR": 0
+  },
+  "mean_abs_min_error_wrong_starters": 9.36
+ },
+ "confirmed_lineups": {
+  "team_games": 360,
+  "starters_correct": 1789,
+  "starters_total": 1800,
+  "accuracy": 0.9939,
+  "perfect_lineups": 349,
+  "false_starters": 11,
+  "missed_starters": 11,
+  "by_cause": {
+   "NO_NEW_INFORMATION": 0,
+   "INJURY_NEWS_AFTER": 0,
+   "CONFIRMED_AFTER_SNAPSHOT": 0,
+   "SOURCE_ERROR": 11
+  },
+  "mean_abs_min_error_wrong_starters": 11.02
+ },
+ "by_window": {
+  "15M": {
+   "team_games": 258,
+   "starters_correct": 1280,
+   "starters_total": 1290,
+   "accuracy": 0.9922,
+   "perfect_lineups": 249,
+   "false_starters": 10,
+   "missed_starters": 10,
+   "by_cause": {
+    "NO_NEW_INFORMATION": 3,
+    "INJURY_NEWS_AFTER": 0,
+    "CONFIRMED_AFTER_SNAPSHOT": 0,
+    "SOURCE_ERROR": 7
+   },
+   "mean_abs_min_error_wrong_starters": 12.44
+  },
+  "30M": {
+   "team_games": 296,
+   "starters_correct": 1366,
+   "starters_total": 1480,
+   "accuracy": 0.923,
+   "perfect_lineups": 192,
+   "false_starters": 114,
+   "missed_starters": 114,
+   "by_cause": {
+    "NO_NEW_INFORMATION": 23,
+    "INJURY_NEWS_AFTER": 6,
+    "CONFIRMED_AFTER_SNAPSHOT": 80,
+    "SOURCE_ERROR": 5
+   },
+   "mean_abs_min_error_wrong_starters": 8.26
+  },
+  "6H": {
+   "team_games": 320,
+   "starters_correct": 1364,
+   "starters_total": 1600,
+   "accuracy": 0.8525,
+   "perfect_lineups": 130,
+   "false_starters": 236,
+   "missed_starters": 236,
+   "by_cause": {
+    "NO_NEW_INFORMATION": 17,
+    "INJURY_NEWS_AFTER": 53,
+    "CONFIRMED_AFTER_SNAPSHOT": 166,
+    "SOURCE_ERROR": 0
+   },
+   "mean_abs_min_error_wrong_starters": 12.77
+  },
+  "90M": {
+   "team_games": 228,
+   "starters_correct": 1002,
+   "starters_total": 1140,
+   "accuracy": 0.8789,
+   "perfect_lineups": 111,
+   "false_starters": 138,
+   "missed_starters": 138,
+   "by_cause": {
+    "NO_NEW_INFORMATION": 35,
+    "INJURY_NEWS_AFTER": 8,
+    "CONFIRMED_AFTER_SNAPSHOT": 95,
+    "SOURCE_ERROR": 0
+   },
+   "mean_abs_min_error_wrong_starters": 8.88
+  },
+  "EVENT": {
+   "team_games": 342,
+   "starters_correct": 1511,
+   "starters_total": 1710,
+   "accuracy": 0.8836,
+   "perfect_lineups": 169,
+   "false_starters": 199,
+   "missed_starters": 199,
+   "by_cause": {
+    "NO_NEW_INFORMATION": 41,
+    "INJURY_NEWS_AFTER": 44,
+    "CONFIRMED_AFTER_SNAPSHOT": 114,
+    "SOURCE_ERROR": 0
+   },
+   "mean_abs_min_error_wrong_starters": 10.24
+  },
+  "INITIAL": {
+   "team_games": 558,
+   "starters_correct": 2072,
+   "starters_total": 2790,
+   "accuracy": 0.7427,
+   "perfect_lineups": 107,
+   "false_starters": 718,
+   "missed_starters": 718,
+   "by_cause": {
+    "NO_NEW_INFORMATION": 17,
+    "INJURY_NEWS_AFTER": 237,
+    "CONFIRMED_AFTER_SNAPSHOT": 464,
+    "SOURCE_ERROR": 0
+   },
+   "mean_abs_min_error_wrong_starters": 17.48
+  },
+  "RECHECK": {
+   "team_games": 302,
+   "starters_correct": 1236,
+   "starters_total": 1510,
+   "accuracy": 0.8185,
+   "perfect_lineups": 105,
+   "false_starters": 274,
+   "missed_starters": 274,
+   "by_cause": {
+    "NO_NEW_INFORMATION": 15,
+    "INJURY_NEWS_AFTER": 81,
+    "CONFIRMED_AFTER_SNAPSHOT": 178,
+    "SOURCE_ERROR": 0
+   },
+   "mean_abs_min_error_wrong_starters": 15.61
+  }
+ },
+ "by_team": {
+  "ATL": {
+   "team_games": 16,
+   "starters_correct": 80,
+   "starters_total": 80,
+   "accuracy": 1.0,
+   "perfect_lineups": 16,
+   "false_starters": 0,
+   "missed_starters": 0,
+   "by_cause": {
+    "NO_NEW_INFORMATION": 0,
+    "INJURY_NEWS_AFTER": 0,
+    "CONFIRMED_AFTER_SNAPSHOT": 0,
+    "SOURCE_ERROR": 0
+   },
+   "mean_abs_min_error_wrong_starters": null
+  },
+  "BKN": {
+   "team_games": 19,
+   "starters_correct": 90,
+   "starters_total": 95,
+   "accuracy": 0.9474,
+   "perfect_lineups": 16,
+   "false_starters": 5,
+   "missed_starters": 5,
+   "by_cause": {
+    "NO_NEW_INFORMATION": 3,
+    "INJURY_NEWS_AFTER": 0,
+    "CONFIRMED_AFTER_SNAPSHOT": 1,
+    "SOURCE_ERROR": 1
+   },
+   "mean_abs_min_error_wrong_starters": 11.89
+  },
+  "BOS": {
+   "team_games": 20,
+   "starters_correct": 91,
+   "starters_total": 100,
+   "accuracy": 0.91,
+   "perfect_lineups": 12,
+   "false_starters": 9,
+   "missed_starters": 9,
+   "by_cause": {
+    "NO_NEW_INFORMATION": 7,
+    "INJURY_NEWS_AFTER": 0,
+    "CONFIRMED_AFTER_SNAPSHOT": 0,
+    "SOURCE_ERROR": 2
+   },
+   "mean_abs_min_error_wrong_starters": 9.43
+  },
+  "CHA": {
+   "team_games": 17,
+   "starters_correct": 79,
+   "starters_total": 85,
+   "accuracy": 0.9294,
+   "perfect_lineups": 11,
+   "false_starters": 6,
+   "missed_starters": 6,
+   "by_cause": {
+    "NO_NEW_INFORMATION": 4,
+    "INJURY_NEWS_AFTER": 2,
+    "CONFIRMED_AFTER_SNAPSHOT": 0,
+    "SOURCE_ERROR": 0
+   },
+   "mean_abs_min_error_wrong_starters": 11.49
+  },
+  "CHI": {
+   "team_games": 19,
+   "starters_correct": 90,
+   "starters_total": 95,
+   "accuracy": 0.9474,
+   "perfect_lineups": 14,
+   "false_starters": 5,
+   "missed_starters": 5,
+   "by_cause": {
+    "NO_NEW_INFORMATION": 1,
+    "INJURY_NEWS_AFTER": 2,
+    "CONFIRMED_AFTER_SNAPSHOT": 1,
+    "SOURCE_ERROR": 1
+   },
+   "mean_abs_min_error_wrong_starters": 12.8
+  },
+  "CLE": {
+   "team_games": 18,
+   "starters_correct": 86,
+   "starters_total": 90,
+   "accuracy": 0.9556,
+   "perfect_lineups": 14,
+   "false_starters": 4,
+   "missed_starters": 4,
+   "by_cause": {
+    "NO_NEW_INFORMATION": 4,
+    "INJURY_NEWS_AFTER": 0,
+    "CONFIRMED_AFTER_SNAPSHOT": 0,
+    "SOURCE_ERROR": 0
+   },
+   "mean_abs_min_error_wrong_starters": 6.93
+  },
+  "DAL": {
+   "team_games": 17,
+   "starters_correct": 82,
+   "starters_total": 85,
+   "accuracy": 0.9647,
+   "perfect_lineups": 14,
+   "false_starters": 3,
+   "missed_starters": 3,
+   "by_cause": {
+    "NO_NEW_INFORMATION": 2,
+    "INJURY_NEWS_AFTER": 1,
+    "CONFIRMED_AFTER_SNAPSHOT": 0,
+    "SOURCE_ERROR": 0
+   },
+   "mean_abs_min_error_wrong_starters": 10.41
+  },
+  "DEN": {
+   "team_games": 19,
+   "starters_correct": 92,
+   "starters_total": 95,
+   "accuracy": 0.9684,
+   "perfect_lineups": 17,
+   "false_starters": 3,
+   "missed_starters": 3,
+   "by_cause": {
+    "NO_NEW_INFORMATION": 2,
+    "INJURY_NEWS_AFTER": 0,
+    "CONFIRMED_AFTER_SNAPSHOT": 0,
+    "SOURCE_ERROR": 1
+   },
+   "mean_abs_min_error_wrong_starters": 15.69
+  },
+  "DET": {
+   "team_games": 19,
+   "starters_correct": 87,
+   "starters_total": 95,
+   "accuracy": 0.9158,
+   "perfect_lineups": 11,
+   "false_starters": 8,
+   "missed_starters": 8,
+   "by_cause": {
+    "NO_NEW_INFORMATION": 5,
+    "INJURY_NEWS_AFTER": 1,
+    "CONFIRMED_AFTER_SNAPSHOT": 0,
+    "SOURCE_ERROR": 2
+   },
+   "mean_abs_min_error_wrong_starters": 8.46
+  },
+  "GSW": {
+   "team_games": 19,
+   "starters_correct": 90,
+   "starters_total": 95,
+   "accuracy": 0.9474,
+   "perfect_lineups": 15,
+   "false_starters": 5,
+   "missed_starters": 5,
+   "by_cause": {
+    "NO_NEW_INFORMATION": 4,
+    "INJURY_NEWS_AFTER": 1,
+    "CONFIRMED_AFTER_SNAPSHOT": 0,
+    "SOURCE_ERROR": 0
+   },
+   "mean_abs_min_error_wrong_starters": 9.12
+  },
+  "HOU": {
+   "team_games": 17,
+   "starters_correct": 84,
+   "starters_total": 85,
+   "accuracy": 0.9882,
+   "perfect_lineups": 16,
+   "false_starters": 1,
+   "missed_starters": 1,
+   "by_cause": {
+    "NO_NEW_INFORMATION": 1,
+    "INJURY_NEWS_AFTER": 0,
+    "CONFIRMED_AFTER_SNAPSHOT": 0,
+    "SOURCE_ERROR": 0
+   },
+   "mean_abs_min_error_wrong_starters": 4.55
+  },
+  "IND": {
+   "team_games": 17,
+   "starters_correct": 83,
+   "starters_total": 85,
+   "accuracy": 0.9765,
+   "perfect_lineups": 15,
+   "false_starters": 2,
+   "missed_starters": 2,
+   "by_cause": {
+    "NO_NEW_INFORMATION": 1,
+    "INJURY_NEWS_AFTER": 1,
+    "CONFIRMED_AFTER_SNAPSHOT": 0,
+    "SOURCE_ERROR": 0
+   },
+   "mean_abs_min_error_wrong_starters": 7.27
+  },
+  "LAC": {
+   "team_games": 19,
+   "starters_correct": 93,
+   "starters_total": 95,
+   "accuracy": 0.9789,
+   "perfect_lineups": 17,
+   "false_starters": 2,
+   "missed_starters": 2,
+   "by_cause": {
+    "NO_NEW_INFORMATION": 2,
+    "INJURY_NEWS_AFTER": 0,
+    "CONFIRMED_AFTER_SNAPSHOT": 0,
+    "SOURCE_ERROR": 0
+   },
+   "mean_abs_min_error_wrong_starters": 7.85
+  },
+  "LAL": {
+   "team_games": 18,
+   "starters_correct": 87,
+   "starters_total": 90,
+   "accuracy": 0.9667,
+   "perfect_lineups": 15,
+   "false_starters": 3,
+   "missed_starters": 3,
+   "by_cause": {
+    "NO_NEW_INFORMATION": 0,
+    "INJURY_NEWS_AFTER": 3,
+    "CONFIRMED_AFTER_SNAPSHOT": 0,
+    "SOURCE_ERROR": 0
+   },
+   "mean_abs_min_error_wrong_starters": 6.07
+  },
+  "MEM": {
+   "team_games": 20,
+   "starters_correct": 95,
+   "starters_total": 100,
+   "accuracy": 0.95,
+   "perfect_lineups": 16,
+   "false_starters": 5,
+   "missed_starters": 5,
+   "by_cause": {
+    "NO_NEW_INFORMATION": 3,
+    "INJURY_NEWS_AFTER": 2,
+    "CONFIRMED_AFTER_SNAPSHOT": 0,
+    "SOURCE_ERROR": 0
+   },
+   "mean_abs_min_error_wrong_starters": 8.89
+  },
+  "MIA": {
+   "team_games": 19,
+   "starters_correct": 90,
+   "starters_total": 95,
+   "accuracy": 0.9474,
+   "perfect_lineups": 15,
+   "false_starters": 5,
+   "missed_starters": 5,
+   "by_cause": {
+    "NO_NEW_INFORMATION": 1,
+    "INJURY_NEWS_AFTER": 4,
+    "CONFIRMED_AFTER_SNAPSHOT": 0,
+    "SOURCE_ERROR": 0
+   },
+   "mean_abs_min_error_wrong_starters": 6.47
+  },
+  "MIL": {
+   "team_games": 19,
+   "starters_correct": 87,
+   "starters_total": 95,
+   "accuracy": 0.9158,
+   "perfect_lineups": 15,
+   "false_starters": 8,
+   "missed_starters": 8,
+   "by_cause": {
+    "NO_NEW_INFORMATION": 7,
+    "INJURY_NEWS_AFTER": 1,
+    "CONFIRMED_AFTER_SNAPSHOT": 0,
+    "SOURCE_ERROR": 0
+   },
+   "mean_abs_min_error_wrong_starters": 7.72
+  },
+  "MIN": {
+   "team_games": 20,
+   "starters_correct": 97,
+   "starters_total": 100,
+   "accuracy": 0.97,
+   "perfect_lineups": 17,
+   "false_starters": 3,
+   "missed_starters": 3,
+   "by_cause": {
+    "NO_NEW_INFORMATION": 2,
+    "INJURY_NEWS_AFTER": 1,
+    "CONFIRMED_AFTER_SNAPSHOT": 0,
+    "SOURCE_ERROR": 0
+   },
+   "mean_abs_min_error_wrong_starters": 11.44
+  },
+  "NOP": {
+   "team_games": 19,
+   "starters_correct": 88,
+   "starters_total": 95,
+   "accuracy": 0.9263,
+   "perfect_lineups": 13,
+   "false_starters": 7,
+   "missed_starters": 7,
+   "by_cause": {
+    "NO_NEW_INFORMATION": 4,
+    "INJURY_NEWS_AFTER": 2,
+    "CONFIRMED_AFTER_SNAPSHOT": 0,
+    "SOURCE_ERROR": 1
+   },
+   "mean_abs_min_error_wrong_starters": 12.54
+  },
+  "NYK": {
+   "team_games": 19,
+   "starters_correct": 91,
+   "starters_total": 95,
+   "accuracy": 0.9579,
+   "perfect_lineups": 15,
+   "false_starters": 4,
+   "missed_starters": 4,
+   "by_cause": {
+    "NO_NEW_INFORMATION": 2,
+    "INJURY_NEWS_AFTER": 2,
+    "CONFIRMED_AFTER_SNAPSHOT": 0,
+    "SOURCE_ERROR": 0
+   },
+   "mean_abs_min_error_wrong_starters": 8.93
+  },
+  "OKC": {
+   "team_games": 19,
+   "starters_correct": 86,
+   "starters_total": 95,
+   "accuracy": 0.9053,
+   "perfect_lineups": 11,
+   "false_starters": 9,
+   "missed_starters": 9,
+   "by_cause": {
+    "NO_NEW_INFORMATION": 8,
+    "INJURY_NEWS_AFTER": 0,
+    "CONFIRMED_AFTER_SNAPSHOT": 0,
+    "SOURCE_ERROR": 1
+   },
+   "mean_abs_min_error_wrong_starters": 8.26
+  },
+  "ORL": {
+   "team_games": 17,
+   "starters_correct": 78,
+   "starters_total": 85,
+   "accuracy": 0.9176,
+   "perfect_lineups": 10,
+   "false_starters": 7,
+   "missed_starters": 7,
+   "by_cause": {
+    "NO_NEW_INFORMATION": 5,
+    "INJURY_NEWS_AFTER": 2,
+    "CONFIRMED_AFTER_SNAPSHOT": 0,
+    "SOURCE_ERROR": 0
+   },
+   "mean_abs_min_error_wrong_starters": 8.36
+  },
+  "PHI": {
+   "team_games": 18,
+   "starters_correct": 87,
+   "starters_total": 90,
+   "accuracy": 0.9667,
+   "perfect_lineups": 15,
+   "false_starters": 3,
+   "missed_starters": 3,
+   "by_cause": {
+    "NO_NEW_INFORMATION": 0,
+    "INJURY_NEWS_AFTER": 1,
+    "CONFIRMED_AFTER_SNAPSHOT": 0,
+    "SOURCE_ERROR": 2
+   },
+   "mean_abs_min_error_wrong_starters": 12.05
+  },
+  "PHX": {
+   "team_games": 19,
+   "starters_correct": 92,
+   "starters_total": 95,
+   "accuracy": 0.9684,
+   "perfect_lineups": 17,
+   "false_starters": 3,
+   "missed_starters": 3,
+   "by_cause": {
+    "NO_NEW_INFORMATION": 3,
+    "INJURY_NEWS_AFTER": 0,
+    "CONFIRMED_AFTER_SNAPSHOT": 0,
+    "SOURCE_ERROR": 0
+   },
+   "mean_abs_min_error_wrong_starters": 7.78
+  },
+  "POR": {
+   "team_games": 20,
+   "starters_correct": 96,
+   "starters_total": 100,
+   "accuracy": 0.96,
+   "perfect_lineups": 16,
+   "false_starters": 4,
+   "missed_starters": 4,
+   "by_cause": {
+    "NO_NEW_INFORMATION": 2,
+    "INJURY_NEWS_AFTER": 1,
+    "CONFIRMED_AFTER_SNAPSHOT": 1,
+    "SOURCE_ERROR": 0
+   },
+   "mean_abs_min_error_wrong_starters": 12.58
+  },
+  "SAC": {
+   "team_games": 18,
+   "starters_correct": 85,
+   "starters_total": 90,
+   "accuracy": 0.9444,
+   "perfect_lineups": 13,
+   "false_starters": 5,
+   "missed_starters": 5,
+   "by_cause": {
+    "NO_NEW_INFORMATION": 4,
+    "INJURY_NEWS_AFTER": 1,
+    "CONFIRMED_AFTER_SNAPSHOT": 0,
+    "SOURCE_ERROR": 0
+   },
+   "mean_abs_min_error_wrong_starters": 11.35
+  },
+  "SAS": {
+   "team_games": 22,
+   "starters_correct": 108,
+   "starters_total": 110,
+   "accuracy": 0.9818,
+   "perfect_lineups": 20,
+   "false_starters": 2,
+   "missed_starters": 2,
+   "by_cause": {
+    "NO_NEW_INFORMATION": 2,
+    "INJURY_NEWS_AFTER": 0,
+    "CONFIRMED_AFTER_SNAPSHOT": 0,
+    "SOURCE_ERROR": 0
+   },
+   "mean_abs_min_error_wrong_starters": 6.34
+  },
+  "TOR": {
+   "team_games": 18,
+   "starters_correct": 86,
+   "starters_total": 90,
+   "accuracy": 0.9556,
+   "perfect_lineups": 15,
+   "false_starters": 4,
+   "missed_starters": 4,
+   "by_cause": {
+    "NO_NEW_INFORMATION": 2,
+    "INJURY_NEWS_AFTER": 2,
+    "CONFIRMED_AFTER_SNAPSHOT": 0,
+    "SOURCE_ERROR": 0
+   },
+   "mean_abs_min_error_wrong_starters": 8.72
+  },
+  "UTA": {
+   "team_games": 18,
+   "starters_correct": 86,
+   "starters_total": 90,
+   "accuracy": 0.9556,
+   "perfect_lineups": 14,
+   "false_starters": 4,
+   "missed_starters": 4,
+   "by_cause": {
+    "NO_NEW_INFORMATION": 3,
+    "INJURY_NEWS_AFTER": 1,
+    "CONFIRMED_AFTER_SNAPSHOT": 0,
+    "SOURCE_ERROR": 0
+   },
+   "mean_abs_min_error_wrong_starters": 9.3
+  },
+  "WAS": {
+   "team_games": 19,
+   "starters_correct": 95,
+   "starters_total": 95,
+   "accuracy": 1.0,
+   "perfect_lineups": 19,
+   "false_starters": 0,
+   "missed_starters": 0,
+   "by_cause": {
+    "NO_NEW_INFORMATION": 0,
+    "INJURY_NEWS_AFTER": 0,
+    "CONFIRMED_AFTER_SNAPSHOT": 0,
+    "SOURCE_ERROR": 0
+   },
+   "mean_abs_min_error_wrong_starters": null
+  }
+ },
+ "by_week": {
+  "2026-W46": {
+   "team_games": 34,
+   "starters_correct": 150,
+   "starters_total": 170,
+   "accuracy": 0.8824,
+   "perfect_lineups": 18,
+   "false_starters": 20,
+   "missed_starters": 20,
+   "by_cause": {
+    "NO_NEW_INFORMATION": 17,
+    "INJURY_NEWS_AFTER": 1,
+    "CONFIRMED_AFTER_SNAPSHOT": 0,
+    "SOURCE_ERROR": 2
+   },
+   "mean_abs_min_error_wrong_starters": 11.02,
+   "projected_only": {
+    "team_games": 22,
+    "starters_correct": 92,
+    "starters_total": 110,
+    "accuracy": 0.8364,
+    "perfect_lineups": 8,
+    "false_starters": 18,
+    "missed_starters": 18,
+    "by_cause": {
+     "NO_NEW_INFORMATION": 17,
+     "INJURY_NEWS_AFTER": 1,
+     "CONFIRMED_AFTER_SNAPSHOT": 0,
+     "SOURCE_ERROR": 0
+    },
+    "mean_abs_min_error_wrong_starters": 10.73
+   }
+  },
+  "2026-W47": {
+   "team_games": 102,
+   "starters_correct": 495,
+   "starters_total": 510,
+   "accuracy": 0.9706,
+   "perfect_lineups": 89,
+   "false_starters": 15,
+   "missed_starters": 15,
+   "by_cause": {
+    "NO_NEW_INFORMATION": 11,
+    "INJURY_NEWS_AFTER": 2,
+    "CONFIRMED_AFTER_SNAPSHOT": 0,
+    "SOURCE_ERROR": 2
+   },
+   "mean_abs_min_error_wrong_starters": 8.69,
+   "projected_only": {
+    "team_games": 18,
+    "starters_correct": 77,
+    "starters_total": 90,
+    "accuracy": 0.8556,
+    "perfect_lineups": 7,
+    "false_starters": 13,
+    "missed_starters": 13,
+    "by_cause": {
+     "NO_NEW_INFORMATION": 11,
+     "INJURY_NEWS_AFTER": 2,
+     "CONFIRMED_AFTER_SNAPSHOT": 0,
+     "SOURCE_ERROR": 0
+    },
+    "mean_abs_min_error_wrong_starters": 8.85
+   }
+  },
+  "2026-W48": {
+   "team_games": 96,
+   "starters_correct": 458,
+   "starters_total": 480,
+   "accuracy": 0.9542,
+   "perfect_lineups": 77,
+   "false_starters": 22,
+   "missed_starters": 22,
+   "by_cause": {
+    "NO_NEW_INFORMATION": 9,
+    "INJURY_NEWS_AFTER": 11,
+    "CONFIRMED_AFTER_SNAPSHOT": 0,
+    "SOURCE_ERROR": 2
+   },
+   "mean_abs_min_error_wrong_starters": 9.52,
+   "projected_only": {
+    "team_games": 30,
+    "starters_correct": 130,
+    "starters_total": 150,
+    "accuracy": 0.8667,
+    "perfect_lineups": 13,
+    "false_starters": 20,
+    "missed_starters": 20,
+    "by_cause": {
+     "NO_NEW_INFORMATION": 9,
+     "INJURY_NEWS_AFTER": 11,
+     "CONFIRMED_AFTER_SNAPSHOT": 0,
+     "SOURCE_ERROR": 0
+    },
+    "mean_abs_min_error_wrong_starters": 9.89
+   }
+  },
+  "2026-W49": {
+   "team_games": 80,
+   "starters_correct": 353,
+   "starters_total": 400,
+   "accuracy": 0.8825,
+   "perfect_lineups": 39,
+   "false_starters": 47,
+   "missed_starters": 47,
+   "by_cause": {
+    "NO_NEW_INFORMATION": 36,
+    "INJURY_NEWS_AFTER": 11,
+    "CONFIRMED_AFTER_SNAPSHOT": 0,
+    "SOURCE_ERROR": 0
+   },
+   "mean_abs_min_error_wrong_starters": 9.03,
+   "projected_only": {
+    "team_games": 80,
+    "starters_correct": 353,
+    "starters_total": 400,
+    "accuracy": 0.8825,
+    "perfect_lineups": 39,
+    "false_starters": 47,
+    "missed_starters": 47,
+    "by_cause": {
+     "NO_NEW_INFORMATION": 36,
+     "INJURY_NEWS_AFTER": 11,
+     "CONFIRMED_AFTER_SNAPSHOT": 0,
+     "SOURCE_ERROR": 0
+    },
+    "mean_abs_min_error_wrong_starters": 9.03
+   }
+  },
+  "2026-W50": {
+   "team_games": 68,
+   "starters_correct": 326,
+   "starters_total": 340,
+   "accuracy": 0.9588,
+   "perfect_lineups": 54,
+   "false_starters": 14,
+   "missed_starters": 14,
+   "by_cause": {
+    "NO_NEW_INFORMATION": 7,
+    "INJURY_NEWS_AFTER": 5,
+    "CONFIRMED_AFTER_SNAPSHOT": 0,
+    "SOURCE_ERROR": 2
+   },
+   "mean_abs_min_error_wrong_starters": 9.04,
+   "projected_only": {
+    "team_games": 36,
+    "starters_correct": 168,
+    "starters_total": 180,
+    "accuracy": 0.9333,
+    "perfect_lineups": 24,
+    "false_starters": 12,
+    "missed_starters": 12,
+    "by_cause": {
+     "NO_NEW_INFORMATION": 7,
+     "INJURY_NEWS_AFTER": 5,
+     "CONFIRMED_AFTER_SNAPSHOT": 0,
+     "SOURCE_ERROR": 0
+    },
+    "mean_abs_min_error_wrong_starters": 9.33
+   }
+  },
+  "2026-W51": {
+   "team_games": 110,
+   "starters_correct": 545,
+   "starters_total": 550,
+   "accuracy": 0.9909,
+   "perfect_lineups": 105,
+   "false_starters": 5,
+   "missed_starters": 5,
+   "by_cause": {
+    "NO_NEW_INFORMATION": 1,
+    "INJURY_NEWS_AFTER": 1,
+    "CONFIRMED_AFTER_SNAPSHOT": 0,
+    "SOURCE_ERROR": 3
+   },
+   "mean_abs_min_error_wrong_starters": 11.39,
+   "projected_only": {
+    "team_games": 4,
+    "starters_correct": 18,
+    "starters_total": 20,
+    "accuracy": 0.9,
+    "perfect_lineups": 2,
+    "false_starters": 2,
+    "missed_starters": 2,
+    "by_cause": {
+     "NO_NEW_INFORMATION": 1,
+     "INJURY_NEWS_AFTER": 1,
+     "CONFIRMED_AFTER_SNAPSHOT": 0,
+     "SOURCE_ERROR": 0
+    },
+    "mean_abs_min_error_wrong_starters": 4.26
+   }
+  },
+  "2026-W52": {
+   "team_games": 68,
+   "starters_correct": 334,
+   "starters_total": 340,
+   "accuracy": 0.9824,
+   "perfect_lineups": 62,
+   "false_starters": 6,
+   "missed_starters": 6,
+   "by_cause": {
+    "NO_NEW_INFORMATION": 3,
+    "INJURY_NEWS_AFTER": 0,
+    "CONFIRMED_AFTER_SNAPSHOT": 3,
+    "SOURCE_ERROR": 0
+   },
+   "mean_abs_min_error_wrong_starters": 8.79,
+   "projected_only": {
+    "team_games": 8,
+    "starters_correct": 34,
+    "starters_total": 40,
+    "accuracy": 0.85,
+    "perfect_lineups": 2,
+    "false_starters": 6,
+    "missed_starters": 6,
+    "by_cause": {
+     "NO_NEW_INFORMATION": 3,
+     "INJURY_NEWS_AFTER": 0,
+     "CONFIRMED_AFTER_SNAPSHOT": 3,
+     "SOURCE_ERROR": 0
+    },
+    "mean_abs_min_error_wrong_starters": 8.79
+   }
+  }
+ },
+ "impact_projected_minus_real": {
+  "FALSE_STARTER:AST": {
+   "n": 126,
+   "mean": 0.71
+  },
+  "FALSE_STARTER:MIN": {
+   "n": 126,
+   "mean": 8.62
+  },
+  "FALSE_STARTER:PTS": {
+   "n": 126,
+   "mean": 4.14
+  },
+  "FALSE_STARTER:REB": {
+   "n": 126,
+   "mean": 1.42
+  },
+  "MISSED_STARTER:AST": {
+   "n": 124,
+   "mean": -0.86
+  },
+  "MISSED_STARTER:MIN": {
+   "n": 124,
+   "mean": -8.93
+  },
+  "MISSED_STARTER:PTS": {
+   "n": 124,
+   "mean": -3.47
+  },
+  "MISSED_STARTER:REB": {
+   "n": 124,
+   "mean": -1.65
+  }
+ },
+ "largest_errors": [
+  {
+   "player_id": "P1630202",
+   "name": "Payton Pritchard",
+   "kind": "FALSE_STARTER",
+   "cause": "SOURCE_ERROR",
+   "proj_min": 37.64278833356316,
+   "real_min": 0.0,
+   "min_error": -37.64278833356316,
+   "proj": {
+    "PTS": 21.011,
+    "REB": 4.069,
+    "AST": 6.4242
+   },
+   "real": {
+    "PTS": 0,
+    "REB": 0,
+    "AST": 0
+   },
+   "game_id": "0022600368",
+   "date": "2026-12-16",
+   "team": "BOS",
+   "window": "15M",
+   "snapshot_created_at": "2026-12-16T23:53:46.984089+00:00"
+  },
+  {
+   "player_id": "P1630166",
+   "name": "Deni Avdija",
+   "kind": "FALSE_STARTER",
+   "cause": "INJURY_NEWS_AFTER",
+   "proj_min": 33.089158458256875,
+   "real_min": 0.0,
+   "min_error": -33.089158458256875,
+   "proj": {
+    "PTS": 22.4432,
+    "REB": 6.3684,
+    "AST": 5.404
+   },
+   "real": {
+    "PTS": 0,
+    "REB": 0,
+    "AST": 0
+   },
+   "game_id": "0022600254",
+   "date": "2026-11-17",
+   "team": "POR",
+   "window": "6H",
+   "snapshot_created_at": "2026-11-17T19:42:44.053324+00:00"
+  },
+  {
+   "player_id": "P203897",
+   "name": "Zach LaVine",
+   "kind": "FALSE_STARTER",
+   "cause": "INJURY_NEWS_AFTER",
+   "proj_min": 30.92740767645749,
+   "real_min": 0.0,
+   "min_error": -30.92740767645749,
+   "proj": {
+    "PTS": 17.0011,
+    "REB": 3.2853,
+    "AST": 2.8986
+   },
+   "real": {
+    "PTS": 0,
+    "REB": 0,
+    "AST": 0
+   },
+   "game_id": "0022600311",
+   "date": "2026-11-29",
+   "team": "SAC",
+   "window": "EVENT",
+   "snapshot_created_at": "2026-11-29T06:51:03.828033+00:00"
+  },
+  {
+   "player_id": "P1629627",
+   "name": "Zion Williamson",
+   "kind": "FALSE_STARTER",
+   "cause": "INJURY_NEWS_AFTER",
+   "proj_min": 30.48056368584884,
+   "real_min": 0.0,
+   "min_error": -30.48056368584884,
+   "proj": {
+    "PTS": 18.7688,
+    "REB": 5.2751,
+    "AST": 3.177
+   },
+   "real": {
+    "PTS": 0,
+    "REB": 0,
+    "AST": 0
+   },
+   "game_id": "0022600309",
+   "date": "2026-11-29",
+   "team": "NOP",
+   "window": "EVENT",
+   "snapshot_created_at": "2026-11-29T06:51:03.828033+00:00"
+  },
+  {
+   "player_id": "P1642349",
+   "name": "Ajay Mitchell",
+   "kind": "FALSE_STARTER",
+   "cause": "NO_NEW_INFORMATION",
+   "proj_min": 29.667743592204747,
+   "real_min": 0.0,
+   "min_error": -29.667743592204747,
+   "proj": {
+    "PTS": 15.8784,
+    "REB": 4.2038,
+    "AST": 3.5464
+   },
+   "real": {
+    "PTS": 0,
+    "REB": 0,
+    "AST": 0
+   },
+   "game_id": "0022600042",
+   "date": "2026-11-13",
+   "team": "OKC",
+   "window": "6H",
+   "snapshot_created_at": "2026-11-14T01:42:26.793779+00:00"
+  },
+  {
+   "player_id": "P1628404",
+   "name": "Josh Hart",
+   "kind": "FALSE_STARTER",
+   "cause": "INJURY_NEWS_AFTER",
+   "proj_min": 29.463810688096295,
+   "real_min": 0.0,
+   "min_error": -29.463810688096295,
+   "proj": {
+    "PTS": 9.7562,
+    "REB": 7.5605,
+    "AST": 3.898
+   },
+   "real": {
+    "PTS": 0,
+    "REB": 0,
+    "AST": 0
+   },
+   "game_id": "0022600307",
+   "date": "2026-11-29",
+   "team": "NYK",
+   "window": "EVENT",
+   "snapshot_created_at": "2026-11-29T06:51:03.828033+00:00"
+  },
+  {
+   "player_id": "P1631217",
+   "name": "Moussa Diabat\u00e9",
+   "kind": "FALSE_STARTER",
+   "cause": "INJURY_NEWS_AFTER",
+   "proj_min": 28.32672762261457,
+   "real_min": 0.0,
+   "min_error": -28.32672762261457,
+   "proj": {
+    "PTS": 9.6655,
+    "REB": 8.7786,
+    "AST": 2.3334
+   },
+   "real": {
+    "PTS": 0,
+    "REB": 0,
+    "AST": 0
+   },
+   "game_id": "0022600298",
+   "date": "2026-11-28",
+   "team": "CHA",
+   "window": "30M",
+   "snapshot_created_at": "2026-11-28T22:33:47.596436+00:00"
+  },
+  {
+   "player_id": "P1629130",
+   "name": "Duncan Robinson",
+   "kind": "FALSE_STARTER",
+   "cause": "INJURY_NEWS_AFTER",
+   "proj_min": 27.81452940227217,
+   "real_min": 0.0,
+   "min_error": -27.81452940227217,
+   "proj": {
+    "PTS": 14.1348,
+    "REB": 2.8921,
+    "AST": 2.5347
+   },
+   "real": {
+    "PTS": 0,
+    "REB": 0,
+    "AST": 0
+   },
+   "game_id": "0022600306",
+   "date": "2026-11-29",
+   "team": "DET",
+   "window": "EVENT",
+   "snapshot_created_at": "2026-11-29T06:51:03.828033+00:00"
+  },
+  {
+   "player_id": "P203110",
+   "name": "Draymond Green",
+   "kind": "FALSE_STARTER",
+   "cause": "NO_NEW_INFORMATION",
+   "proj_min": 26.390994789232693,
+   "real_min": 0.0,
+   "min_error": -26.390994789232693,
+   "proj": {
+    "PTS": 7.1595,
+    "REB": 4.5988,
+    "AST": 4.5892
+   },
+   "real": {
+    "PTS": 0,
+    "REB": 0,
+    "AST": 0
+   },
+   "game_id": "0022601223",
+   "date": "2026-12-10",
+   "team": "GSW",
+   "window": "30M",
+   "snapshot_created_at": "2026-12-11T02:34:09.305268+00:00"
+  },
+  {
+   "player_id": "P1631260",
+   "name": "AJ Green",
+   "kind": "FALSE_STARTER",
+   "cause": "NO_NEW_INFORMATION",
+   "proj_min": 31.4370776290553,
+   "real_min": 6.3,
+   "min_error": -25.137077629055298,
+   "proj": {
+    "PTS": 10.8221,
+    "REB": 3.612,
+    "AST": 2.4356
+   },
+   "real": {
+    "PTS": 0,
+    "REB": 0,
+    "AST": 0
+   },
+   "game_id": "0022600243",
+   "date": "2026-11-15",
+   "team": "MIL",
+   "window": "90M",
+   "snapshot_created_at": "2026-11-15T23:51:06.137441+00:00"
+  },
+  {
+   "player_id": "P1630188",
+   "name": "Jalen Smith",
+   "kind": "FALSE_STARTER",
+   "cause": "INJURY_NEWS_AFTER",
+   "proj_min": 23.96322532167125,
+   "real_min": 0.0,
+   "min_error": -23.96322532167125,
+   "proj": {
+    "PTS": 10.7066,
+    "REB": 6.5148,
+    "AST": 1.6567
+   },
+   "real": {
+    "PTS": 0,
+    "REB": 0,
+    "AST": 0
+   },
+   "game_id": "0022600235",
+   "date": "2026-11-14",
+   "team": "CHI",
+   "window": "6H",
+   "snapshot_created_at": "2026-11-14T19:48:10.941375+00:00"
+  },
+  {
+   "player_id": "P1631105",
+   "name": "Jalen Duren",
+   "kind": "FALSE_STARTER",
+   "cause": "SOURCE_ERROR",
+   "proj_min": 22.824243982068133,
+   "real_min": 0.0,
+   "min_error": -22.824243982068133,
+   "proj": {
+    "PTS": 13.94,
+    "REB": 7.414,
+    "AST": 2.2726
+   },
+   "real": {
+    "PTS": 0,
+    "REB": 0,
+    "AST": 0
+   },
+   "game_id": "0022600389",
+   "date": "2026-12-18",
+   "team": "DET",
+   "window": "15M",
+   "snapshot_created_at": "2026-12-19T00:24:32.315112+00:00"
+  },
+  {
+   "player_id": "P201599",
+   "name": "DeAndre Jordan",
+   "kind": "FALSE_STARTER",
+   "cause": "NO_NEW_INFORMATION",
+   "proj_min": 22.307115424371673,
+   "real_min": 0.0,
+   "min_error": -22.307115424371673,
+   "proj": {
+    "PTS": 6.7804,
+    "REB": 6.1368,
+    "AST": 1.7783
+   },
+   "real": {
+    "PTS": 0,
+    "REB": 0,
+    "AST": 0
+   },
+   "game_id": "0022600231",
+   "date": "2026-11-14",
+   "team": "NOP",
+   "window": "30M",
+   "snapshot_created_at": "2026-11-14T23:40:54.733413+00:00"
+  },
+  {
+   "player_id": "P1642271",
+   "name": "Kyle Filipowski",
+   "kind": "FALSE_STARTER",
+   "cause": "NO_NEW_INFORMATION",
+   "proj_min": 21.513160541261506,
+   "real_min": 0.0,
+   "min_error": -21.513160541261506,
+   "proj": {
+    "PTS": 10.207,
+    "REB": 6.5065,
+    "AST": 2.1254
+   },
+   "real": {
+    "PTS": 0,
+    "REB": 0,
+    "AST": 0
+   },
+   "game_id": "0022600257",
+   "date": "2026-11-17",
+   "team": "UTA",
+   "window": "90M",
+   "snapshot_created_at": "2026-11-18T02:36:57.491864+00:00"
+  },
+  {
+   "player_id": "P1626145",
+   "name": "Tyus Jones",
+   "kind": "FALSE_STARTER",
+   "cause": "NO_NEW_INFORMATION",
+   "proj_min": 31.498147832069126,
+   "real_min": 10.7,
+   "min_error": -20.798147832069127,
+   "proj": {
+    "PTS": 9.8316,
+    "REB": 3.2468,
+    "AST": 4.5579
+   },
+   "real": {
+    "PTS": 2,
+    "REB": 0,
+    "AST": 3
+   },
+   "game_id": "0022600313",
+   "date": "2026-11-30",
+   "team": "DEN",
+   "window": "15M",
+   "snapshot_created_at": "2026-11-30T23:49:01.602393+00:00"
+  }
+ ],
+ "generated_at": "2026-12-26T21:05:35+00:00",
+ "coverage_note": "Solo se califican partidos con box score oficial (marca de titular). Los posteriores al \u00faltimo box oficial no se pueden calificar todav\u00eda: cdn.nba.com rechaza a GitHub.",
+ "stack": "STACK_V2_ENV (Champion)"
+}

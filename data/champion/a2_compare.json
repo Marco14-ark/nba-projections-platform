@@ -1,0 +1,40 @@
+{
+ "shadow": "STACK_V16_A2_STARTERS",
+ "since": "2026-12-02T21:03:47.042641+00:00",
+ "rule": "Pre-registered (2 dic 2026, before any prospective result):\n  sample      team-games WITHOUT a confirmed official five in the Champion's last pregame snapshot, real starters known\n              (official box or verified post-game five), both models frozen before tip, game dates from the shadow's\n              first snapshot on.\n  success     starter accuracy >= Champion + 1 pp, game-clustered 95% CI of the paired difference above 0, perfect\n              fives not fewer, AND minutes and PTS mean |error| not worse (paired CI upper bound <= +0.10), with >= 30\n              games. Fewer games -> PENDING. Nothing is promoted automatically.\n  python scripts/eval/a2_compare.py OUT.json",
+ "team_games": 98,
+ "games": 49,
+ "starters": {
+  "champion": 0.902,
+  "a2": 0.9,
+  "diff": -0.002,
+  "ci95": [
+   -0.0245,
+   0.0204
+  ],
+  "perfect": {
+   "champion": 52,
+   "a2": 59
+  }
+ },
+ "paired_abs_error_a2_minus_champion": {
+  "MIN": {
+   "diff": 0.1126,
+   "ci95": [
+    -0.0275,
+    0.2657
+   ],
+   "n": 1061
+  },
+  "PTS": {
+   "diff": 0.0107,
+   "ci95": [
+    -0.0446,
+    0.069
+   ],
+   "n": 1061
+  }
+ },
+ "status": "DOES_NOT_MEET_CRITERIA",
+ "games_needed": 0
+}

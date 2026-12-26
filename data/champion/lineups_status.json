@@ -1,0 +1,29 @@
+{
+ "checked_at": "2026-12-26T23:36:19+00:00",
+ "provider": "highlightly",
+ "endpoint": "/lineups/{matchId}",
+ "state_meaning": "REPORTED: provider-reported five captured before tip (not an official confirmation)",
+ "results_used_today_calls": 0,
+ "used_today_calls": 19,
+ "daily_cap": 95,
+ "pregame_reserve": 10,
+ "pregame_due": 3,
+ "verification_due": 0,
+ "postgame_due": 0,
+ "state": "OK",
+ "calls_this_run": 4,
+ "errors": [],
+ "verification_postgame": {
+  "team_games": 40,
+  "exact_five": 40,
+  "starters_matched": 200,
+  "of": 200,
+  "fully_identified": 40,
+  "note": "post-game endpoint vs official box starters: correctness of the provider's five and of our player identification"
+ },
+ "pregame": {
+  "games_with_full_five_before_tip": 24,
+  "earliest_min_before_tip": 12.9,
+  "latest_min_before_tip": 0.1
+ }
+}

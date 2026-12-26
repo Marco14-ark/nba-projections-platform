@@ -1,0 +1,345 @@
+{
+ "generated_at": "2026-12-26T21:06:27+00:00",
+ "since": "2026-12-02T21:03:47.042641+00:00",
+ "note": "Descriptivo. El \u00fanico veredicto es a2_compare.json (criterio prerregistrado). Un quinteto exacto se cuenta por partido-equipo: cada partido NBA aporta dos. Los IC agrupan por partido NBA.",
+ "inventory": {
+  "games_with_tip_passed": 149,
+  "evaluated": 148,
+  "pending": 1,
+  "excluded": 0,
+  "pending_by_cause": {
+   "SIN_TITULARES_REALES_TODAVIA": 1
+  },
+  "excluded_by_cause": {},
+  "team_games_excluded_by_cause": {},
+  "pending_games": [
+   {
+    "game_id": "0022600439",
+    "date": "2026-12-26",
+    "cause": "SIN_TITULARES_REALES_TODAVIA",
+    "hours_since_tip": 0.6
+   }
+  ],
+  "excluded_games": []
+ },
+ "snapshot_minutes_before_tip": {
+  "CHAMPION": {
+   "median": 18.0,
+   "min": 2.5
+  },
+  "V11": {
+   "median": 137.9,
+   "min": 6.9
+  },
+  "A2": {
+   "median": 138.7,
+   "min": 7.1
+  }
+ },
+ "starters_projected_only": {
+  "nba_games": 49,
+  "team_games": 98,
+  "starter_slots": 490,
+  "CHAMPION": {
+   "correct": 442,
+   "accuracy": 0.902,
+   "perfect_fives": 52,
+   "games_both_fives_perfect": 13
+  },
+  "V11": {
+   "correct": 443,
+   "accuracy": 0.9041,
+   "perfect_fives": 56,
+   "games_both_fives_perfect": 13,
+   "diff_vs_champion_pp": 0.2,
+   "ci95_pp_by_game": [
+    -1.63,
+    2.04
+   ]
+  },
+  "A2": {
+   "correct": 441,
+   "accuracy": 0.9,
+   "perfect_fives": 59,
+   "games_both_fives_perfect": 16,
+   "diff_vs_champion_pp": -0.2,
+   "ci95_pp_by_game": [
+    -2.25,
+    1.84
+   ]
+  }
+ },
+ "starters_all": {
+  "nba_games": 148,
+  "team_games": 296,
+  "starter_slots": 1480,
+  "CHAMPION": {
+   "correct": 1427,
+   "accuracy": 0.9642,
+   "perfect_fives": 245,
+   "games_both_fives_perfect": 107
+  },
+  "V11": {
+   "correct": 1341,
+   "accuracy": 0.9061,
+   "perfect_fives": 171,
+   "games_both_fives_perfect": 46,
+   "diff_vs_champion_pp": -5.81,
+   "ci95_pp_by_game": [
+    -7.16,
+    -4.46
+   ]
+  },
+  "A2": {
+   "correct": 1342,
+   "accuracy": 0.9068,
+   "perfect_fives": 178,
+   "games_both_fives_perfect": 51,
+   "diff_vs_champion_pp": -5.74,
+   "ci95_pp_by_game": [
+    -7.16,
+    -4.39
+   ]
+  }
+ },
+ "projections_same_players": {
+  "MIN": {
+   "n_player_games": 3210,
+   "CHAMPION": {
+    "mae": 4.62,
+    "bias": -0.861,
+    "cover80": 0.799
+   },
+   "V11": {
+    "mae": 4.815,
+    "bias": -1.266,
+    "cover80": 0.786,
+    "mae_diff_vs_champion": 0.194,
+    "ci95_by_game": [
+     0.1135,
+     0.2691
+    ]
+   },
+   "A2": {
+    "mae": 4.857,
+    "bias": -1.309,
+    "cover80": 0.783,
+    "mae_diff_vs_champion": 0.237,
+    "ci95_by_game": [
+     0.1591,
+     0.3179
+    ]
+   }
+  },
+  "FGA": {
+   "n_player_games": 3210,
+   "CHAMPION": {
+    "mae": 2.554,
+    "bias": -0.236,
+    "cover80": 0.854
+   },
+   "V11": {
+    "mae": 2.571,
+    "bias": -0.376,
+    "cover80": 0.854,
+    "mae_diff_vs_champion": 0.017,
+    "ci95_by_game": [
+     -0.0131,
+     0.0453
+    ]
+   },
+   "A2": {
+    "mae": 2.578,
+    "bias": -0.389,
+    "cover80": 0.85,
+    "mae_diff_vs_champion": 0.024,
+    "ci95_by_game": [
+     -0.0057,
+     0.0539
+    ]
+   }
+  },
+  "3PA": {
+   "n_player_games": 3210,
+   "CHAMPION": {
+    "mae": 1.504,
+    "bias": -0.157,
+    "cover80": 0.897
+   },
+   "V11": {
+    "mae": 1.508,
+    "bias": -0.215,
+    "cover80": 0.896,
+    "mae_diff_vs_champion": 0.004,
+    "ci95_by_game": [
+     -0.0108,
+     0.0193
+    ]
+   },
+   "A2": {
+    "mae": 1.507,
+    "bias": -0.223,
+    "cover80": 0.895,
+    "mae_diff_vs_champion": 0.004,
+    "ci95_by_game": [
+     -0.0115,
+     0.0185
+    ]
+   }
+  },
+  "FTA": {
+   "n_player_games": 3210,
+   "CHAMPION": {
+    "mae": 1.611,
+    "bias": -0.097,
+    "cover80": 0.902
+   },
+   "V11": {
+    "mae": 1.607,
+    "bias": -0.132,
+    "cover80": 0.898,
+    "mae_diff_vs_champion": -0.003,
+    "ci95_by_game": [
+     -0.0113,
+     0.0046
+    ]
+   },
+   "A2": {
+    "mae": 1.609,
+    "bias": -0.135,
+    "cover80": 0.899,
+    "mae_diff_vs_champion": -0.002,
+    "ci95_by_game": [
+     -0.01,
+     0.0064
+    ]
+   }
+  },
+  "PTS": {
+   "n_player_games": 3210,
+   "CHAMPION": {
+    "mae": 4.403,
+    "bias": -0.267,
+    "cover80": 0.826
+   },
+   "V11": {
+    "mae": 4.403,
+    "bias": -0.447,
+    "cover80": 0.824,
+    "mae_diff_vs_champion": -0.0,
+    "ci95_by_game": [
+     -0.0404,
+     0.0379
+    ]
+   },
+   "A2": {
+    "mae": 4.415,
+    "bias": -0.461,
+    "cover80": 0.822,
+    "mae_diff_vs_champion": 0.012,
+    "ci95_by_game": [
+     -0.0275,
+     0.0514
+    ]
+   }
+  }
+ },
+ "p_dnp_calibration": {
+  "CHAMPION": {
+   "n": 2303,
+   "brier": 0.089,
+   "mean_p": 0.155,
+   "observed": 0.155,
+   "bins": [
+    {
+     "band": "0.0-0.1",
+     "n": 1525,
+     "mean_p": 0.014,
+     "observed": 0.024
+    },
+    {
+     "band": "0.1-0.3",
+     "n": 271,
+     "mean_p": 0.19,
+     "observed": 0.24
+    },
+    {
+     "band": "0.3-0.6",
+     "n": 297,
+     "mean_p": 0.44,
+     "observed": 0.428
+    },
+    {
+     "band": "0.6-1.0",
+     "n": 210,
+     "mean_p": 0.731,
+     "observed": 0.614
+    }
+   ]
+  },
+  "V11": {
+   "n": 2303,
+   "brier": 0.0902,
+   "mean_p": 0.159,
+   "observed": 0.155,
+   "bins": [
+    {
+     "band": "0.0-0.1",
+     "n": 1528,
+     "mean_p": 0.015,
+     "observed": 0.024
+    },
+    {
+     "band": "0.1-0.3",
+     "n": 263,
+     "mean_p": 0.195,
+     "observed": 0.247
+    },
+    {
+     "band": "0.3-0.6",
+     "n": 287,
+     "mean_p": 0.443,
+     "observed": 0.422
+    },
+    {
+     "band": "0.6-1.0",
+     "n": 225,
+     "mean_p": 0.732,
+     "observed": 0.604
+    }
+   ]
+  },
+  "A2": {
+   "n": 2303,
+   "brier": 0.0921,
+   "mean_p": 0.157,
+   "observed": 0.155,
+   "bins": [
+    {
+     "band": "0.0-0.1",
+     "n": 1539,
+     "mean_p": 0.014,
+     "observed": 0.027
+    },
+    {
+     "band": "0.1-0.3",
+     "n": 258,
+     "mean_p": 0.196,
+     "observed": 0.252
+    },
+    {
+     "band": "0.3-0.6",
+     "n": 288,
+     "mean_p": 0.444,
+     "observed": 0.424
+    },
+    {
+     "band": "0.6-1.0",
+     "n": 218,
+     "mean_p": 0.734,
+     "observed": 0.592
+    }
+   ]
+  }
+ }
+}
