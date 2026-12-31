@@ -83,3 +83,10 @@ Un traspaso o una ausencia oficial que el último snapshot no usó provoca una r
   PRA 4,000→3,977 [−0,038, −0,008]; FGA 1,786→1,770 [−0,024, −0,009]; AST, FTA, 3PA y 3PM sin cambio significativo.
 - Descartado: el mismo ajuste en asistencias (`ast_gamma`); mejoraba la media pero empeoraba a los máximos anotadores.
 - `config_news` vigila ahora también los ajustes de reparto.
+- Prueba de sensibilidad (estrella = más minutos × uso; ausencias oficiales reales, 213 partidos-equipo de 2025-26 y 255 de nov–dic 2026):
+  el cambio medio de los compañeros coincide con el real (PTS 8,91→10,51 previsto, 10,39 real). A los de uso ≥25 % les faltaban ~0,5 FGA
+  y ~0,4–0,5 PTS sin la estrella; con V58 el error queda entre −0,2 y +0,1.
+- Límite conocido: a los más beneficiados (subida prevista >3 PRA) se les suma 4,5 y ganan 3,0–3,4. `start_mix` con potencia 2 se probó en
+  2025-26 y apenas lo cambia; no se activó.
+- Titulares que vuelven tras ≥5 partidos fuera: minutos previstos 25,0 y 25,8, reales 24,4 y 24,0 (5–9 partidos); solo el 47–69 % sale de
+  titular. Sus minutos bajos son correctos y no se corrigen.
