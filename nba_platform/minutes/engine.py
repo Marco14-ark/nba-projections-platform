@@ -97,8 +97,12 @@ class MinutesConfig:
     start_recent_weight: float = 0.5
     # V41 rule A2 (shadow only): recency weights decay**k over those last N active games (1.0 = equal weights, V23)
     start_recent_decay: float = 1.0
+    # V57 (V18-B only): the "who starts when X is out" rate is learned from few games, some of which the player himself missed
+    # or came back from. A regular starter (start rate >= 0.5) keeps at least his usual score: one more absence never benches him.
+    start_floor: bool = False
     _V10_DEFAULTS = {"start_mix": False, "start_mix_power": 2.0, "proj_weight": "var", "return_model": "ramp",
-                     "start_recent_games": 0, "start_recent_weight": 0.5, "start_recent_decay": 1.0}
+                     "start_recent_games": 0, "start_recent_weight": 0.5, "start_recent_decay": 1.0,
+                     "start_floor": False}
 
     def digest(self) -> str:
         d = asdict(self)
@@ -399,7 +403,9 @@ class MinutesEngine:
                 c = g[(g["team_id"] == team_id) & g["active"] & g["game_id"].isin(cond_games)]
                 if c["w"].sum() > 0:
                     cr = float((c["w"] * c["started"]).sum() / (c["w"].sum() + 0.5))
-                    base = 0.75 * cr + 0.25 * base
+                    usual, base = base, 0.75 * cr + 0.25 * base
+                    if self.cfg.start_floor and usual >= 0.5:
+                        base = max(base, usual)
             if base < 0.5:
                 for j in unseen:
                     base += 0.3 * self._similarity(pid, j) * min(1.0, rot.get(pid, 0.0) / 20.0)

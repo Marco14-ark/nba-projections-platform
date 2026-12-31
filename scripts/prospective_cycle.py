@@ -97,7 +97,9 @@ SHADOWS = {"STACK_V3_SIGMA": {"sigma_dof_correct": True, "sigma_dof_scope": "sta
            # V51 V18-B challenger (shadow only, pre-registered vs V14): V18 but the 3-point share of FGA keeps the LEAGUE
            # prior (V18 regressed 3PA). Full Monte Carlo walk-forward, exploratory 254 games (selection rule passed) and
            # 2025-26 holdout 209 games: PTS MAE -0.017..-0.029, 3PA no longer worse. Champion minutes.
-           "STACK_V18B_ROLE": {}}
+           # V57 start_floor: a regular starter is not benched because one more teammate is out. Walk-forward, team-games where
+           # the five changes: minutes MAE 7.45 -> 5.67 [-2.76, -0.79] of the players moved, PRA CRPS -0.11 [-0.22, -0.01] (all).
+           "STACK_V18B_ROLE": {"start_floor": True}}
 sys.path.insert(0, os.path.join(ROOT, "scripts", "ci"))
 from urgent import MAIN_STACK, active_shadows, freeze_order, urgent_shadows  # noqa: E402
 SHADOW_ARGS = {"STACK_V12_LINEUPS": ["--reported-lineups", os.path.join(D, "live", "lineups_reported.json")],

@@ -64,3 +64,9 @@ Un traspaso o una ausencia oficial que el último snapshot no usó provoca una r
 - **Créditos de The Odds API.** El plan V37 compraba líneas hasta 24 h antes; una cuota vale 90 minutos, así que caducaban antes del
   partido. Ahora solo se gasta en los últimos 95 minutos, una vez por partido y mercado: PTS, luego REB, AST, 3PM y PRA.
   El margen de seguridad baja con los días que quedan del mes y manda el contador del propio proveedor.
+- **Titulares cuando falta otro.** El motor aprende quién sale de inicio «cuando falta X» con pocos partidos. Con Hunter fuera, Keegan
+  Murray pasaba al banquillo (26,4 → 18,4 min). Ahora un titular habitual conserva al menos su puntuación normal (`start_floor`, solo V18-B).
+  Prueba hacia delante con historial completo, 94 partidos de nov-dic en los que cambia el quinteto (periodo de confirmación):
+  MAE de minutos 5,32 → 5,00 [−0,49, −0,13]; CRPS de PRA 4,27 → 4,16 [−0,22, −0,01]; AST y FGA también mejoran; PTS y REB sin
+  diferencia clara. Quintetos acertados 87,8 % → 89,1 % (818 equipos-partido). En 2025-26 la dirección es la misma, sin significación.
+  La alternativa «últimos 5 partidos» también mejora y acierta más titulares, pero cambia muchos más partidos: queda como mejora aparte.

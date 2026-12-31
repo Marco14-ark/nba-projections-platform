@@ -246,3 +246,28 @@ def test_new_evidence_re_evaluates_the_game_once(tmp_path, monkeypatch):
     ctx["v"] = json.dumps({"availability_adjustments": adj})
     assert not ap.evidence_news(g, now)                                     # already used
     assert not Autopilot(s).evidence_news(g, now)                           # never the Champion
+
+
+# ------------------------------------------------------------------ V57 starters: one more absence never benches a regular
+def test_start_floor_keeps_a_regular_starter_and_leaves_the_champion_digest_alone():
+    import pandas as pd
+    from nba_platform.minutes.engine import MinutesConfig, MinutesEngine
+    assert MinutesConfig(start_floor=False).digest() == MinutesConfig().digest() != MinutesConfig(start_floor=True).digest()
+    rows, games = [], []
+    for k in range(20):
+        d, gid = f"2026-11-{k + 1:02d}", f"G{k}"
+        games.append({"game_id": gid, "game_date_et": d, "home_team_id": 1, "away_team_id": 2, "home_score": 110, "away_score": 100 + k % 7, "periods": 4})
+        for t in (1, 2):
+            for i in range(9):
+                p = f"T{t}P{i}"
+                out = t == 1 and p == "T1P0" and k in (17, 18)                   # the star misses two games ...
+                back = t == 1 and k in (17, 18)                                  # ... in which P1 came off the bench (just back)
+                started = (i < 5 or (back and i in (5, 6))) and not out and not (back and i == 1)
+                rows.append({"game_id": gid, "player_id": p, "team_id": t, "game_date_et": d, "started": int(started), "played": int(not out),
+                             "minutes": 0 if out else 34 if started else 14, "not_playing_reason": "INACTIVE_INJURY" if out else None})
+    L, G_ = pd.DataFrame(rows), pd.DataFrame(games)
+    av = [f"T1P{i}" for i in range(1, 9)]
+    old = MinutesEngine(L, G_, "2026-11-25").start_scores(1, av)
+    new = MinutesEngine(L, G_, "2026-11-25", MinutesConfig(start_floor=True)).start_scores(1, av)
+    assert old["T1P1"] < 0.5 <= new["T1P1"]
+    assert all(new[p] == old[p] for p in ("T1P7", "T1P8"))
