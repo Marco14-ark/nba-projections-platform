@@ -55,3 +55,12 @@ Un traspaso o una ausencia oficial que el último snapshot no usó provoca una r
 * Rebotes de estrellas: +0,37 [+0,08, +0,67] por encima de lo real. Queda señalado; corregirlo exige validación previa.
 * No hay ventaja demostrada sobre las casas: ningún mercado se marca como VALOR.
 * Los cambios de entrenador solo se muestran; el modelo no tiene un factor de entrenador.
+
+## V57 · traspasos comprobados y créditos cerca del partido (31-dic-2026)
+
+- **Traspasos.** Una cita encontrada en Wikipedia ya no mueve a nadie. Solo se aplican los movimientos cuyo comunicado de NBA.com
+  se abrió y se leyó (`nba_platform/roster/verified_releases.json`) o los que ya muestra un acta o un reporte oficial de lesiones.
+  Los demás se quedan en su equipo, con la precaución `B_TRADE_UNCONFIRMED`.
+- **Créditos de The Odds API.** El plan V37 compraba líneas hasta 24 h antes; una cuota vale 90 minutos, así que caducaban antes del
+  partido. Ahora solo se gasta en los últimos 95 minutos, una vez por partido y mercado: PTS, luego REB, AST, 3PM y PRA.
+  El margen de seguridad baja con los días que quedan del mes y manda el contador del propio proveedor.

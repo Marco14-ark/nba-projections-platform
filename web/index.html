@@ -2756,7 +2756,7 @@ function bindPropsTab(d) {
 const REL_TXT = { A_REFRESH_PENDING: "toca recalcular: se muestra el último pronóstico congelado", A_FORECAST_OUTDATED: "pronóstico sin evaluar en la ventana actual", A_INJURY_NOT_INCORPORATED: "lesión oficial aún no incorporada",
   A_STATS_INCOMPLETE: "faltan partidos recientes en las estadísticas", A_SCHEDULE_STALE: "calendario guardado antiguo", A_ROSTER_STALE: "plantillas antiguas",
   B_ROSTER_CONFLICT: "conflicto de plantilla", B_PLAYER_STATUS_CHANGED: "cambió su estatus", B_DOUBTFUL_PARTICIPATION: "en duda en el reporte oficial",
-  B_CONDITIONAL: "depende de jugadores en duda", C_NO_PREGAME_SNAPSHOT: "sin snapshot previo", C_NO_DISTRIBUTION: "sin simulación completa",
+  B_TRADE_UNCONFIRMED: "traspaso anunciado sin confirmar", B_CONDITIONAL: "depende de jugadores en duda", C_NO_PREGAME_SNAPSHOT: "sin snapshot previo", C_NO_DISTRIBUTION: "sin simulación completa",
   C_INCONSISTENT_MARKETS: "mercados inconsistentes", C_PARTIAL_DATA: "datos parciales", C_INJURY_REPORT_MISSING: "falta el reporte oficial de lesiones",
   C_SCENARIO_APPROX: "un jugador en duda no se modeló como escenario",
   D_QUOTE_REJECTED: "cuota rechazada", D_STALE_QUOTE: "cuota de hace más de 90 min", D_MIXED_CAPTURE: "Over y Under de momentos distintos", D_ABNORMAL_MOVE: "movimiento de línea sin verificar",
@@ -2823,7 +2823,7 @@ async function viewTeams() {
   if ((location.hash.slice(1) || "") !== "teams") return;
   if (!T?.teams) { $("#app").innerHTML = `<div class="page-h"><h2>Equipos</h2></div><div class="empty">El informe de equipos aún no se ha publicado.</div>`; return; }
   const tris = Object.keys(T.teams).sort(), day = s => s ? s.slice(0, 10).split("-").reverse().slice(0, 2).join("/") : "—";
-  const mv = T.moves || [], rep = mv.filter(m => m.reported && !m.official && !m.first_box), cut = mv.filter(m => m.kind === "WAIVED" && !m.first_box), done = mv.filter(m => !rep.includes(m) && !cut.includes(m));
+  const mv = T.moves || [], rep = mv.filter(m => m.kind === "TRADE" && !m.official && !m.first_box), cut = mv.filter(m => m.kind === "WAIVED" && !m.first_box), done = mv.filter(m => !rep.includes(m) && !cut.includes(m));
   const KIND = { TRADE: "Traspaso", WAIVED: "Cortado", BOX: "Cambio de equipo" };
   const mrow = m => `<tr><td>${esc(m.player)}</td><td>${esc(m.from || "—")} → ${esc(m.to || "—")}</td><td>${esc(m.kind === "WAIVED" && m.first_box ? "Cortado y fichado" : KIND[m.kind] || "Cambio de equipo")}</td><td class="n">${day(m.announced)}</td><td class="n">${day(m.last_box)}</td><td class="n">${day(m.first_box)}</td></tr>`;
   const row = (lab, x) => x ? `<tr><td>${lab}${x.games ? ` <span class="small muted">${x.games} part.</span>` : ""}</td>${TSTY.map(([k]) => `<td class="n">${f1(x[k])}</td>`).join("")}</tr>` : "";
@@ -2842,7 +2842,7 @@ async function viewTeams() {
     <div class="mchips2" role="group" aria-label="Equipo" style="flex-wrap:wrap">${tris.map(x => `<button data-tt="${x}">${x}</button>`).join("")}</div>
     <div id="tdet"></div>
     <h3>Movimientos de la temporada (${done.length})</h3><div class="table-wrap"><table>${th}<tbody>${done.map(mrow).join("") || `<tr><td colspan="6" class="muted">Ninguno.</td></tr>`}</tbody></table></div>
-    ${rep.length ? `<h3>Informados, aún no oficiales</h3><div class="note">El modelo no los aplica hasta que se confirmen.</div><div class="table-wrap"><table>${th}<tbody>${rep.map(mrow).join("")}</tbody></table></div>` : ""}
+    ${rep.length ? `<h3>Informados, aún no oficiales</h3><div class="note">El modelo no los aplica hasta leer el comunicado oficial o ver al jugador en un acta o reporte de la liga. Mientras tanto, sus props llevan precaución.</div><div class="table-wrap"><table>${th}<tbody>${rep.map(mrow).join("")}</tbody></table></div>` : ""}
     ${cut.length ? `<details><summary class="small">Jugadores cortados (${cut.length})</summary><div class="table-wrap"><table>${th}<tbody>${cut.map(mrow).join("")}</tbody></table></div></details>` : ""}
     <div class="small muted">Los cambios de equipo se comprueban con las actas oficiales de los partidos. Traspasos anunciados, cortes y fechas: <a href="https://en.wikipedia.org/wiki/2026%E2%80%9327_NBA_season" target="_blank" rel="noopener">Wikipedia</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>${T.transactions_captured_at ? `, consultada ${tfmt(T.transactions_captured_at)}` : ""}. «Ritmo» son posesiones por partido.${T.coaches?.length ? ` Cambios de entrenador: ${T.coaches.map(c => esc(`${c.team || ""} ${c.coach || c.name || ""}`)).join(" · ")} (informativo: el modelo no tiene un factor de entrenador).` : ""}</div>`;
   document.querySelectorAll("[data-tt]").forEach(b => b.onclick = () => { S.tsel = b.dataset.tt; draw(); });

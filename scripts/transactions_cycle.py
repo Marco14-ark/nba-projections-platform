@@ -5,7 +5,7 @@ import gzip, json, os, sys, urllib.request
 from datetime import datetime, timezone
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
-from nba_platform.roster.transactions import parse, resolve  # noqa: E402
+from nba_platform.roster.transactions import parse, resolve, verify  # noqa: E402
 D = os.environ.get("NBA_DATA_DIR", "/home/claude/data")
 OUT = os.path.join(D, "live", "transactions.json")
 PAGE = "List_of_2026%E2%80%9327_NBA_season_transactions"
@@ -30,6 +30,10 @@ def players_from_boxes(path):
 def main():
     now = datetime.now(timezone.utc)
     old = json.load(open(OUT)) if os.path.exists(OUT) else None
+    if old:                                     # the list of releases read may have changed since the file was written
+        old["events"] = verify(old["events"])
+        json.dump(old, open(OUT + ".tmp", "w"), ensure_ascii=False)
+        os.replace(OUT + ".tmp", OUT)
     if old and "--force" not in sys.argv and (now - datetime.fromisoformat(old["captured_at"])).total_seconds() < 3 * 3600:
         print(json.dumps({"kept": old["captured_at"], "events": len(old["events"])}))
         return
@@ -49,7 +53,7 @@ def main():
            "revision": j.get("revid"), "official_source": False, **res}
     json.dump(out, open(OUT + ".tmp", "w"), ensure_ascii=False)
     os.replace(OUT + ".tmp", OUT)
-    print(json.dumps({"events": len(res["events"]), "applied_when_official": sum(e["official"] for e in res["events"]),
+    print(json.dumps({"events": len(res["events"]), "release_read": sum(e["official"] for e in res["events"]), "cited_only": sum(e["cited"] and not e["official"] for e in res["events"]),
                       "reported_only": sum(e["reported"] for e in res["events"]), "unresolved": len(res["unresolved"])}))
 
 

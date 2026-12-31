@@ -227,7 +227,8 @@ availability_fn = None
 if a.availability_evidence:
     from nba_platform.pipeline.availability import make_availability_fn
     _tx = json.load(open(a.availability_evidence)) if os.path.exists(a.availability_evidence) else {}
-    availability_fn = make_availability_fn(s, _tx.get("events") or [])
+    from nba_platform.roster.transactions import verify
+    availability_fn = make_availability_fn(s, verify(_tx.get("events") or []))
 play_rates.source = "own_archive|PLAY_RATES_HIST"
 pilot = Autopilot(s, cfg=MinutesConfig(**json.loads(a.minutes_cfg)), n_sims=a.sims, with_sim=True, sim_n=a.sims, anchor_margin_fn=anchor,
                   play_rates_fn=play_rates,

@@ -34,6 +34,7 @@ TXT = {
     "B_ROSTER_CONFLICT": "el jugador aparece en otro equipo o sin registro oficial",
     "B_PLAYER_STATUS_CHANGED": "cambió el estatus del jugador después del pronóstico",
     "B_DOUBTFUL_PARTICIPATION": "designación oficial de duda (questionable/doubtful)",
+    "B_TRADE_UNCONFIRMED": "traspaso anunciado sin confirmación oficial",
     "B_CONDITIONAL": "depende de jugadores en duda sin probabilidad justificada (escenarios)",
     "C_NO_PREGAME_SNAPSHOT": "sin snapshot previo al inicio",
     "C_NO_DISTRIBUTION": "sin simulación completa para este mercado",

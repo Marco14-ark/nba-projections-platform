@@ -7,7 +7,7 @@
    played since, and the reason is not one that usually ends in one game (illness, rest, personal, return to competition).
    Frozen snapshots, Nov / Dec: 12.2% / 12.8% of those players played; minutes MAE 8.46 -> 2.49 / 7.84 -> 2.42.
 2. TEAM_CHANGE  The player's team is the one of the newest official evidence: his last official box, a later official injury
-   report that lists him under another team, or a dated trade / waiver that cites NBA.com (nba_platform/roster/transactions.py).
+   report that lists him under another team, or a trade / waiver whose NBA.com release was read (nba_platform/roster/transactions.py).
    It only fills the days between the move and his first box with the new team; a later box always wins.
    A trade counts from the day AFTER it (on 2026-12-16 Dunn and Hachimura still played for the team that traded them that
    day), and he is not projected to play for the new team until two days after it (both sat out on the 17th).

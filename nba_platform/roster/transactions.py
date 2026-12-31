@@ -2,21 +2,28 @@
 
 Why this source: stats.nba.com refuses the cloud runner, so a trade was only seen in the first official box after it. The
 page is free, its API allows automated reads, and every row cites the announcement. It is NOT an official source, so:
-  * an event is `official` only when its row has a date AND cites nba.com; "Reported" trades are kept, never applied;
+  * a row that cites nba.com is only `cited`. An event is `official` (the only kind the model applies) when the team release
+    itself was opened and read: nba_platform/roster/verified_releases.json. "Reported" trades are kept, never applied;
+  * until then the player stays with his team and his projections carry a caution (`pending_trades`); the league's next box or
+    injury report moves him without any of this;
   * names must match exactly one player id of the official boxes;
   * the model uses an event only if it leaves from the team the player is officially on (pipeline/availability.py), and the
     next official box always wins.
 Text under CC BY-SA 4.0 (attributed on the page); only facts (player, teams, date, NBA.com link) are stored."""
 from __future__ import annotations
 
+import json
+import os
 import re
-from datetime import date
+from datetime import date, timedelta
 
 from ..core.names import name_key_from_full
 from ..sources.teams import TEAMS
 
 SEASON_START_YEAR = 2026
 MONTHS = {m: i for i, m in enumerate(("January February March April May June July August September October November December").split(), 1)}
+VERIFIED = os.path.join(os.path.dirname(os.path.abspath(__file__)), "verified_releases.json")
+PENDING_DAYS = 21         # an announced trade the league never reflected stops cautioning the player after this
 TEAM_BY_NAME = {f"{t[2]} {t[3]}".lower(): t[0] for t in TEAMS}
 TEAM_BY_NAME.setdefault("los angeles clippers", TEAM_BY_NAME.get("la clippers"))
 TEAM_BY_NAME.setdefault("la clippers", TEAM_BY_NAME.get("los angeles clippers"))
@@ -91,7 +98,7 @@ def parse(wikitext: str) -> dict:
         for t, ns in got:
             for n in ns:
                 trades.append({"kind": "TRADE", "date": when, "name": n, "to_team": t, "teams": [x for x, _ in got],
-                               "ref": ref, "official": bool(when and ref and not reported), "reported": reported})
+                               "ref": ref, "cited": bool(when and ref and not reported), "reported": reported})
     sec = _section(wikitext, "Waived")
     d, left = None, 0
     for row in re.split(r"^\|-.*$", sec, flags=re.M):
@@ -111,7 +118,7 @@ def parse(wikitext: str) -> dict:
         t, ref = _team(clean), _nba_ref(row)
         if t:
             waived.append({"kind": "WAIVED", "date": when, "name": " ".join(x.strip() for x in who[0]), "from_team": t, "to_team": None,
-                           "ref": ref, "official": bool(when and ref)})
+                           "ref": ref, "cited": bool(when and ref)})
     sec = _section(wikitext, "Head coaching changes")
     k = max(sec.find(";In-season"), sec.find("In-season"))
     for row in re.split(r"^\|-.*$", sec[k:], flags=re.M) if k >= 0 else []:
@@ -149,5 +156,31 @@ def resolve(parsed: dict, players: list[dict], since: str = "2026-10-15") -> dic
             unresolved.append({"name": e["name"], "kind": e["kind"], "date": e["date"], "candidates": 1, "why": "origin team unknown"})
             continue
         events.append({"kind": e["kind"], "date": e["date"], "player_id": c[0]["player_id"], "player": c[0]["name"], "from_team": frm,
-                       "to_team": e["to_team"], "official": e["official"], "reported": bool(e.get("reported")), "ref": e["ref"]})
-    return {"events": sorted(events, key=lambda x: (x["date"] or "9999", x["player_id"])), "unresolved": unresolved, "coaches": parsed["coaches"]}
+                       "to_team": e["to_team"], "cited": e["cited"], "reported": bool(e.get("reported")), "ref": e["ref"]})
+    return {"events": verify(sorted(events, key=lambda x: (x["date"] or "9999", x["player_id"]))), "unresolved": unresolved, "coaches": parsed["coaches"]}
+
+
+def verify(events: list[dict], path: str = VERIFIED) -> list[dict]:
+    """Sets `official` from the releases that were read (player, teams and kind must match; the release gives the date)."""
+    tri = {t[1]: t[0] for t in TEAMS}
+    ok = {(r["kind"], name_key_from_full(n), tri[a], tri[b] if b else None): r
+          for r in json.load(open(path))["releases"] for n, a, b in r["moves"]}
+    out = []
+    for e in events:
+        r = ok.get((e["kind"], name_key_from_full(e["player"]), e["from_team"], e["to_team"]))
+        if r and e.get("date") and abs((date.fromisoformat(e["date"]) - date.fromisoformat(r["date"])).days) > 3:
+            r = None                                        # another move of the same player between the same teams
+        out.append({**e, "official": bool(r), **({"date": r["date"], "ref": r["url"], "reported": False} if r else {})})
+    return out
+
+
+def pending_trades(events: list[dict], team_now: dict, today: str) -> dict[str, dict]:
+    """player_id -> trade reported or announced that no official source read here confirms, while he is still with the old team."""
+    out = {}
+    for e in events:
+        if e["kind"] != "TRADE" or e.get("official") or team_now.get(e["player_id"], e["from_team"]) != e["from_team"]:
+            continue
+        seen = e.get("date") or (e.get("first_seen_at") or "")[:10]
+        if seen and seen >= (date.fromisoformat(today) - timedelta(days=PENDING_DAYS)).isoformat():
+            out[e["player_id"]] = e
+    return out

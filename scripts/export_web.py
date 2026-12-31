@@ -92,6 +92,12 @@ slate, player_refs = [], defaultdict(list)
 logs = pd.read_pickle(os.path.join(D, "real_logs_v3.pkl"))
 season = logs[logs.game_date_et >= "2026-10-01"]
 last_team = season.sort_values("game_date_et").groupby("player_id").team_id.last().to_dict()
+from nba_platform.roster.transactions import pending_trades as _pending_trades, verify as _verify_moves
+_tp = os.path.join(D, "live", "transactions.json")
+TX = json.load(open(_tp)) if os.path.exists(_tp) else None
+if TX:
+    TX["events"] = _verify_moves(TX["events"])
+PENDING_TRADES = _pending_trades((TX or {}).get("events") or [], last_team, NOW.date().isoformat())
 integrity = {"team_mismatch": [], "post_tip_snapshot": 0, "coherence_max_gap": 0.0}
 # ------------------------------------------------------------------ official roster evidence (by NBA personId)
 BOOK = RosterBook()
@@ -934,7 +940,7 @@ for g in games:
         for mk_ in pl["markets"]:
             q_ = best.get((pl["player_id"], mk_))
             codes = REL.prop_codes(gcodes, pl, mk_, forecast["validity"]["player_invalid"].get(pl["player_id"]), {"codes": q_[1]} if q_ else None,
-                                   own_status=own_all.get(pl["player_id"]), team_codes=fcl["team"].get(team_of.get(pl["player_id"])))
+                                   own_status=own_all.get(pl["player_id"]), team_codes=(fcl["team"].get(team_of.get(pl["player_id"])) or []) + (["B_TRADE_UNCONFIRMED"] if pl["player_id"] in PENDING_TRADES else []))
             st_ = REL.state_of(codes)
             ms_ = REL.market_state({"codes": q_[1]} if q_ else None)
             unc_ = REL.prop_uncertainty(pl, own_all.get(pl["player_id"]), lineup_ok[side_], fcl["uncertainty"])
@@ -1046,9 +1052,8 @@ json.dump(pl_index, open(os.path.join(OUT, "players", "index.json"), "w"), separ
 
 # ------------------------------------------------------------------ V56 teams: roster, moves and style of play
 from nba_platform.roster.team_report import build as _team_report
-_tp = os.path.join(D, "live", "transactions.json")
 json.dump({"generated_at": NOW.isoformat(timespec="seconds"),
-           **_team_report(c, season, TEAM, pname, json.load(open(_tp)) if os.path.exists(_tp) else None, NOW, TEAM_BOX_AT)},
+           **_team_report(c, season, TEAM, pname, TX, NOW, TEAM_BOX_AT)},
           open(os.path.join(OUT, "teams.json"), "w"), separators=(",", ":"), default=float)
 
 # ------------------------------------------------------------------ results (categories never mixed)

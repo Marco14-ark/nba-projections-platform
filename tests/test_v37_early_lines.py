@@ -1,45 +1,36 @@
-"""V37: player lines are looked for from 24 h before tip (free while empty), PTS first for every game, retried every 2 h,
-kept once captured, extras with the remaining per-game credits, PTS refreshed near tip only with spare credits."""
+"""V57: credits are only spent near tip, PTS first for every game, then extras inside the per-game share; empty checks are free.
+(Replaces the V37 plan, which bought lines up to 24 h before tip: they had expired when the game came.)"""
 import importlib
 import sys
 from datetime import datetime, timedelta, timezone
 
-from nba_platform.odds.budget import window_plan
+from nba_platform.odds.budget import month_pool, window_plan
 from nba_platform.odds.providers import FetchResult
 from nba_platform.odds.store import OddsStore
 
 EX = ["player_rebounds", "player_assists", "player_threes", "player_points_rebounds_assists"]
 
 
-def g(eid, tip_min, have=(), tried=None):
-    return {"eid": eid, "tip_min": tip_min, "have": set(have), "tried": tried or {}}
+def g(eid, tip_min, have=(), tried=None, spent=0):
+    return {"eid": eid, "tip_min": tip_min, "have": set(have), "tried": tried or {}, "spent": spent}
 
 
-def test_pts_first_for_every_game_then_lines_then_extras_in_order():
-    games = [g("A", 600), g("B", 700), g("C", 800)]
-    p = window_plan(games, budget=8, lines_done_today=False, lines_cost=3, extras=EX)
-    assert all(p["calls"][e][0] == "player_points" for e in "ABC") and p["game_lines"]
-    assert p["calls"]["A"] == ["player_points", "player_rebounds"] and p["calls"]["B"] == ["player_points", "player_rebounds"]
-    assert p["calls"]["C"] == ["player_points"] and p["spare"] == 0        # 8 - 3 PTS - 3 lines - 2 REB
+def test_nothing_is_bought_far_from_tip_and_pts_comes_first_for_every_near_game():
+    p = window_plan([g("A", 60), g("B", 85), g("C", 600)], 1.5, EX)
+    assert p["calls"] == {"A": ["player_points", "player_rebounds"], "B": ["player_points"]}        # 3 credits, C waits
+    assert window_plan([g("A", 60), g("B", 85)], 0.5, EX)["calls"] == {"A": ["player_points"]}
 
 
-def test_empty_checks_are_retried_every_two_hours_and_captured_lines_are_kept():
-    games = [g("A", 900, tried={"player_points": 30}),                     # checked 30 min ago, nothing posted yet: wait
-             g("B", 900, tried={"player_points": 130}),                    # checked 130 min ago: try again (free if empty)
-             g("C", 900, have={"player_points"}, tried={"player_points": 300})]   # captured: never bought again early
-    p = window_plan(games, budget=2, lines_done_today=True, lines_cost=3, extras=EX)
-    assert "A" not in p["calls"] and p["calls"]["B"] == ["player_points"]
-    assert p["reserved_pts"] == 2 and "player_points" not in p["calls"].get("C", [])
-    assert p["calls"].get("C") is None                                     # spare 0 after keeping a credit for A and B
+def test_a_market_is_bought_once_near_tip_and_an_empty_answer_is_asked_again():
+    assert window_plan([g("A", 25, have=["player_points", "player_rebounds"], spent=2)], 2.2, EX)["calls"] == {}
+    assert window_plan([g("A", 25, tried={"player_points": 60})], 1, EX)["calls"] == {"A": ["player_points"]}
+    assert window_plan([g("A", 25, tried={"player_points": 5})], 1, EX)["calls"] == {}
 
 
-def test_tight_budget_never_starves_pts_and_refresh_near_tip_only_with_spare():
-    p = window_plan([g("A", 600), g("B", 600)], budget=1, lines_done_today=False, lines_cost=3, extras=EX)
-    assert p["calls"] == {"A": ["player_points"], "B": ["player_points"]} and not p["game_lines"]   # empty checks are free
-    near = [g("A", 60, have={"player_points", "player_rebounds", "player_assists", "player_threes", "player_points_rebounds_assists"},
-              tried={"player_points": 400})]
-    assert window_plan(near, 1, True, 3, EX)["calls"] == {"A": ["player_points"]}
-    assert window_plan(near, 0.5, True, 3, EX)["calls"] == {}
+def test_the_last_credits_of_the_month_are_usable():
+    assert month_pool(500, 476, 24, 2, 1) == {"left": 24, "margin": 1, "pool": 21}                   # Dec 31: the old plan gave 0
+    assert month_pool(500, 0, None, 62, 31)["pool"] == 413
+    assert month_pool(500, 100, 30, 10, 5)["pool"] == 15                                             # the provider's counter wins
 
 
 class FakeTOA:
@@ -53,23 +44,25 @@ class FakeTOA:
         return self.evs, None
 
 
-def test_decide_looks_24h_ahead_and_counts_spend_per_event(monkeypatch, tmp_path):
+def test_decide_spends_near_tip_only_and_never_twice(monkeypatch, tmp_path):
     monkeypatch.setenv("NBA_DATA_DIR", str(tmp_path))
     sys.modules.pop("scripts.odds_cycle", None)
     oc = importlib.import_module("scripts.odds_cycle")
     now = datetime(2026, 12, 2, 14, 0, tzinfo=timezone.utc)
-    games = [{"game_id": f"G{i}", "tip_utc": (now + timedelta(hours=h)).isoformat(), "game_date_et": "2026-12-02", "status": 1,
-              "home_team_id": 1610612737 + i, "away_team_id": 1610612750 + i} for i, h in enumerate((10, 20, 30))]
+    games = [{"game_id": f"G{i}", "tip_utc": (now + timedelta(minutes=m)).isoformat(), "game_date_et": "2026-12-02", "status": 1,
+              "home_team_id": 1610612737 + i, "away_team_id": 1610612750 + i} for i, m in enumerate((87, 90, 600))]
     monkeypatch.setattr(oc, "match_event", lambda h, a, s, gs, t: (h, "MATCHED"))
-    prov = FakeTOA([("G0", "G0", "x", games[0]["tip_utc"]), ("G1", "G1", "x", games[1]["tip_utc"]), ("G2", "G2", "x", games[2]["tip_utc"])])
+    prov = FakeTOA([(x["game_id"], x["game_id"], "x", x["tip_utc"]) for x in games])
     st = OddsStore()
     go, calls, why, b = oc.toa_decide(prov, st, games, games, None, now)
-    assert set(calls) == {"G0", "G1"} and b["window_games"] == 2           # the game 30 h away waits
-    assert all(v[0] == "player_points" for v in calls.values()) and go
-    r = FetchResult("the_odds_api", "v4/odds", (now + timedelta(minutes=5)).isoformat(), 200, True, n_events=1,
-                    headers={"calls": [{"type": "props", "event": "G0", "cost": 2}]})
-    r.markets_checked = [("G0", "PTS"), ("G0", "REB")]
-    st.record(r, [], [{"provider_event_id": "G0", "game_id": "G0", "match_status": "MATCHED"}])
-    assert st.event_spend("the_odds_api", "G0") == 2 and st.props_spend_since("the_odds_api", now.isoformat()) == 2
-    _, calls2, _, b2 = oc.toa_decide(prov, st, games, games, None, now + timedelta(minutes=30))
-    assert "G0" not in calls2 and b2["spent_on_window_games"] == 2         # checked 25 min ago, nothing posted: wait 2 h
+    assert set(calls) == {"G0", "G1"} and all(v[0] == "player_points" for v in calls.values())
+    assert go                                                               # two games near now, one later: the sweep goes now
+    assert oc.toa_decide(prov, st, games, games, None, now - timedelta(hours=2))[:3] == (False, {}, "NO_GAMES_NEAR_TIP")
+    r = FetchResult("the_odds_api", "v4/odds", (now + timedelta(minutes=1)).isoformat(), 200, True, n_events=1,
+                    headers={"calls": [{"type": "props", "event": "G0", "cost": 1}]})
+    r.markets_checked = [("G0", "PTS"), ("G1", "PTS")]
+    quote = {"provider": "the_odds_api", "book": "b", "provider_event_id": "G0", "game_id": "G0", "kind": "PLAYER", "market": "PTS", "player_key": "x",
+             "side": "over", "line": 20.5, "price": 1.9, "match_status": "MATCHED"}
+    st.record(r, [quote], [{"provider_event_id": "G0", "game_id": "G0", "match_status": "MATCHED"}])
+    calls2 = oc.toa_decide(prov, st, games, games, None, now + timedelta(minutes=30))[1]
+    assert "player_points" not in calls2.get("G0", []) and calls2["G1"][0] == "player_points"

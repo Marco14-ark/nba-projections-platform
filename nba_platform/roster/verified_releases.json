@@ -1,0 +1,162 @@
+{
+ "about": "Team releases on NBA.com that were opened and read. Only these moves change a player's team before the league's own box or injury report shows it. A citation found on another page is not enough.",
+ "releases": [
+  {
+   "kind": "TRADE",
+   "date": "2026-11-08",
+   "url": "https://www.nba.com/thunder/news/nique-clifford-261108",
+   "read_on": "2026-12-31",
+   "moves": [
+    [
+     "Nique Clifford",
+     "SAC",
+     "OKC"
+    ]
+   ]
+  },
+  {
+   "kind": "TRADE",
+   "date": "2026-12-03",
+   "url": "https://www.nba.com/pelicans/news/jalen-green-trade-new-orleans-pelicans-phoenix-suns-12-3-2026",
+   "read_on": "2026-12-31",
+   "moves": [
+    [
+     "Jalen Green",
+     "PHX",
+     "NOP"
+    ],
+    [
+     "Dejounte Murray",
+     "NOP",
+     "PHX"
+    ]
+   ]
+  },
+  {
+   "kind": "TRADE",
+   "date": "2026-12-11",
+   "url": "https://www.nba.com/nets/news/brooklyn-nets-acquire-trey-murphy-iii-and-jordan-poole",
+   "read_on": "2026-12-31",
+   "moves": [
+    [
+     "Trey Murphy III",
+     "NOP",
+     "BKN"
+    ],
+    [
+     "Jordan Poole",
+     "NOP",
+     "BKN"
+    ],
+    [
+     "Michael Porter Jr.",
+     "BKN",
+     "NOP"
+    ],
+    [
+     "Terance Mann",
+     "BKN",
+     "NOP"
+    ]
+   ]
+  },
+  {
+   "kind": "TRADE",
+   "date": "2026-12-16",
+   "url": "https://www.nba.com/nuggets/news/nuggets-acquire-rui-hachimura-derrick-jones-jr-and-kris-dunn",
+   "read_on": "2026-12-31",
+   "moves": [
+    [
+     "Rui Hachimura",
+     "LAC",
+     "DEN"
+    ],
+    [
+     "Derrick Jones Jr.",
+     "LAC",
+     "DEN"
+    ],
+    [
+     "Kris Dunn",
+     "LAC",
+     "DEN"
+    ],
+    [
+     "Aaron Gordon",
+     "DEN",
+     "LAC"
+    ],
+    [
+     "Zeke Nnaji",
+     "DEN",
+     "LAC"
+    ]
+   ]
+  },
+  {
+   "kind": "WAIVED",
+   "date": "2026-11-08",
+   "url": "https://www.nba.com/thunder/news/nique-clifford-261108",
+   "read_on": "2026-12-31",
+   "moves": [
+    [
+     "Dalen Terry",
+     "OKC",
+     null
+    ]
+   ]
+  },
+  {
+   "kind": "WAIVED",
+   "date": "2026-12-07",
+   "url": "https://www.nba.com/kings/news/kings-waive-mason-plumlee",
+   "read_on": "2026-12-31",
+   "moves": [
+    [
+     "Mason Plumlee",
+     "SAC",
+     null
+    ]
+   ]
+  },
+  {
+   "kind": "WAIVED",
+   "date": "2026-12-24",
+   "url": "https://www.nba.com/bulls/news/bulls-waive-drew-peterson",
+   "read_on": "2026-12-31",
+   "moves": [
+    [
+     "Drew Peterson",
+     "CHI",
+     null
+    ]
+   ]
+  },
+  {
+   "kind": "WAIVED",
+   "date": "2026-12-26",
+   "url": "https://www.nba.com/jazz/news/utah-jazz-waive-kobe-bufkin",
+   "read_on": "2026-12-31",
+   "moves": [
+    [
+     "Kobe Bufkin",
+     "UTA",
+     null
+    ]
+   ]
+  },
+  {
+   "kind": "WAIVED",
+   "date": "2026-12-28",
+   "url": "https://www.nba.com/nuggets/news/nuggets-waive-demar-derozan",
+   "read_on": "2026-12-31",
+   "moves": [
+    [
+     "DeMar DeRozan",
+     "DEN",
+     null
+    ]
+   ]
+  }
+ ]
+}

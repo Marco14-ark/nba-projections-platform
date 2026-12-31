@@ -169,9 +169,18 @@ class OddsStore:
     def props_spend_since(self, provider: str, since_iso: str) -> int:
         return sum(int(x.get("cost") or 0) for x in self._calls_since(provider, since_iso) if x.get("type") == "props")
 
-    def last_remaining(self, provider: str) -> int | None:
+    def captured_since(self, provider: str, provider_event_id: str, market: str, since_iso: str) -> bool:
+        """Whether a check made since an instant left a line posted for this event and market (an unchanged line is not stored
+        again, and a withdrawn one is stored as unavailable)."""
+        t = self.last_checked(provider, provider_event_id, market)
+        return bool(t and t >= since_iso) and bool(self.c.execute(
+            """SELECT 1 FROM (SELECT available, ROW_NUMBER() OVER (PARTITION BY book, team_side, player_key, side ORDER BY captured_at DESC, rowid DESC) n
+               FROM odds_quotes WHERE provider=? AND provider_event_id=? AND market=?) WHERE n=1 AND available=1 LIMIT 1""",
+            (provider, str(provider_event_id), market)).fetchone())
+
+    def last_remaining(self, provider: str, since_iso: str = "") -> int | None:
         """The provider's own remaining-credits counter from the latest call that reported it."""
-        for (h,) in self.c.execute("SELECT headers FROM odds_fetches WHERE provider=? AND synthetic=0 ORDER BY requested_at DESC LIMIT 20", (provider,)):
+        for (h,) in self.c.execute("SELECT headers FROM odds_fetches WHERE provider=? AND synthetic=0 AND requested_at>=? ORDER BY requested_at DESC LIMIT 20", (provider, since_iso)):
             try:
                 v = (json.loads(h or "{}") or {}).get("x-requests-remaining")
             except (ValueError, AttributeError):
