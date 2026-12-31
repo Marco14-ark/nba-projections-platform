@@ -159,6 +159,21 @@ class GameSimulator:
         self.m, self.r = minutes, rates
         self.j = joint or JointConfig()
 
+    MISSING_MIN = 24.0
+
+    def missing_usage(self, t: TeamInput) -> float:
+        """V58 usage of the recent regulars who are not available, in full-game units (sum of minutes / 48 x usage rate)."""
+        rot, av = self.m.rot_players.get(t.team_id, {}), set(t.available)
+        return float(sum(rot.get(p, 0.0) / 48.0 * self.r.player(p)["use"] for p in self.m._absent_scope(t.team_id)
+                         if p not in av and rot.get(p, 0.0) >= self.MISSING_MIN))
+
+    def _use_weight(self, t: TeamInput, use: np.ndarray) -> np.ndarray:
+        c = getattr(self.r, "cfg", None)
+        g0, g1 = getattr(c, "use_gamma", 1.0), getattr(c, "use_gamma_miss", 0.0)
+        if g0 == 1.0 and g1 == 0.0:
+            return use
+        return np.clip(use, 1e-3, None) ** (g0 + (g1 * self.missing_usage(t) if g1 else 0.0))
+
     # ------------------------------------------------------------------ one team's offense
     def _team(self, rng, t: TeamInput, opp_id: int, M: np.ndarray, P: np.ndarray, gm: np.ndarray,
               eff: np.ndarray, home: bool):
@@ -177,7 +192,7 @@ class GameSimulator:
             form = np.exp(rng.normal(-0.5 * sf ** 2, sf, (n, k)))
         else:
             form = np.ones((n, k))
-        _w = g("use")[None, :] * poss_on * form
+        _w = self._use_weight(t, g("use"))[None, :] * poss_on * form
         if not np.isfinite(_w).all() or (_w < 0).any():
             bad = [j for j in range(k) if not np.isfinite(_w[:, j]).all() or (_w[:, j] < 0).any()]
             raise ValueError("usage weights invalid: team %s players %s use=%s M_nan=%s M_min=%s gm_bad=%s P_bad=%s" % (

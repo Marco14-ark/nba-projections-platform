@@ -18,8 +18,8 @@ V14 = dict(k_use=50.0, hl_use_games=20.0)
 
 def test_v18_fingerprint_unchanged_by_new_field():
     x = asdict(RatesConfig(**V14, role_prior=True))
-    for k in ("pace_norm", "env_recent_games", "pbp_estimate", "box_volume", "role_prior_league"):
-        if (k == "pace_norm" and x[k] == "league") or (k != "pace_norm" and not x[k]):
+    for k in ("pace_norm", "env_recent_games", "pbp_estimate", "box_volume", "role_prior_league", "use_gamma", "use_gamma_miss"):
+        if x[k] == {"pace_norm": "league", "use_gamma": 1.0}[k] if k in ("pace_norm", "use_gamma") else not x[k]:
             x.pop(k)
     assert RatesConfig(**V14, role_prior=True).digest() == sha(x)
     assert RatesConfig(**V14, role_prior=True, role_prior_league="p3").digest() != RatesConfig(**V14, role_prior=True).digest()
@@ -69,7 +69,7 @@ def test_periods_and_selection_rule_frozen():
 
 def test_v18b_shadow_registered_with_own_preregistration():
     src = open(os.path.join(ROOT, "scripts", "prospective_cycle.py")).read()
-    assert '"STACK_V18B_ROLE": {"k_use": 50.0, "hl_use_games": 20.0, "role_prior": True, "role_prior_league": "p3"}' in src
+    assert '"STACK_V18B_ROLE": {"k_use": 50.0, "hl_use_games": 20.0, "role_prior": True, "role_prior_league": "p3",' in src
     assert '"STACK_V18_ROLE": {"k_use": 50.0, "hl_use_games": 20.0, "role_prior": True}' in src      # V18 unchanged
     usrc = open(os.path.join(ROOT, "scripts", "ci", "urgent.py")).read()
     assert 'MAIN_STACK = "STACK_V18B_ROLE"' in usrc and '"STACK_V18_ROLE"' in usrc

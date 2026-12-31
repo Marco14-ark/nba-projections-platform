@@ -291,7 +291,7 @@ class Autopilot:
                        "scenarios": {side: [{"name": sc["name"], "prob": sc["prob"], "starters": sc["starters"]}
                                             for sc in fc[side]["scenarios"]] for side in ("home", "away")}}
             if self.availability_fn:
-                context["minutes_cfg"] = self.cfg.digest()       # V57: a later change of settings reaches this game too
+                context["minutes_cfg"] = self.config_digest()       # V57: a later change of settings reaches this game too
             if self._adjust:       # what was changed and why; `info_basis` = the inputs every model had before it
                 context["availability_adjustments"] = self._adjust
                 context["info_basis"] = self._basis
@@ -404,13 +404,18 @@ class Autopilot:
         # only NEW evidence: one that disappears does so because of a report, which is an EVENT by itself
         return bool(key(self.availability_fn(g, *ctx, now.isoformat())) - key(json.loads(snap["context"] or "{}").get("availability_adjustments") or []))
 
-    CONFIG_QUIET_MIN = 40
+    CONFIG_QUIET_MIN = 20
+
+    def config_digest(self) -> str:
+        """Settings of the minutes engine and of the opportunity rates (V58)."""
+        return self.cfg.digest() + (":" + self.rates_cfg.digest() if self.rates_cfg else "")
 
     def config_news(self, g, now: datetime) -> bool:
-        """V57 True once per game when the main model's minutes settings changed after its latest snapshot, so a correction reaches
-        every upcoming game and not only the next one. Waits while a game tips within CONFIG_QUIET_MIN (that freeze goes first)."""
+        """V57 True once per game when the main model's settings changed after its latest snapshot, so a correction reaches
+        every upcoming game and not only the next one. Waits while a game tips within CONFIG_QUIET_MIN (publishing
+        that freeze goes first)."""
         snap = self.s.latest_forecast(g["game_id"]) if self.availability_fn else None
-        d = self.cfg.digest()
+        d = self.config_digest()
         if snap is None or json.loads(snap["context"] or "{}").get("minutes_cfg") == d:
             return False
         if self.s.q("SELECT 1 FROM games WHERE status=1 AND tip_utc>? AND tip_utc<=? LIMIT 1",
@@ -452,7 +457,7 @@ class Autopilot:
                     continue
                 res = self.refresh_game(g, w, now)
                 if cfg_new and res.status in ("COMPUTED", "SKIPPED_NO_CHANGE"):
-                    self.s.log_job(f"{g['game_id']}:CONFIG:{self.cfg.digest()}", "config", "OK")
+                    self.s.log_job(f"{g['game_id']}:CONFIG:{self.config_digest()}", "config", "OK")
                 job_id = f"{g['game_id']}:{w.value}" + (f":{now.strftime('%Y%m%dT%H%M%S')}" if w in (W.EVENT, W.RECHECK) else "")
                 self.s.log_job(job_id, f"refresh:{g['game_id']}",
                                {"COMPUTED": "OK", "SKIPPED_NO_CHANGE": "SKIPPED"}.get(res.status, "FAILED"),

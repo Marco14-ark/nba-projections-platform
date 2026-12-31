@@ -99,7 +99,7 @@ SHADOWS = {"STACK_V3_SIGMA": {"sigma_dof_correct": True, "sigma_dof_scope": "sta
            # 2025-26 holdout 209 games: PTS MAE -0.017..-0.029, 3PA no longer worse. Champion minutes.
            # V57 start_floor: a regular starter is not benched because one more teammate is out. Walk-forward, team-games where
            # the five changes: minutes MAE 7.45 -> 5.67 [-2.76, -0.79] of the players moved, PRA CRPS -0.11 [-0.22, -0.01] (all).
-           "STACK_V18B_ROLE": {"start_floor": True}}
+           "STACK_V18B_ROLE": {"start_floor": True, "start_mix": True, "start_mix_power": 4.0}}     # V57, V58
 sys.path.insert(0, os.path.join(ROOT, "scripts", "ci"))
 from urgent import MAIN_STACK, active_shadows, freeze_order, urgent_shadows  # noqa: E402
 SHADOW_ARGS = {"STACK_V12_LINEUPS": ["--reported-lineups", os.path.join(D, "live", "lineups_reported.json")],
@@ -111,7 +111,8 @@ SHADOW_RATES = {"STACK_V5_PACE": {"pace_norm": "team_mean"},
                 "STACK_V15_EST_RATES": {"pbp_estimate": True},
                 "STACK_V17_BOX_VOLUME": {"box_volume": True},
                 "STACK_V18_ROLE": {"k_use": 50.0, "hl_use_games": 20.0, "role_prior": True},
-                "STACK_V18B_ROLE": {"k_use": 50.0, "hl_use_games": 20.0, "role_prior": True, "role_prior_league": "p3"}}     # V44: verified boxes feed volume components only     # V9: pace without double-counted environment
+                "STACK_V18B_ROLE": {"k_use": 50.0, "hl_use_games": 20.0, "role_prior": True, "role_prior_league": "p3",
+                                    "use_gamma": 1.062, "use_gamma_miss": 0.116}}     # V44: verified boxes feed volume components only     # V9: pace without double-counted environment
 SHADOW_JOINT = {"STACK_V9_COHERENT": {"script_coherent_sd": 8.0},
                 "STACK_V8_TEAMVAR": {"team_use_sd": 0.0415, "team_tov_sd": 0.0612, "team_trip_sd": 0.0686}}
 # V42 fast path: Champion first, then the shadows under an active prospective test, then the rest. When a game tips

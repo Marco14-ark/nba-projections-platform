@@ -70,3 +70,16 @@ Un traspaso o una ausencia oficial que el último snapshot no usó provoca una r
   MAE de minutos 5,32 → 5,00 [−0,49, −0,13]; CRPS de PRA 4,27 → 4,16 [−0,22, −0,01]; AST y FGA también mejoran; PTS y REB sin
   diferencia clara. Quintetos acertados 87,8 % → 89,1 % (818 equipos-partido). En 2025-26 la dirección es la misma, sin significación.
   La alternativa «últimos 5 partidos» también mejora y acierta más titulares, pero cambia muchos más partidos: queda como mejora aparte.
+
+
+## V58 — sensibilidad al contexto (solo V18-B)
+
+- `use_gamma=1.062`, `use_gamma_miss=0.116`: el reparto de posesiones entre los que están en pista favorece algo más a los jugadores
+  de uso alto, y más cuando falta un anotador habitual. El total del equipo no cambia. Ajustado por verosimilitud solo con 2025-26.
+- `start_mix`, potencia 4: con el quinteto sin confirmar, la titularidad se sortea en cada simulación según su probabilidad, en vez de
+  dar por seguro un quinteto (los titulares previstos salían ~1 minuto altos y los suplentes ~0,6 bajos). Potencia elegida por MAE en 2025-26.
+- Holdout nov–dic 2026 (4.902 jugador-partido, una de cada dos fechas), CRPS antes → después [IC 95 % de la diferencia]:
+  MIN 3,270→3,223 [−0,066, −0,030]; PTS 3,028→3,013 [−0,026, −0,004]; REB 1,266→1,261 [−0,009, −0,001];
+  PRA 4,000→3,977 [−0,038, −0,008]; FGA 1,786→1,770 [−0,024, −0,009]; AST, FTA, 3PA y 3PM sin cambio significativo.
+- Descartado: el mismo ajuste en asistencias (`ast_gamma`); mejoraba la media pero empeoraba a los máximos anotadores.
+- `config_news` vigila ahora también los ajustes de reparto.

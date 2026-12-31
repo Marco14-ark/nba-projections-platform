@@ -286,9 +286,40 @@ def test_a_change_of_settings_reaches_every_upcoming_game_once(tmp_path, monkeyp
     monkeypatch.setattr(s, "latest_forecast", lambda gid: {"created_at": "x", "context": ctx["v"]})
     ap = Autopilot(s, cfg=MinutesConfig(start_floor=True), availability_fn=lambda *a: [])
     assert ap.config_news(g, now) and not Autopilot(s).config_news(g, now)              # main model only, never the Champion
-    assert not ap.config_news(g, datetime(2026, 12, 18, 0, 30, tzinfo=timezone.utc))    # a game tips in 30 min: later
-    s.log_job(f"G1:CONFIG:{ap.cfg.digest()}", "config", "OK")
+    assert not ap.config_news(g, datetime(2026, 12, 18, 0, 45, tzinfo=timezone.utc))    # a game tips in 15 min: later
+    s.log_job(f"G1:CONFIG:{ap.config_digest()}", "config", "OK")
     assert not ap.config_news(g, now)
+    from nba_platform.sim.rates import RatesConfig
+    assert Autopilot(s, cfg=ap.cfg, rates_cfg=RatesConfig(use_gamma=1.06), availability_fn=lambda *a: []).config_news(g, now)
     s.x("DELETE FROM job_runs")
-    ctx["v"] = json.dumps({"minutes_cfg": ap.cfg.digest()})
+    ctx["v"] = json.dumps({"minutes_cfg": ap.config_digest()})
     assert not ap.config_news(g, now)
+
+
+# ------------------------------------------------------------------ V58 context: who takes the shots of a missing scorer
+def test_missing_scorer_shifts_shots_to_high_usage_teammates_and_keeps_team_totals():
+    from nba_platform.minutes.engine import MinutesEngine
+    from nba_platform.sim.game_sim import GameSimulator, TeamInput
+    from nba_platform.sim.rates import OpportunityRates, RatesConfig
+    from tests.synthetic import make_league
+    from tests.test_sim import add_box_stats
+    assert RatesConfig(use_gamma=1.0, use_gamma_miss=0.0).digest() == RatesConfig().digest() != RatesConfig(use_gamma=1.06).digest()
+    L, G_ = add_box_stats(*make_league()[:2])
+    d = "2026-11-25"
+    h, g = L[L.game_date_et < d], G_[G_.game_date_et < d]
+    eng = MinutesEngine(h, g, d)
+    t, o = sorted(eng.rot_players)[:2]
+    roster = lambda x: sorted(eng._absent_scope(x))  # noqa: E731
+    A, B = OpportunityRates(h, g, d), OpportunityRates(h, g, d, RatesConfig(use_gamma=1.06, use_gamma_miss=0.12))
+    star = max(roster(t), key=lambda p: eng.rot_players[t].get(p, 0) * A.player(p)["use"])
+    rest = [p for p in roster(t) if p != star]
+    full, short = TeamInput(t, roster(t), roster(t)[:5]), TeamInput(t, rest, rest[:5])
+    s = GameSimulator(eng, B, None)
+    assert s.missing_usage(full) == 0 < s.missing_usage(short)
+    use = np.array([0.15, 0.20, 0.30])
+    share = lambda w: w[2] / w.sum()  # noqa: E731
+    assert share(use) < share(s._use_weight(full, use)) < share(s._use_weight(short, use))      # sharper, and more so without him
+    assert (GameSimulator(eng, A, None)._use_weight(short, use) == use).all()                     # every other model: unchanged
+    opp = TeamInput(o, roster(o), roster(o)[:5])
+    tot = [GameSimulator(eng, r, None).simulate(short, opp, n=1500, seed=3, anchor="bottom_up").home.stats["fga"].sum(1).mean() for r in (A, B)]
+    assert abs(tot[0] - tot[1]) < 1.0

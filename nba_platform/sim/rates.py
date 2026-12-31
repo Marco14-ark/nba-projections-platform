@@ -83,6 +83,13 @@ class RatesConfig:
     # V51 V18-B challenger: comma-separated rate keys that keep the LEAGUE prior while role_prior is on (e.g. "p3" =
     # 3-point share of FGA). "" = every rate uses the band prior (V18). Dropped from the digest when empty.
     role_prior_league: str = ""
+    # V58 context (V18-B only): how possessions split among the players on the floor. Shrunk rates make the split too
+    # even: high-usage players take more than their projected share, and more still when a regular scorer is missing.
+    #   weight = use ** (use_gamma + use_gamma_miss * missing usage) x possessions on court
+    # The team totals do not change (the weights are normalised). Fitted by likelihood on 2025-26 only; 1 / 0 = off.
+    # The same idea for assists fitted better on average but worsened the top scorers, so it was not kept.
+    use_gamma: float = 1.0
+    use_gamma_miss: float = 0.0
 
     def digest(self) -> str:
         d = asdict(self)
@@ -100,6 +107,9 @@ class RatesConfig:
             del d["role_prior"]
         if not d["role_prior_league"]:          # V18 fingerprint stays byte-identical
             del d["role_prior_league"]
+        for k, off in (("use_gamma", 1.0), ("use_gamma_miss", 0.0)):     # every earlier fingerprint unchanged
+            if d[k] == off:
+                del d[k]
         return sha(d)
 
 
