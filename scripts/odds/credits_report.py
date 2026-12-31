@@ -11,7 +11,7 @@ from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
-from nba_platform.odds.budget import results_reserve
+from nba_platform.odds.budget import month_pool, results_reserve
 from nba_platform.odds.providers import TheOddsAPI
 
 D = os.environ.get("NBA_DATA_DIR", "/home/claude/data")
@@ -59,11 +59,12 @@ def report(D=D, now=None):
         gd = c.execute("SELECT COUNT(DISTINCT game_date_et) FROM games WHERE game_date_et >= ? AND substr(game_date_et,1,7)=?",
                        (d0, d0[:7])).fetchone()[0]
         c.close()
-    eff = int(TheOddsAPI.monthly_limit * 0.9)
+    left_days = calendar.monthrange(now.year, now.month)[1] - now.day + 1
+    rem = _int(newest[2]) if newest and newest[0].startswith(month) else None
     rr = results_reserve(gd)
-    out["reservations"] = {"effective_limit_90pct": eff, "game_days_left": gd, "results_reserve": rr,
-                           "pregame_odds_available": max(0, eff - used - rr),
-                           "days_left_in_month": calendar.monthrange(now.year, now.month)[1] - now.day + 1}
+    out["reservations"] = {**{k: v for k, v in month_pool(TheOddsAPI.monthly_limit, used, rem, rr, left_days).items() if k == "margin"}, "game_days_left": gd, "results_reserve": rr,
+                           "pregame_odds_available": month_pool(TheOddsAPI.monthly_limit, used, rem, rr, left_days)["pool"],
+                           "days_left_in_month": left_days}
     return out
 
 

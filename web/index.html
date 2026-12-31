@@ -1317,7 +1317,7 @@ async function viewProps() {
     const ms = { VIG: 0, SIN: 0, HIST: 0 }; r.forEach(x => ms[mstate(x)]++);
     const top = r.slice(0, F.n || PX_PAGE);
     $("#xcount").textContent = `${r.length.toLocaleString("es-MX")} fila${r.length === 1 ? "" : "s"}${r.length > top.length ? ` · se muestran ${top.length}` : ""}`;
-    $("#xsum").innerHTML = `<b>${r.filter(x => x.proj != null).length.toLocaleString("es-MX")}</b> con proyección disponible · <b>${ms.VIG}</b> con mercado vigente · <b>${ms.SIN.toLocaleString("es-MX")}</b> sin cuota disponible · <b>${ms.HIST}</b> con mercado cerrado o histórico`;
+    $("#xsum").innerHTML = `<b>${r.filter(x => x.proj != null).length.toLocaleString("es-MX")}</b> con proyección disponible · <b>${ms.VIG}</b> con mercado vigente · <b>${ms.SIN.toLocaleString("es-MX")}</b> sin cuota disponible · <b>${ms.HIST}</b> con mercado cerrado o histórico${ms.VIG ? "" : `<div class="small muted">Las cuotas del plan gratuito se consultan en la última hora y media antes de cada partido. Las proyecciones no dependen de ellas.</div>`}`;
     const mob = matchMedia("(max-width: 760px)").matches;
     const na = '<span class="na">N/A</span>';
     const mchip = x => (x.model && x.model !== "CHAMPION" ? `<span class="model-chip ${chipCls(x.model)}">${esc(MNAME(x.model))}</span>` : "") + (gcup[x.gid]?.cup ? ' <span class="tag cup">CUP</span>' : "");
