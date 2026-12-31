@@ -31,6 +31,7 @@ from nba_platform.core.hashing import sha  # noqa: E402
 from nba_platform.eval.roles import CATS, key_out, roles_on, usage_rows  # noqa: E402
 from nba_platform.results.finals import final_boxes  # noqa: E402
 from nba_platform.results.prospective_eval import _db  # noqa: E402
+from nba_platform.sim.conditional import given_played  # noqa: E402
 from nba_platform.results.three_way import RUN_SLACK_MIN, Model, _actual, _implied, page_probs  # noqa: E402
 from v53_role_mc import _ci, _clean, _r, ou_block  # noqa: E402
 
@@ -48,7 +49,7 @@ def info_fp(m: Model, sid, cache={}):
             ctx = json.loads(r[0]) if r else {}
         except (TypeError, ValueError):
             ctx = {}
-        cache[k] = sha({"st": ctx.get("statuses"), "av": ctx.get("available"), "cs": ctx.get("confirmed_starters")}) if r else None
+        cache[k] = sha({"st": (ctx.get("info_basis") or ctx).get("statuses"), "av": (ctx.get("info_basis") or ctx).get("available"), "cs": ctx.get("confirmed_starters")}) if r else None
     return cache[k]
 
 
@@ -146,6 +147,13 @@ def main(out):
             for o in OPP:
                 r[f"{k}_{o}"] = (pj.get((x["pid"], o)) or (None,))[0]
             r[f"{k}_fp"] = fp
+            if k == "V18B":                          # V56: the distribution the page shows, given that he plays (same snapshot)
+                q_ = m.c.execute("SELECT p_dnp FROM prop_forecasts WHERE snapshot_id=? AND player_id=? AND scenario=? AND market=?",
+                                 (sid, x["pid"], m.label(sid), x["mk"])).fetchone()
+                c_ = given_played(dist[0], dist[1], q_[0] if q_ else None)
+                g_ = page_probs(cal, x["mk"], dist[0], c_, x["line"])
+                r["GP_p"] = g_["over"] / max(1e-9, g_["over"] + g_["under"])
+                r["GP_proj"] = float(np.dot(np.arange(len(c_)) + dist[0], c_) / sum(c_))
         if ref is None:
             integ["no_champion_snapshot"] += 1
             continue
@@ -207,6 +215,24 @@ def main(out):
                     pr[f"{a_}-{b_}|{cat}"] = {"n": int(len(sc)), "logloss_diff": _r(dd.mean()), "ci95": _ci(dd, sc.game_id)}
         blk["paired_logloss"] = pr
         res["sets"][sname] = blk
+    if "GP_p" in R:
+        S, gp = R[R.GP_p.notna() & R.V18B_ok], {}
+        LL = lambda q, c: -(q.y * np.log(np.clip(q[c], 1e-4, 1)) + (1 - q.y) * np.log(np.clip(1 - q[c], 1e-4, 1)))  # noqa: E731
+        for cat in list(CATS) + ["ALL"]:
+            for mk in LINE_MKTS + ("ALL",):
+                q = S[((S.cat == cat) | (cat == "ALL")) & ((S.mk == mk) | (mk == "ALL"))]
+                if len(q) < 20:
+                    continue
+                gp[f"{cat}|{mk}"] = {
+                    "n": int(len(q)), "games": int(q.game_id.nunique()), "real_over": _r(q.y.mean()), "book_p_over": _r(q.book.mean()),
+                    "over_side_pct": {c: _r(100 * (q[f"{c}_p"] > .5).mean(), 1) for c in ("V18B", "GP")},
+                    "p_over": {c: _r(q[f"{c}_p"].mean()) for c in ("V18B", "GP")}, "proj_minus_line": {c: _r((q[f"{c}_proj"] - q.line).mean(), 2) for c in ("V18B", "GP")},
+                    "proj_minus_actual": {c: _r((q[f"{c}_proj"] - q.act).mean(), 2) for c in ("V18B", "GP")},
+                    "logloss": {c: _r(LL(q, k_).mean(), 4) for c, k_ in (("V18B", "V18B_p"), ("GP", "GP_p"), ("book", "book"))},
+                    "brier": {c: _r(((q[k_] - q.y) ** 2).mean(), 4) for c, k_ in (("V18B", "V18B_p"), ("GP", "GP_p"), ("book", "book"))},
+                    "GP_minus_V18B": [_r((LL(q, "GP_p") - LL(q, "V18B_p")).mean(), 4), _ci(LL(q, "GP_p") - LL(q, "V18B_p"), q.game_id)],
+                    "GP_minus_book": [_r((LL(q, "GP_p") - LL(q, "book")).mean(), 4), _ci(LL(q, "GP_p") - LL(q, "book"), q.game_id)]}
+        res["v56_given_played"] = gp
     # books by role (all lines with a Champion snapshot, the largest sample)
     bb = {}
     for cat in list(CATS) + ["ALL"]:
