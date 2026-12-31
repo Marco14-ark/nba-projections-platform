@@ -222,3 +222,21 @@ def test_props_explorer_shows_every_projection_with_an_explicit_market_state():
 def test_page_explains_changes_and_lists_teams():
     assert "Por qué cambió la proyección" in HTML and 'data-v="teams"' in HTML and "teams: viewTeams" in HTML
     assert "CC BY-SA 4.0" in HTML and "REFRESH_PENDING:" in HTML and "A_REFRESH_PENDING:" in HTML
+
+
+def test_new_evidence_re_evaluates_the_game_once(tmp_path, monkeypatch):
+    from nba_platform.db.store import Store as Db
+    from nba_platform.pipeline.autopilot import Autopilot
+    s = Db(str(tmp_path / "p.db"))
+    s.upsert_game({"game_id": "G1", "season": "2026-27", "game_date_et": "2026-12-17", "tip_utc": "2026-12-18T01:00:00+00:00",
+                   "home_team_id": 1, "away_team_id": 2, "status": 1})
+    s.commit()
+    g, now = s.q("SELECT * FROM games")[0], datetime(2026, 12, 17, 12, tzinfo=timezone.utc)
+    adj = [{"rule": "LAST_OFFICIAL_ABSENCE", "player_id": "P9"}]
+    ctx = {"v": "{}"}
+    monkeypatch.setattr(s, "latest_forecast", lambda gid: {"created_at": "x", "context": ctx["v"]})
+    ap = Autopilot(s, availability_fn=lambda *a: adj)
+    assert ap.evidence_news(g, now)
+    ctx["v"] = json.dumps({"availability_adjustments": adj})
+    assert not ap.evidence_news(g, now)                                     # already used
+    assert not Autopilot(s).evidence_news(g, now)                           # never the Champion

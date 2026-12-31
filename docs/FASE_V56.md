@@ -41,6 +41,13 @@ sale de un solo traspaso, así que es una convención operativa y no un efecto m
 * Ubicación y dispersión: desviación típica del PIT de 1,02 a 1,06 veces la ideal. Las distribuciones no son anchas ni
   estrechas de forma material; el error de los suplentes era de ubicación (los ceros de «no jugó»).
 
+* Líneas reales (150 partidos, 29 nov – 30 dic, 2.933 líneas de jugadores que jugaron): log loss 0,6898 → 0,6892, diferencia −0,0006
+  [−0,0016, +0,0004]; casas sin margen 0,6900. La corrección no mejora de forma demostrable las líneas de las casas, que casi solo
+  cubren a jugadores que juegan siempre. Su efecto está en suplentes, sin apenas líneas.
+
+Un traspaso o una ausencia oficial que el último snapshot no usó provoca una reevaluación en el ciclo siguiente
+(`Autopilot.evidence_news`), sin esperar a la próxima ventana.
+
 ## Lo que no se cambió
 
 * Under de superestrellas: con 348 líneas reales de puntos el Over real fue 48,3 % y el modelo daba 45,6 %; en todos los

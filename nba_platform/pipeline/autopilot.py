@@ -391,6 +391,17 @@ class Autopilot:
         last = max(snap["created_at"], last_job)
         return (now - parse_utc(last)).total_seconds() >= self.RECHECK_HOURS * 3600
 
+    def evidence_news(self, g, now: datetime) -> bool:
+        """V56 True when the availability evidence (official absences kept, dated trades) has something the latest snapshot did
+        not use: the game is re-evaluated now instead of waiting for its next window. Main model only."""
+        snap = self.s.latest_forecast(g["game_id"]) if self.availability_fn else None
+        if snap is None:
+            return False
+        ctx = [resolve_team(self.s, g["game_id"], g[k], g["game_date_et"], now.isoformat()) for k in ("home_team_id", "away_team_id")]
+        key = lambda rows: {(a["rule"], a["player_id"], a.get("to_team"), a.get("arrival_out")) for a in rows}  # noqa: E731
+        # only NEW evidence: one that disappears does so because of a report, which is an EVENT by itself
+        return bool(key(self.availability_fn(g, *ctx, now.isoformat())) - key(json.loads(snap["context"] or "{}").get("availability_adjustments") or []))
+
     def windows_done(self, game_id: str) -> set[str]:
         return {r["refresh_window"] for r in self.s.q(
             "SELECT DISTINCT refresh_window FROM forecast_snapshots WHERE game_id=?", (game_id,))} | {
@@ -416,6 +427,8 @@ class Autopilot:
                     w = W.RECHECK        # no window due and the last evaluation is old: re-check every input hash
                 if w is None and now < tip and self.neutral_unflagged(g):
                     w = W.RECHECK        # V49: neutral-site game whose latest snapshot still carries a home edge
+                if w is None and now < tip and self.evidence_news(g, now):
+                    w = W.RECHECK        # V56: a trade or an official absence the latest snapshot did not use
                 if w is None:
                     continue
                 res = self.refresh_game(g, w, now)
