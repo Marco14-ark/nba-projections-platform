@@ -46,6 +46,7 @@ jobs:
             python scripts/ci/concluded.py state/data/live/a2_compare.json || python scripts/eval/a2_followup.py state/data/live/a2_tracking.json > /dev/null || true   # descriptive: Champion/V11/A2, exclusions
             python scripts/ci/actions_audit.py state/data/live/actions_audit.json 30
             python scripts/eval/lines_daily.py state/data/live/lines_report.json --days 7 || true
+            timeout 300 python scripts/eval/v58_tracking.py state/data/live/v58_tracking.json || true   # V58 prospective tracking (read-only)
             timeout 180 python scripts/eval/v56_monitor.py state/data/live/v56_monitor.json || true   # V56 V18-B location / dispersion / calibration by role (read-only)
           }
           performance() {
