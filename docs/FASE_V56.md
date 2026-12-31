@@ -1,0 +1,50 @@
+# V56 — Actualización integral de V18-B (2026-12-31)
+
+V18-B sigue siendo el único modelo principal. No hay modelo, STACK ni shadow nuevo. El Champion (`9de0a484995c0a49`), los
+snapshots congelados y las evaluaciones pasadas no cambian.
+
+## Qué cambia
+
+| Área | Cambio | Alcance |
+|---|---|---|
+| Plantillas | Las actas se leen de la más antigua a la más nueva; un acta vieja ya no devuelve a un jugador a su equipo anterior (`roster/sync.py`, `live_forecast.py`) | Datos de entrada, todos los modelos |
+| Traspasos y cortes | `transactions_cycle.py` lee la lista de Wikipedia (CC BY-SA 4.0) cada 3 h. Solo se aplica un traspaso con fecha y cita de NBA.com; los «Reported» se muestran y no se aplican | Solo V18-B |
+| Bajas arrastradas | Hasta que sale el parte del partido se mantiene la última ausencia oficial (`pipeline/availability.py`) | Solo V18-B |
+| Distribución | Probabilidades y medias «si juega»: se retiran las simulaciones en las que no jugó (`sim/conditional.py`) | Lectura de snapshots de V18-B; lo guardado no cambia |
+| Estados | Una ventana pendiente es «Actualización pendiente» (precaución), no un bloqueo | Página |
+| Explicación | `results/changes.py`: diferencia con el cálculo anterior y con el primero, y qué entradas cambiaron | Página |
+| Equipos | `teams.json` y vista «Equipos» | Página |
+| Ciclo | 14 shadows con prueba concluida dejan de congelarse; sus bases quedan comprimidas en la rama de estado y no se pierden | Operación |
+
+## Regla de traspasos
+
+Un traspaso cuenta desde el día siguiente al anuncio: el 16 de diciembre Dunn y Hachimura jugaron para el equipo que los
+traspasó ese día. El día siguiente el jugador figura en el equipo nuevo, sin minutos: ninguno de los dos jugó el 17. La regla
+sale de un solo traspaso, así que es una convención operativa y no un efecto medido.
+
+## Evidencia
+
+* Bajas arrastradas (snapshots congelados): noviembre 1.115 casos, jugó el 12,2 %, MAE de minutos 8,46 → 2,49; diciembre 1.633
+  casos, 12,8 %, 7,84 → 2,42. Los motivos de un solo partido (enfermedad, descanso, personal, regreso a la competición) se
+  excluyeron después de ver los motivos, con grupos pequeños.
+* Distribución «si juega», V18-B, jugadores que jugaron, 142 partidos desde el 11 de diciembre, 34.078 pronósticos, línea de
+  referencia = mediana de sus últimos 10 + 0,5 (no es línea de casa). `scripts/eval/v56_monitor.py`:
+
+| Grupo | CRPS | Log loss | Sesgo |
+|---|---|---|---|
+| Todos | 2,063 → 2,023 | 0,6628 → 0,6463 | −0,21 → +0,11 |
+| Estrella | 2,808 → 2,808 | 0,6471 → 0,6473 | +0,14 → +0,15 |
+| Titular secundario | 2,299 → 2,293 | 0,6543 → 0,6544 | −0,03 → +0,02 |
+| Rol | 1,902 → 1,886 | 0,6476 → 0,6457 | −0,06 → +0,18 |
+| Suplente | 1,594 → 1,430 | 0,7085 → 0,6341 | −0,80 → +0,05 |
+
+* Ubicación y dispersión: desviación típica del PIT de 1,02 a 1,06 veces la ideal. Las distribuciones no son anchas ni
+  estrechas de forma material; el error de los suplentes era de ubicación (los ceros de «no jugó»).
+
+## Lo que no se cambió
+
+* Under de superestrellas: con 348 líneas reales de puntos el Over real fue 48,3 % y el modelo daba 45,6 %; en todos los
+  mercados de estrellas el real fue 43,7 % y el modelo 45,9 %. No hay base para empujar hacia el Over.
+* Rebotes de estrellas: +0,37 [+0,08, +0,67] por encima de lo real. Queda señalado; corregirlo exige validación previa.
+* No hay ventaja demostrada sobre las casas: ningún mercado se marca como VALOR.
+* Los cambios de entrenador solo se muestran; el modelo no tiene un factor de entrenador.

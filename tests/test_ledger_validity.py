@@ -59,7 +59,7 @@ def test_validity_rules():
     f = {"window": "6H", "created_at": (now - timedelta(hours=5)).isoformat(), "publication": {"GAME": "SINGLE", "PROPS": "SINGLE"},
          "freshness": {"quality": "COMPLETE"}}
     v = ns["validity"](f, pl, inj, tip, now, False)
-    assert v["status"] == "OUTDATED" and v["reasons"][0].startswith("OUTDATED_WINDOW:6H->90M")
+    assert v["status"] == "REFRESH_PENDING" and v["reasons"][0].startswith("REFRESH_PENDING:6H->90M") and not v["evaluable"]      # V56
     f["window"] = "90M"; f["created_at"] = (now - timedelta(minutes=5)).isoformat()
     assert ns["validity"](f, pl, inj, tip, now, False)["status"] == "CURRENT"
     # an older snapshot re-checked by the model inside the 90M window counts as current

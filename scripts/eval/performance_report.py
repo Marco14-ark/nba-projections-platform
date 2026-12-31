@@ -523,7 +523,12 @@ def main(out_path, d0=None, d1=None):
     report["prospective_challengers"] = _prospective(D)         # V25 pairwise, prospective period only
     try:                                                         # V30 Champion vs V14 vs V15, same observations (aggregates only)
         from nba_platform.results.three_way import evaluate as _three_way
-        report["three_way"] = _three_way(D)
+        # V56: V15 is retired (its database stays compressed in the state branch): the last comparison is kept as it was
+        _old = json.load(open(sys.argv[1])).get("three_way") if len(sys.argv) > 1 and os.path.exists(sys.argv[1]) else None
+        if _old and _old.get("games") and not os.path.exists(os.path.join(D, "live", "shadow_STACK_V15_EST_RATES.db")):
+            report["three_way"] = {**_old, "concluded": True}
+        else:
+            report["three_way"] = _three_way(D)
     except Exception as e:                                       # never blocks the report
         report["three_way"] = {"status": "ERROR", "error": f"{type(e).__name__}: {e}"}
     for name, (a, b) in windows.items():

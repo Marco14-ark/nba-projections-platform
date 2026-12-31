@@ -20,6 +20,7 @@ jobs:
       NBA_DATA_DIR: ${{ github.workspace }}/state/data
       NBA_CODE_DIR: ${{ github.workspace }}
       PYTHONUNBUFFERED: "1"
+      STATE_SKIP_RETIRED: "1"          # V56: databases of concluded shadows stay compressed (kept, not unpacked every run)
       # encrypts licensed sportsbook quotes in the public state branch (see scripts/ci/state_tool.py)
       ODDS_STATE_KEY: ${{ secrets.ODDS_STATE_KEY }}
     steps:
@@ -64,6 +65,12 @@ jobs:
         env:
           HIGHLIGHTLY_API_KEY: ${{ secrets.HIGHLIGHTLY_API_KEY }}
         run: python scripts/lineups_cycle.py
+      - name: Trades, waivers and coach changes (free page, at most every 3 h; evidence for V18-B rosters)
+        id: transactions
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 2
+        run: python scripts/transactions_cycle.py
       - name: Fast-path check (V42; a game tips within 25 min -> freeze first, settle and heavy reports later)
         id: urgent
         if: always()
@@ -169,10 +176,9 @@ jobs:
         timeout-minutes: 8
         run: |
           python scripts/eval/starters_audit.py state/data/live/starters_audit.json
-          python scripts/eval/starters_audit.py state/data/live/starters_audit_v12.json state/data/live/shadow_STACK_V12_LINEUPS.db || true
           python scripts/eval/starters_audit.py state/data/live/starters_audit_v18b.json state/data/live/shadow_STACK_V18B_ROLE.db || true   # V54 main model
-          python scripts/eval/a2_compare.py state/data/live/a2_compare.json || true   # V41 rule A2 prospective test
-          python scripts/eval/a2_followup.py state/data/live/a2_tracking.json > /dev/null || true   # descriptive: Champion/V11/A2, exclusions
+          python scripts/ci/concluded.py state/data/live/a2_compare.json || python scripts/eval/a2_compare.py state/data/live/a2_compare.json || true   # V41 rule A2 prospective test
+          python scripts/ci/concluded.py state/data/live/a2_compare.json || python scripts/eval/a2_followup.py state/data/live/a2_tracking.json > /dev/null || true   # descriptive: Champion/V11/A2, exclusions
       - name: Performance report (published pregame predictions vs verified results; 7d / 30d / all) + Actions reliability
         id: performance
         if: always() && steps.urgent.outputs.urgent != 'true'   # V42: deferred to the next run when a tip is near
@@ -186,16 +192,17 @@ jobs:
           python scripts/ci/actions_audit.py state/data/live/actions_audit.json 30
           python scripts/eval/daily_report.py state/data/live/reports --days 4
           python scripts/eval/lines_daily.py state/data/live/lines_report.json --days 7 || true
-          python scripts/eval/v43_prereg.py state/data/live/v43_prereg.json || true   # V43 pre-registered D2 / A1 (read-only)
-          python scripts/eval/v43_diag.py state/data/live/v43_diag.json state/data/live/v43_prereg.json || true   # descriptive only
-          python scripts/eval/v17_compare.py state/data/live/v17_compare.json || true   # V44 pre-registered STACK_V17_BOX_VOLUME test
-          python scripts/eval/v18_compare.py state/data/live/v18_compare.json || true   # V50 pre-registered STACK_V18_ROLE test (vs V14)
-          python scripts/eval/v18b_compare.py state/data/live/v18b_compare.json || true   # V51 pre-registered STACK_V18B_ROLE test (vs V14)
-          python scripts/eval/v53_c2_compare.py state/data/live/v53_c2_compare.json || true   # V53 pre-registered C2 ROLE_PLATT (non-star) on V18-B (evaluation only)
+          python scripts/ci/concluded.py state/data/live/v43_prereg.json || python scripts/eval/v43_prereg.py state/data/live/v43_prereg.json || true   # V43 pre-registered D2 / A1 (read-only)
+          python scripts/ci/concluded.py state/data/live/v43_prereg.json || python scripts/eval/v43_diag.py state/data/live/v43_diag.json state/data/live/v43_prereg.json || true   # descriptive only
+          python scripts/ci/concluded.py state/data/live/v17_compare.json || python scripts/eval/v17_compare.py state/data/live/v17_compare.json || true   # V44 pre-registered STACK_V17_BOX_VOLUME test
+          python scripts/ci/concluded.py state/data/live/v18_compare.json || python scripts/eval/v18_compare.py state/data/live/v18_compare.json || true   # V50 pre-registered STACK_V18_ROLE test (vs V14)
+          python scripts/ci/concluded.py state/data/live/v18b_compare.json || python scripts/eval/v18b_compare.py state/data/live/v18b_compare.json || true   # V51 pre-registered STACK_V18B_ROLE test (vs V14)
+          python scripts/ci/concluded.py state/data/live/v53_c2_compare.json || python scripts/eval/v53_c2_compare.py state/data/live/v53_c2_compare.json || true   # V53 pre-registered C2 ROLE_PLATT (non-star) on V18-B (evaluation only)
           timeout 180 python scripts/eval/v47_accuracy.py state/data/live/v47_accuracy.json || true   # V47 accuracy diagnosis, every model (read-only)
+          timeout 180 python scripts/eval/v56_monitor.py state/data/live/v56_monitor.json || true   # V56 V18-B location / dispersion / calibration by role (read-only)
           timeout 120 python scripts/eval/v48_integrity.py state/data/live/v48_integrity.json --days 3 || true   # V48 snapshot integrity guard (read-only)
-          timeout 180 python scripts/eval/v48_experiments.py state/data/live/v48_experiments.json || true   # V48 walk-forward experiments + E1 pre-registration
-          timeout 300 python scripts/eval/v49_research.py state/data/live/v49_research.json || true   # V49 O/U calibration challengers (pre-registered), FT bias, Cup, role changes
+          python scripts/ci/concluded.py state/data/live/v48_experiments.json || timeout 180 python scripts/eval/v48_experiments.py state/data/live/v48_experiments.json || true   # V48 walk-forward experiments + E1 pre-registration
+          python scripts/ci/concluded.py state/data/live/v49_research.json || timeout 300 python scripts/eval/v49_research.py state/data/live/v49_research.json || true   # V49 O/U calibration challengers (pre-registered), FT bias, Cup, role changes
       - name: Market gate (model vs closing no-vig lines on settled games)
         id: market_gate
         if: always() && steps.urgent.outputs.urgent != 'true'   # V42: deferred to the next run when a tip is near

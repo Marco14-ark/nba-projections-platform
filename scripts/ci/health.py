@@ -13,7 +13,7 @@ Checks (CRITICAL opens/updates the alert issue and turns the run red at the end;
                              snapshot is kept (nothing is rebuilt after tip)
   STEP_FAILED                a step that must succeed failed (cycle, export, settle_evals, ledger_save, persist is checked
                              by the watchdog) (CRITICAL; optional sources WARN)
-  CYCLES_MISSED              gap since the previous cycle > 75 min (WARN; CRITICAL > 3 h)
+  CYCLES_MISSED              gap since the previous cycle > 75 min (WARN; CRITICAL > 3 h when a game tips in the gap or the next 6 h)
   SETTLEMENT_STALLED         pregame quotes of games final > 12 h ago still pending (WARN)
   OFFICIAL_STATS_STALE       (V49) finished games whose official box + play-by-play is not in the archive, so the model's
                              rates do not contain them: WARN when the oldest such game finished > 18 h ago, CRITICAL > 48 h
@@ -131,11 +131,14 @@ def check(D=D, cycle_log=None, steps=None, now=None):
             if len(ts) == 2:
                 gap = (_dt(ts[1]) - _dt(ts[0])).total_seconds() / 60
                 if gap > 75:
-                    add("CYCLES_MISSED", "CRITICAL" if gap > 180 else "WARN", f"{gap:.0f} min since the previous cycle (expected 30)")
+                    # V56: an overnight gap with no game around it loses nothing (it opened an alert almost every night)
+                    near = P.execute("SELECT 1 FROM games WHERE status<3 AND tip_utc > ? AND tip_utc < ? LIMIT 1",
+                                     (_dt(ts[0]).isoformat(), (now + timedelta(hours=6)).isoformat())).fetchone()
+                    add("CYCLES_MISSED", "CRITICAL" if gap > 180 and near else "WARN", f"{gap:.0f} min since the previous cycle (expected 30)")
         P.close()
     # ------------------------------------------------ V32: every compared model frozen before tip (Champion + V14 + V15)
     try:
-        cmp_ = {"STACK_V14_USAGE": "V14", "STACK_V15_EST_RATES": "V15", "STACK_V16_A2_STARTERS": "V16_A2", "STACK_V17_BOX_VOLUME": "V17", "STACK_V18_ROLE": "V18", "STACK_V18B_ROLE": "V18B"}
+        cmp_ = {"STACK_V14_USAGE": "V14", "STACK_V17_BOX_VOLUME": "V17", "STACK_V18B_ROLE": "V18B"}     # V56: the active models
         if os.path.exists(pp):
             P2 = sqlite3.connect(f"file:{pp}?mode=ro", uri=True)
             soon = P2.execute("SELECT game_id, tip_utc FROM games WHERE tip_utc > ? AND tip_utc < ?",

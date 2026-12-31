@@ -145,11 +145,13 @@ class RosterSync:
                 self._open(pid, e, as_of, source)
                 self._event(res, pid, TransactionType.ROSTER_ADD_DETECTED, None, e.team_id, as_of, source)
             elif cur["team_id"] != e.team_id:
+                if cur["start_date"] > as_of:
+                    continue       # V56: the open stint is NEWER evidence than this snapshot; an old box never moves him back
                 self._close(cur, prev_day)
                 self._open(pid, e, as_of, source)
                 self._event(res, pid, TransactionType.TEAM_CHANGE_DETECTED, cur["team_id"], e.team_id,
                             as_of, source)
-            elif cur["contract_type"] != e.contract_type:
+            elif cur["contract_type"] != e.contract_type and cur["start_date"] <= as_of:
                 self._close(cur, prev_day)
                 self._open(pid, e, as_of, source)
                 self._event(res, pid, TransactionType.TWO_WAY if e.contract_type == "TWO_WAY"

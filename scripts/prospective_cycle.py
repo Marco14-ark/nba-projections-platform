@@ -98,7 +98,11 @@ SHADOWS = {"STACK_V3_SIGMA": {"sigma_dof_correct": True, "sigma_dof_scope": "sta
            # prior (V18 regressed 3PA). Full Monte Carlo walk-forward, exploratory 254 games (selection rule passed) and
            # 2025-26 holdout 209 games: PTS MAE -0.017..-0.029, 3PA no longer worse. Champion minutes.
            "STACK_V18B_ROLE": {}}
-SHADOW_ARGS = {"STACK_V12_LINEUPS": ["--reported-lineups", os.path.join(D, "live", "lineups_reported.json")]}
+sys.path.insert(0, os.path.join(ROOT, "scripts", "ci"))
+from urgent import MAIN_STACK, active_shadows, freeze_order, urgent_shadows  # noqa: E402
+SHADOW_ARGS = {"STACK_V12_LINEUPS": ["--reported-lineups", os.path.join(D, "live", "lineups_reported.json")],
+               # V56: official absences / trades the base inputs do not use (main model only; never the Champion)
+               MAIN_STACK: ["--availability-evidence", os.path.join(D, "live", "transactions.json")]}
 SHADOW_RATES = {"STACK_V5_PACE": {"pace_norm": "team_mean"},
                 "STACK_V13_TOTALS": {"env_recent_games": 50, "k_env_games": 10.0},
                 "STACK_V14_USAGE": {"k_use": 50.0, "hl_use_games": 20.0},
@@ -111,12 +115,10 @@ SHADOW_JOINT = {"STACK_V9_COHERENT": {"script_coherent_sd": 8.0},
 # V42 fast path: Champion first, then the shadows under an active prospective test, then the rest. When a game tips
 # within URGENT_MIN minutes (--urgent, decided by scripts/ci/urgent.py) finals are settled AFTER the snapshots are
 # frozen, so the pregame freeze is not delayed. Snapshot timestamps are always the real wall clock.
-sys.path.insert(0, os.path.join(ROOT, "scripts", "ci"))
-from urgent import MAIN_STACK, freeze_order, urgent_shadows  # noqa: E402
 URGENT = "--urgent" in sys.argv
 log["urgent"] = URGENT
 if "--no-shadow" not in sys.argv:
-    for name in freeze_order(SHADOWS):
+    for name in active_shadows(freeze_order(SHADOWS)):          # V56: concluded shadows are no longer frozen (see urgent.py)
         dbs["SHADOW:" + name] = os.path.join(D, "live", f"shadow_{name}.db")
 log["settle"], log["timing_s"] = {}, {}
 
@@ -141,7 +143,7 @@ if "--no-forecast" not in sys.argv:
     json.dump(bundle, open(bp, "w"))
     runs = {"PROSPECTIVE": [bp, dbs["PROSPECTIVE"]]}
     keep = set(urgent_shadows(SHADOWS)) if URGENT else None
-    log["shadows_deferred"] = sorted(set(SHADOWS) - keep) if URGENT else []
+    log["shadows_deferred"] = sorted(set(active_shadows(SHADOWS)) - keep) if URGENT else []
     for cat, db in dbs.items():
         if cat.startswith("SHADOW:"):
             name = cat.split(":", 1)[1]

@@ -92,12 +92,14 @@ class Autopilot:
                  play_rates_fn: Callable[[str], dict] | None = None, with_sim: bool = False,
                  sim_n: int = 10_000, anchor_margin_fn: Callable | None = None,
                  context_extra_fn: Callable | None = None, stack_name: str = "STACK_V2_ENV",
-                 game_features: "pd.DataFrame | None" = None, rates_cfg=None, joint_cfg=None, event_refresh: bool = True):
+                 game_features: "pd.DataFrame | None" = None, rates_cfg=None, joint_cfg=None, event_refresh: bool = True,
+                 availability_fn: Callable | None = None):
         self.s, self.cfg, self.n_sims = store, cfg or MinutesConfig(), n_sims
         self._engines: dict[str, MinutesEngine] = {}
         self._rates: dict[str, OpportunityRates] = {}
         self.rates_cfg = rates_cfg               # None -> RatesConfig() (champion)
         self.joint_cfg = joint_cfg               # None -> JointConfig() (champion)
+        self.availability_fn = availability_fn   # V56 main model: (g, home, away, as_of) -> adjustments; None = base inputs
         self.event_refresh = event_refresh       # re-evaluate between windows when a new official injury report lands
         self.with_sim, self.sim_n = with_sim, sim_n
         # anchor_margin_fn(game_row, home_inputs, away_inputs) -> expected home margin from
@@ -217,6 +219,9 @@ class Autopilot:
         eng = self.engine_factory(g["game_date_et"])
         home = resolve_team(self.s, g["game_id"], g["home_team_id"], g["game_date_et"], as_of)
         away = resolve_team(self.s, g["game_id"], g["away_team_id"], g["game_date_et"], as_of)
+        self._basis = {"statuses": {"home": {p: s.value for p, s in home.statuses.items()}, "away": {p: s.value for p, s in away.statuses.items()}},
+                       "available": {"home": home.available(), "away": away.available()}}
+        self._adjust = self.availability_fn(g, home, away, as_of) if self.availability_fn else []
         ht = HashTree()
         ht.set_input("ROSTER", {"h": home.roster, "a": away.roster})
         ht.set_input("INJURY", {"h": {p: s.value for p, s in home.statuses.items()},
@@ -285,6 +290,9 @@ class Autopilot:
                                     "away": {p: s.value for p, s in away.statuses.items()}},
                        "scenarios": {side: [{"name": sc["name"], "prob": sc["prob"], "starters": sc["starters"]}
                                             for sc in fc[side]["scenarios"]] for side in ("home", "away")}}
+            if self._adjust:       # what was changed and why; `info_basis` = the inputs every model had before it
+                context["availability_adjustments"] = self._adjust
+                context["info_basis"] = self._basis
             if self.context_extra_fn:
                 context.update(self.context_extra_fn(g))
             if parse_utc(g["tip_utc"]) <= now:

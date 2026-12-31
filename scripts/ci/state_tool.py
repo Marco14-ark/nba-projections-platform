@@ -12,6 +12,16 @@ quotes is dropped at pack time instead of being published (and odds_cycle.py ref
 import glob, gzip, json, os, shutil, sqlite3, subprocess, sys
 
 CHUNK = 45 * 1024 * 1024
+# V56: databases of concluded shadows. The cycle (STATE_SKIP_RETIRED=1) leaves their compressed chunks untouched in the state
+# branch instead of unpacking and packing them every run; `restore` without the variable still rebuilds them for research.
+RETIRED = {f"shadow_STACK_{x}.db" for x in ("V3_SIGMA", "V4_BLOWOUT", "V5_PACE", "V6_MINROLE", "V7_SCRIPT", "V8_TEAMVAR", "V9_COHERENT", "V10_MINUTES",
+                                            "V11_STARTERS", "V12_LINEUPS", "V13_TOTALS", "V15_EST_RATES", "V16_A2_STARTERS", "V18_ROLE")}
+
+
+def parked(d):
+    """chunks of retired databases left compressed: {relative path: size}"""
+    return {os.path.relpath(p, d): os.path.getsize(p) for p in sorted(glob.glob(os.path.join(d, "**", "*.db.gz.part*"), recursive=True))
+            if os.path.basename(p).split(".gz.part")[0] in RETIRED}
 
 
 def dbs(d):
@@ -66,6 +76,9 @@ def restore(d):
     heads = sorted(glob.glob(os.path.join(d, "**", "*.db.gz.part00"), recursive=True))
     for h in heads:
         base = h[:-len(".gz.part00")]
+        if os.environ.get("STATE_SKIP_RETIRED") == "1" and os.path.basename(base) in RETIRED:
+            print("parked", os.path.relpath(base, d))
+            continue
         parts = sorted(glob.glob(base + ".gz.part*"))
         tmp = base + ".gz"
         with open(tmp, "wb") as w:
@@ -90,12 +103,16 @@ def counts(path):
 
 
 def baseline(d, out):
-    json.dump({os.path.relpath(p, d): counts(p)[0] for p in dbs(d)}, open(out, "w"), indent=1)
+    json.dump({**{os.path.relpath(p, d): counts(p)[0] for p in dbs(d)}, "__parked__": parked(d)}, open(out, "w"), indent=1)
 
 
 def verify(d, base):
     b = json.load(open(base))
     bad = []
+    now_parked = parked(d)
+    for rel, size in b.pop("__parked__", {}).items():
+        if now_parked.get(rel) != size:
+            bad.append(f"{rel}: parked chunk changed or missing")
     for rel, tabs in b.items():
         p = os.path.join(d, rel)
         if not os.path.exists(p):
@@ -124,7 +141,12 @@ def _has_rows(path):
 
 def pack(d):
     key = os.environ.get("ODDS_STATE_KEY", "").strip()
+    kept = {r.split(".gz.part")[0] for r in parked(d)}
     for p in dbs(d):
+        if os.path.relpath(p, d) in kept:                # a step opened a parked database by mistake: its stored chunks win
+            print("IGNORED", os.path.relpath(p, d), "(retired; stored chunks kept)")
+            os.remove(p)
+            continue
         if is_licensed(p):
             for old in glob.glob(p + ".gz.part*") + glob.glob(p + ".gz.enc.part*"):
                 os.remove(old)

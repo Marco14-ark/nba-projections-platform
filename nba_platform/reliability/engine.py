@@ -25,7 +25,8 @@ from zoneinfo import ZoneInfo
 BLOCK, CAUTION = "BLOCKED", "CAUTION"
 ET = ZoneInfo("America/New_York")
 TXT = {
-    "A_FORECAST_OUTDATED": "pronóstico sin evaluar en la ventana actual o con más de 24 h",
+    "A_FORECAST_OUTDATED": "pronóstico con más de 24 h sin revisar",
+    "A_REFRESH_PENDING": "proyección vigente; falta la siguiente revisión programada antes del partido",
     "A_INJURY_NOT_INCORPORATED": "lesión oficial posterior que el modelo aún no incorporó",
     "A_STATS_INCOMPLETE": "tasas de tiro y uso sin los partidos recientes del equipo (no hay jugada por jugada oficial)",
     "A_SCHEDULE_STALE": "calendario guardado con más de 72 h",
@@ -131,8 +132,12 @@ def game_codes(validity: dict | None, freshness: dict | None, flag_codes: list[s
     if not has_snapshot:
         return ["C_NO_PREGAME_SNAPSHOT"]
     reasons = (validity or {}).get("reasons") or []
-    if any(r.startswith(("OUTDATED_WINDOW", "OUTDATED_AGE")) for r in reasons):
+    if any(r.startswith("OUTDATED_AGE") for r in reasons):
         codes.append("A_FORECAST_OUTDATED")
+    elif any(r.startswith(("REFRESH_PENDING", "OUTDATED_WINDOW")) for r in reasons):
+        # V56: a scheduled re-check not run yet is not a wrong projection. Replay Dec 14-31: 12.3% of the published time of
+        # the last 90 minutes was blocked this way with forecasts 42 min old (median). New official news still blocks.
+        codes.append("A_REFRESH_PENDING")
     if any(r.startswith("INJURY_AFTER_SNAPSHOT") for r in reasons):
         codes.append("A_INJURY_NOT_INCORPORATED")
     if any(r.startswith("ROSTER_UNCERTAIN") for r in reasons):
@@ -202,7 +207,7 @@ def _dt(s: str) -> datetime:
 
 # V21 root-cause categories (diagnosis only; states never depend on this mapping)
 ROOT_CAUSE = {
-    "A_FORECAST_OUTDATED": "datos_desactualizados", "A_SCHEDULE_STALE": "datos_desactualizados", "A_ROSTER_STALE": "datos_desactualizados",
+    "A_FORECAST_OUTDATED": "datos_desactualizados", "A_REFRESH_PENDING": "datos_desactualizados", "A_SCHEDULE_STALE": "datos_desactualizados", "A_ROSTER_STALE": "datos_desactualizados",
     "A_INJURY_NOT_INCORPORATED": "lesiones_sin_incorporar", "B_PLAYER_STATUS_CHANGED": "lesiones_sin_incorporar",
     "U_LINEUP_EXPECTED": "titulares_no_anunciados",
     "A_STATS_INCOMPLETE": "estadisticas_recientes_faltantes",

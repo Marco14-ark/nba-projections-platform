@@ -76,13 +76,13 @@ def test_health_warns_when_a_compared_shadow_has_no_pregame_snapshot(tmp_path):
                      "home_team_id": 1, "away_team_id": 2, "status": 1})
     v14.x(ins, ("T1", "2026-12-01T01:35:00+00:00"))
     v14.commit()
-    v15 = Store(str(tmp_path / "data" / "live" / "shadow_STACK_V15_EST_RATES.db"))
-    v15.commit()
+    v17 = Store(str(tmp_path / "data" / "live" / "shadow_STACK_V17_BOX_VOLUME.db"))
+    v17.commit()
     h = hl.check(D, None, {}, datetime(2026, 12, 1, 2, 20, tzinfo=timezone.utc))
     w = [i for i in h["issues"] if i["code"] == "SHADOW_NO_PREGAME_SNAPSHOT"]
-    assert [i["key"] for i in w] == ["G1:V15"]                       # V14 froze in time, V15 did not
+    assert [i["key"] for i in w] == ["G1:V17"]                       # V14 froze in time, V17 did not
     after = hl.check(D, None, {}, datetime(2026, 12, 1, 3, 30, tzinfo=timezone.utc))
-    assert any(i["code"] == "SHADOW_NO_PREGAME_SNAPSHOT" and i["model"] == "V15" for i in after["incidents_new"])
+    assert any(i["code"] == "SHADOW_NO_PREGAME_SNAPSHOT" and i["model"] == "V17" for i in after["incidents_new"])
 
 
 def test_leftover_credits_buy_one_more_market_for_some_games_and_provider_uses_per_event_markets():

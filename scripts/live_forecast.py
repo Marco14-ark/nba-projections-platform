@@ -36,6 +36,9 @@ ap.add_argument("--rates-cfg", default="{}"); ap.add_argument("--joint-cfg", def
 # V23 shadow only (STACK_V12_LINEUPS): treat provider-REPORTED fives (Highlightly /lineups, captured before tip) as the
 # lineup input. Never passed to the Champion: the reported five is not an official confirmation.
 ap.add_argument("--reported-lineups", default="")
+# V56 main model only: official evidence the base inputs ignore (last official absence with no new report, trades/waivers
+# published by NBA.com before the player's first box with the new team). Never passed to the Champion.
+ap.add_argument("--availability-evidence", default="", help="path of live/transactions.json ('' = off)")
 a = ap.parse_args()
 now = parse_utc(a.now) if a.now else utcnow()
 B = json.load(open(a.bundle))
@@ -72,7 +75,15 @@ with gzip.open(f"{D}/s2627/nba_2026_27_pbp_box.jsonl.gz", "rt") as f:
             if t["teamId"] not in latest or latest[t["teamId"]][0] < tip:
                 latest[t["teamId"]] = (tip, t["players"])
 rs = RosterSync(s)
+# V56: a traded player is still listed in his OLD team's latest box until that team plays again. Oldest box first, and each
+# player only in the newest box that lists him, so the old box can never undo a trade (it did: see docs/FASE_V56.md).
+newest_box = {}
 for tid, (tip, players) in latest.items():
+    for p in players:
+        if p["personId"] not in newest_box or newest_box[p["personId"]][0] < tip:
+            newest_box[p["personId"]] = (tip, tid)
+for tid, (tip, players) in sorted(latest.items(), key=lambda kv: kv[1][0]):
+    players = [p for p in players if newest_box[p["personId"]][1] == tid]
     ents = [RosterEntry(int(tid), p.get("firstName", ""), p.get("familyName", ""), int(p["personId"]), position=p.get("position"))
             for p in players]
     rs.ingest_snapshot("nba_box_latest", game_date_et(tip).isoformat(), ents, covered_team_ids={int(tid)})
@@ -103,12 +114,15 @@ if B.get("injury_pdf_b64"):
     lastteam = pd.read_pickle(f"{D}/real_logs_v3.pkl").query("played == 1").sort_values("game_date_et").groupby("player_id")["team_id"].last().to_dict()
     # official team rosters (stats.nba.com commonteamroster, captured with the bundle): identifies players who
     # have not appeared in a box yet (rookies, two-way) and gives the CURRENT team (a roster beats an old box)
+    roster_at = parse_utc(B["rosters_captured_at"]) if B.get("rosters_captured_at") else None
     for rr in (B.get("rosters") or []):
         pid_r = f"P{rr['PLAYER_ID']}"
         parts = str(rr.get("PLAYER", "")).split(" ", 1)
         if len(parts) == 2:
             full.setdefault(pid_r, (parts[0], parts[1]))
-        lastteam[pid_r] = int(rr["TeamID"])
+        nb = newest_box.get(int(rr["PLAYER_ID"]))
+        if nb is None or (roster_at is not None and roster_at > nb[0]):       # V56: a roster copy older than his last box is not newer evidence
+            lastteam[pid_r] = int(rr["TeamID"])
     ini = {}
     for x in ("2024", "2025"):
         if not os.path.exists(f"{D}/raw/cdnnba_{x}.csv"):
@@ -209,11 +223,16 @@ def play_rates(d):
     return _pr_cache[d]
 
 
+availability_fn = None
+if a.availability_evidence:
+    from nba_platform.pipeline.availability import make_availability_fn
+    _tx = json.load(open(a.availability_evidence)) if os.path.exists(a.availability_evidence) else {}
+    availability_fn = make_availability_fn(s, _tx.get("events") or [])
 play_rates.source = "own_archive|PLAY_RATES_HIST"
 pilot = Autopilot(s, cfg=MinutesConfig(**json.loads(a.minutes_cfg)), n_sims=a.sims, with_sim=True, sim_n=a.sims, anchor_margin_fn=anchor,
                   play_rates_fn=play_rates,
                   context_extra_fn=lambda g: {"sources": inj, "mode": ("REPLAY" if a.replay else "PROSPECTIVE") + ("" if a.stack == "STACK_V2_ENV" else "_SHADOW"), "calibration": json.load(open(os.path.join(os.environ.get("NBA_CODE_DIR", "/home/claude/nba-platform"), "models/calibration_beta_mkt.json")))["version"]},
-                  stack_name=a.stack,
+                  stack_name=a.stack, availability_fn=availability_fn,
                   rates_cfg=(RatesConfig(**json.loads(a.rates_cfg)) if json.loads(a.rates_cfg) else None),
                   joint_cfg=(JointConfig(**json.loads(a.joint_cfg)) if json.loads(a.joint_cfg) else None),
                   game_features=(pd.read_pickle(f"{D}/garbage_by_game.pkl")[["game_id", "garbage_min"]]

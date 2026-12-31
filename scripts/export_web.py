@@ -23,6 +23,8 @@ from nba_platform.odds import rank as odds_rank
 from nba_platform.roster.validate import RosterBook, check_game as roster_check
 from nba_platform.reliability import engine as REL
 from nba_platform.reliability.scenario_impact import scenario_impact
+from nba_platform.results.changes import projection_changes
+from nba_platform.sim.conditional import given_played, summary as cond_summary
 
 D = os.environ.get("NBA_DATA_DIR", "/home/claude/data")
 OUT = sys.argv[1]
@@ -65,6 +67,11 @@ EXPORT_STACK = os.environ.get("EXPORT_STACK", "").strip()
 EXPORT_DB = os.path.join(D, "live", f"shadow_{EXPORT_STACK}.db") if EXPORT_STACK else os.path.join(D, "live", "prospective.db")
 c = db(EXPORT_DB)
 names = {x["player_id"]: dict(x) for x in c.execute("SELECT player_id, full_name, first_name, last_name, position FROM players")}
+if EXPORT_STACK:                                          # V56: a shadow only stores the players it has met; the Champion's database has them all
+    _pc = sqlite3.connect(f"file:{os.path.join(D, 'live', 'prospective.db')}?mode=ro", uri=True)
+    _pc.row_factory = sqlite3.Row
+    names = {**{x["player_id"]: dict(x) for x in _pc.execute("SELECT player_id, full_name, first_name, last_name, position FROM players")}, **names}
+    _pc.close()
 
 
 def pname(pid):
@@ -107,8 +114,19 @@ for r_ in c.execute("""SELECT player_id, team_id, COALESCE(report_ts, observed_a
                        WHERE origin='OFFICIAL' AND team_id IS NOT NULL"""):
     BOOK.add(r_["player_id"], r_["team_id"], r_["t"], "INJURY")
 _tip = {g_["game_id"]: g_["tip_utc"] for g_ in c.execute("SELECT game_id, tip_utc FROM games")}
-for r_ in season[season.played == 1].sort_values("game_date_et").groupby("player_id").tail(1).itertuples():
+# V56: a box lists the whole roster (inactives too), so a traded player who has not debuted is already official evidence
+for r_ in season.sort_values("game_date_et").groupby("player_id").tail(1).itertuples():
     BOOK.add(r_.player_id, r_.team_id, _tip.get(r_.game_id) or f"{r_.game_date_et}T23:00:00+00:00", "BOX")
+# V56: newest official box of each team = date its full roster was last verified (stats.nba.com refuses the runner)
+TEAM_BOX_AT = {}
+for r_ in season.drop_duplicates(["team_id", "game_id"]).itertuples():
+    TEAM_BOX_AT[r_.team_id] = max(TEAM_BOX_AT.get(r_.team_id, ""), _tip.get(r_.game_id) or f"{r_.game_date_et}T23:00:00+00:00")
+
+
+def roster_verified_at(*tids):
+    return min(max(x for x in (ROSTER_AT or "", TEAM_BOX_AT.get(t, "")) if x is not None) for t in tids) or None
+
+
 MOVES = {pid: mv for pid in list(BOOK.evidence) if (mv := BOOK.movement(pid))}
 # ------------------------------------------------------------------ sportsbook odds (real captures only)
 ODDS_DB = os.path.join(D, "odds", "odds.db")
@@ -356,7 +374,7 @@ def expected_window(tip, now):
 
 def validity(forecast, players, injuries, tip, now, started):
     """Is this frozen forecast still a fair basis for comparing with a CURRENT line? (the snapshot itself never changes)
-    status: OUTDATED > CONDITIONAL > STALE_STATS > CURRENT. Player-level invalidations listed separately."""
+    status: OUTDATED > REFRESH_PENDING > CONDITIONAL > STALE_STATS > CURRENT. Player-level invalidations listed separately."""
     reasons, player_invalid = [], {}
     win = forecast["window"]
     rv_at = (forecast.get("revalidated") or {}).get("at")
@@ -366,7 +384,9 @@ def validity(forecast, players, injuries, tip, now, started):
         exp = expected_window(tip, now)
         opens = tip - timedelta(minutes={"6H": 360, "90M": 90, "30M": 30}.get(exp, 10 ** 6))
         if exp != "INITIAL" and evaluated_at < opens:
-            reasons.append(f"OUTDATED_WINDOW:{win}->{exp}")
+            # V56: the next scheduled re-check has not run yet. The projection stands until it does (any injury change is
+            # caught below); it is shown with that notice and never backs an opportunity
+            reasons.append(f"REFRESH_PENDING:{win}->{exp}")
     age_h = (now - evaluated_at).total_seconds() / 3600
     if age_h > 24:
         reasons.append(f"OUTDATED_AGE:{age_h:.0f}h")
@@ -396,6 +416,7 @@ def validity(forecast, players, injuries, tip, now, started):
         reasons.append("STALE_STATS")
     status = ("ROSTER_UNCERTAIN" if any(r.startswith("ROSTER_UNCERTAIN") for r in reasons) else
               "OUTDATED" if any(r.startswith(("OUTDATED", "INJURY_AFTER")) for r in reasons) else
+              "REFRESH_PENDING" if any(r.startswith("REFRESH_PENDING") for r in reasons) else
               "CONDITIONAL" if "CONDITIONAL" in reasons else "STALE_STATS" if "STALE_STATS" in reasons else "CURRENT")
     return {"status": status, "reasons": reasons, "evaluable": status == "CURRENT", "player_invalid": player_invalid,
             "checked_at": now.isoformat(timespec="seconds")}
@@ -487,6 +508,7 @@ def validate_quotes(rows, store, gid):
 UNPUBLISHED_PROVIDERS = {"bovada"}   # terms forbid publication without written consent: stored history is never published
 CLOSE_VERIFY_MIN = 30      # a pre-tip line is a verified CLOSING line only if a successful fetch returned the event this close to tip
 MAIN_MIN_MINUTES = 12      # players below this projected minutes (or P(DNP) >= 0.5) go to the secondary props list
+P_DNP, MIN_RAW = {}, {}
 HAS_GDIST = bool(c.execute("SELECT 1 FROM sqlite_master WHERE name='game_distributions'").fetchone())
 
 _cp = os.path.join(D, "odds", "credits.json")
@@ -565,6 +587,16 @@ for g in games:
                                "status_at_snapshot": at_snap.get(pid),
                                # a re-published report repeating the same status is not news
                                "changed_after_snapshot": o["observed_at"] > snap["created_at"] and at_snap.get(pid) != o["status"]})
+    # V56: what the snapshot itself changed with official evidence (last official absence, trade / waiver)
+    adj_ = ctx.get("availability_adjustments") or []
+    for a_ in adj_:
+        if a_["rule"] == "LAST_OFFICIAL_ABSENCE" and a_["player_id"] not in inj:
+            injuries["home" if a_["team_id"] == g["home_team_id"] else "away"].append(
+                {"player_id": a_["player_id"], "player": pname(a_["player_id"]), "status": "OUT", "reason": a_["reason"], "carried": True,
+                 "source": "last_official_absence", "report_ts": a_["report_ts"], "observed_at": a_["observed_at"], "after_snapshot": False,
+                 "status_at_snapshot": "OUT", "changed_after_snapshot": False, "from_game": a_["from_game"]})
+        elif a_["rule"] == "TEAM_CHANGE" and a_.get("to_team"):
+            BOOK.add(a_["player_id"], a_["to_team"], snap["created_at"], "TRANSACTION")
     # props: published label(s) for the PROPS component
     pp = pubs.get(("PROPS", 0))
     plabels = [pp["published_label"]] if pp and pp["published_label"] else sorted({x[0] for x in c.execute(
@@ -584,6 +616,7 @@ for g in games:
                             "pos": (names.get(p["player_id"]) or {}).get("position"), "team": TEAM[tid]["tri"],
                             "opp": TEAM[opp]["tri"], "home": tid == g["home_team_id"], "scenario": p["scenario"],
                             "minutes": {"mean": r(p["minutes_mean"], 1)}, "p_dnp": r(p["p_dnp"], 3), "markets": {}}
+        P_DNP[(sid, *key)], MIN_RAW[(sid, *key)] = p["p_dnp"] or 0.0, p["minutes_mean"] or 0.0
         q_raw = p["p_over_fair"]
         q_cal = float(apply_production(p["market"], [q_raw], CAL)[0]) if q_raw is not None and p["market"] in CAL["markets"] else None
         players[key]["markets"][p["market"]] = {
@@ -597,6 +630,29 @@ for g in games:
         key = (dr["scenario"], dr["player_id"])
         if key in players:
             players[key].setdefault("dist", {})[dr["market"]] = {"n": dr["n"], "lo": dr["lo"], "c": json.loads(dr["counts"])}
+    # V56 (main model and its fallbacks only): what a prop line is about is his box line GIVEN that he plays (books void it
+    # otherwise). Exact, parameter-free; P(no juega) stays next to it; `mean_all` keeps the snapshot's own mean.
+    if EXPORT_STACK:
+        for pl in players.values():
+            for mk_, dd in (pl.get("dist") or {}).items():
+                m_ = pl["markets"].get(mk_)
+                if m_ is None:
+                    continue
+                m_["mean_all"] = m_["mean"]
+                cc = given_played(dd["lo"], dd["c"], P_DNP.get((sid, pl["scenario"], pl["player_id"])))
+                if cc == dd["c"]:
+                    continue
+                s_ = cond_summary(dd["lo"], cc)
+                q_ = float(apply_production(mk_, [s_["p_over"]], CAL)[0]) if mk_ in CAL["markets"] else None
+                m_.update({"mean": r(s_["mean"]), "median": r(s_["median"], 1), "sd": r(s_["sd"]), "fair_line": r(s_["fair_line"], 1),
+                           **{k: r(s_[k], 1) for k in ("p10", "p25", "p75", "p90")}, "p_over_raw": r(s_["p_over"], 4), "p_over": r(q_, 4),
+                           "p_under": r(1 - q_, 4) if q_ is not None else None, "fair_odds_over": american(q_),
+                           "fair_odds_under": american(1 - q_) if q_ is not None else None})
+                pl["dist"][mk_] = {"n": sum(cc), "lo": dd["lo"], "c": cc}
+                pl["given_played"] = True
+            pd_ = P_DNP.get((sid, pl["scenario"], pl["player_id"])) or 0
+            if pl.get("given_played") and pl["minutes"].get("mean") is not None and pd_ < 1:
+                pl["minutes"]["if_plays"] = r(MIN_RAW[(sid, pl["scenario"], pl["player_id"])] / (1 - pd_), 1)
     # minutes distribution of the published minutes label per team
     mins = {}
     for side in ("home", "away"):
@@ -723,7 +779,12 @@ for g in games:
                 # confirmed fives for this game), independent of each model's fitted play rates and of which 15-minute
                 # report file carried those same statuses
                 "info_fp": __import__("nba_platform.core.hashing", fromlist=["sha"]).sha(
-                    {"st": ctx.get("statuses"), "av": ctx.get("available"), "cs": ctx.get("confirmed_starters")}),
+                    # V56: compared on the inputs BEFORE the main model's own evidence rules (info_basis), so using more
+                    # official evidence than the Champion never sends the page to a fallback that ignores it
+                    {"st": (ctx.get("info_basis") or {}).get("statuses", ctx.get("statuses")),
+                     "av": (ctx.get("info_basis") or {}).get("available", ctx.get("available")), "cs": ctx.get("confirmed_starters")}),
+                "availability_adjustments": [{**a_, "player": pname(a_["player_id"]), "from": TEAM.get(a_.get("from_team"), {}).get("tri"),
+                                              "to": TEAM.get(a_.get("to_team"), {}).get("tri")} for a_ in adj_],
                 "revalidated": forecast_checked[-1] if forecast_checked else None, "window": snap["refresh_window"], "created_at": snap["created_at"], "flag": snap["flag"],
                 "model": snap["model_name"], "model_version": snap["model_version"], "stack": ctx.get("stack"),
                 "calibration": ctx.get("calibration"), "input_hash": snap["input_hash"][:12],
@@ -752,7 +813,7 @@ for g in games:
     coh = {}
     for gm_ in game_markets:
         for side, key in (("home", "proj_home"), ("away", "proj_away")):
-            sp = sum((pl["markets"].get("PTS") or {}).get("mean") or 0 for pl in players.values()
+            sp = sum((lambda m_: m_.get("mean_all", m_.get("mean")))(pl["markets"].get("PTS") or {}) or 0 for pl in players.values()
                      if pl["scenario"] == gm_["label"] and pl["home"] == (side == "home"))
             if any(pl["scenario"] == gm_["label"] for pl in players.values()):
                 coh.setdefault(gm_["label"], {})[side] = {"team": gm_["markets"][key], "sum_players": r(sp, 1)}
@@ -850,7 +911,7 @@ for g in games:
         due_[t_] = REL.injury_report_due(tip_dt, b2b)
     team_of = {pl["player_id"]: TEAM_ID_BY_TRI[pl["team"]] for pl in players.values()}
     fcl = REL.classify_flags(ctx.get("data_flags", []), cov_now, due_, NOW, team_of)
-    gcodes = REL.game_codes(forecast["validity"], forecast.get("freshness"), fcl["game"], True, NOW, ROSTER_AT)
+    gcodes = REL.game_codes(forecast["validity"], forecast.get("freshness"), fcl["game"], True, NOW, roster_verified_at(g["home_team_id"], g["away_team_id"]))
     own_all = {i["player_id"]: i["status"] for s_ in ("home", "away") for i in injuries[s_]}
     lineup_ok = {s_: (forecast.get("starters") or {}).get(s_, {}).get("state") == "CONFIRMED" for s_ in ("home", "away")}
     # the line a card shows: per player and market, the most balanced two-sided pair of one book
@@ -924,6 +985,8 @@ for g in games:
     if not started:
         REL_COUNT["game_markets"][forecast["reliability"]["state"]] += 1
         REL_COUNT["game_markets_market"][gms] += 1
+    # V56: how much each projection moved since the first and the previous snapshot of this game, and what changed in between
+    forecast["changes"] = projection_changes(c, g, snap, plabels, pname) if EXPORT_STACK else None
     detail = {**base, "forecast": forecast, "experimental": experimental_compare(g, snap) if snap else [],
               "props": {"labels": [{"label": lb, "conditions": cond_text(pscen.get(lb, {}).get("conditions", {})),
                                     "weight": pscen.get(lb, {}).get("weight")} for lb in plabels],
@@ -980,6 +1043,13 @@ for pid in sorted(player_refs):
 for tri, d in by_team_file.items():      # one file per team keeps the published file count small
     json.dump(d, open(os.path.join(OUT, "players", f"{tri}.json"), "w"), separators=(",", ":"))
 json.dump(pl_index, open(os.path.join(OUT, "players", "index.json"), "w"), separators=(",", ":"))
+
+# ------------------------------------------------------------------ V56 teams: roster, moves and style of play
+from nba_platform.roster.team_report import build as _team_report
+_tp = os.path.join(D, "live", "transactions.json")
+json.dump({"generated_at": NOW.isoformat(timespec="seconds"),
+           **_team_report(c, season, TEAM, pname, json.load(open(_tp)) if os.path.exists(_tp) else None, NOW, TEAM_BOX_AT)},
+          open(os.path.join(OUT, "teams.json"), "w"), separators=(",", ":"), default=float)
 
 # ------------------------------------------------------------------ results (categories never mixed)
 def settled(cn, cat):
@@ -1160,7 +1230,8 @@ meta = {"generated_at": NOW.isoformat(timespec="seconds"), "champion": champ["na
         "history_through": c.execute("SELECT MAX(game_date_et) FROM games WHERE status=3").fetchone()[0],
         # V49: newest OFFICIAL box + play-by-play in the archive (what the model's rates contain) vs finished games
         "official_stats": _official_stats(),
-        "rosters": {"official_roster_captured_at": ROSTER_AT, "official_roster_players": ROSTER_N,
+        "rosters": {"verified_through_boxes": {TEAM[t]["tri"]: v for t, v in sorted(TEAM_BOX_AT.items()) if t in TEAM},
+                    "official_roster_captured_at": ROSTER_AT, "official_roster_players": ROSTER_N,
                     "teams_with_official_roster": len({e.team_id for v in BOOK.evidence.values() for e in v if e.source == "ROSTER"}),
                     "players_with_official_evidence": len(BOOK.evidence),
                     "movements_detected": len(MOVES),

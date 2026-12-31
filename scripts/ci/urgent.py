@@ -23,6 +23,15 @@ PRIORITY_SHADOWS = (MAIN_STACK,) + DISPLAY_FALLBACK + ("STACK_V18_ROLE", "STACK_
                                                        "STACK_V15_EST_RATES", "STACK_V13_TOTALS")
 
 
+# V56: every pre-registered comparison of these shadows has concluded (none met its criteria), so they are no longer frozen.
+# Their databases and verdicts are kept; only the main model and its display fallbacks run next to the Champion.
+ACTIVE_SHADOWS = (MAIN_STACK,) + DISPLAY_FALLBACK
+
+
+def active_shadows(shadows) -> list[str]:
+    return [x for x in shadows if x in ACTIVE_SHADOWS]
+
+
 def urgent_shadows(shadows) -> list[str]:
     """V54: in an urgent run only the main model and its display fallbacks are frozen; every other shadow is left to the
     next run (it could not freeze after tip anyway, and running it first would delay the main model's pregame freeze)"""

@@ -507,6 +507,11 @@ td.n { font-size: 12.5px; }
 .gmt tr:not(.grp) > td:first-child, .gmt th:first-child { width: 6px; padding: 0 0 0 6px; }
 .gmt tbody tr:first-child td { border-top: 0; }
 
+@media (min-width: 761px) and (max-width: 1420px) {      /* two rows: every section stays visible */
+  .top-inner { height: auto; flex-wrap: wrap; padding: 8px 20px 0; gap: 6px 20px; }
+  nav.tabs { order: 3; width: 100%; height: 40px; }
+  .gtabs { top: 92px; }
+}
 @media (max-width: 1100px) { .dash { grid-template-columns: 1fr; } .brand-sub { display: none; } nav.tabs a { padding: 0 8px; } }
 @media (max-width: 760px) {
   .top-inner { height: auto; flex-wrap: wrap; padding: 8px 12px 0; gap: 8px 12px; }
@@ -559,7 +564,7 @@ td.n { font-size: 12.5px; }
     <a class="brand" href="#overview"><span class="brand-mark" aria-hidden="true"></span>NBA Model <span class="brand-sub">Monte Carlo</span></a>
     <nav class="tabs" aria-label="Secciones">
       <a href="#overview" data-v="overview">Dashboard</a><a href="#props" data-v="props">Props Explorer</a><a href="#markets" data-v="markets">Game Markets</a>
-      <a href="#players" data-v="players">Jugadores</a><a href="#opps" data-v="opps">Oportunidades</a><a href="#results" data-v="results">Resultados</a><a href="#performance" data-v="performance">Rendimiento</a>
+      <a href="#players" data-v="players">Jugadores</a><a href="#teams" data-v="teams">Equipos</a><a href="#opps" data-v="opps">Oportunidades</a><a href="#results" data-v="results">Resultados</a><a href="#performance" data-v="performance">Rendimiento</a>
     </nav>
     <div class="top-right"><div class="seg model-seg" id="modelSel" role="group" aria-label="Modelo mostrado"></div><div class="status" id="status"></div></div>
   </div>
@@ -726,9 +731,11 @@ function qualityTag(fr) {
   const miss = Object.entries(fr.missing_games || {}).map(([t, n]) => `${t}: ${n}`).join(", ");
   return `<span class="tag ${cls}" title="${esc(miss ? "Partidos jugados que el pronóstico no conocía — " + miss : "")}">${esc(lab)}</span>`;
 }
-const VAL = { ROSTER_UNCERTAIN: ["out", "Plantilla incierta"], CURRENT: ["final", "Actualizado y evaluable"], CONDITIONAL: ["cond", "Condicionado por lesiones"], STALE_STATS: ["out", "Estadísticas incompletas"], OUTDATED: ["out", "Desactualizado"] };
+const mrng = p => p.minutes?.p10 == null ? "" : `${f0(p.minutes.p10)}–${f0(p.minutes.p90)}`;     // not stored for conditional scenarios
+const pmin = p => p.minutes?.if_plays ?? p.minutes?.mean;      // V56: projections are "if he plays"; his minutes too (P(no juega) apart)
+const VAL = { ROSTER_UNCERTAIN: ["out", "Plantilla incierta"], CURRENT: ["final", "Actualizado y evaluable"], CONDITIONAL: ["cond", "Condicionado por lesiones"], STALE_STATS: ["out", "Estadísticas incompletas"], OUTDATED: ["out", "Desactualizado"], REFRESH_PENDING: ["cond", "Actualización pendiente"] };
 const staleLab = f => { const si = f?.freshness?.stats_impact; return si && si.max_abs_pts != null ? (si.max_abs_pts < 1 ? " · impacto bajo" : ` · hasta ${si.max_abs_pts.toFixed(1)} pts`) : ""; };
-const VAL_WHY = { ROSTER_UNCERTAIN: "un jugador relevante aparece en otro equipo o sin registro oficial", OUTDATED_WINDOW: "ya corresponde una ventana más cercana al inicio", OUTDATED_AGE: "pronóstico con más de 24 h", INJURY_AFTER_SNAPSHOT: "cambio de lesiones posterior", CONDITIONAL: "depende de jugadores en duda", STALE_STATS: "faltan partidos recientes en las estadísticas" };
+const VAL_WHY = { REFRESH_PENDING: "ya toca recalcular con la ventana siguiente; se muestra el último pronóstico congelado", ROSTER_UNCERTAIN: "un jugador relevante aparece en otro equipo o sin registro oficial", OUTDATED_WINDOW: "ya corresponde una ventana más cercana al inicio", OUTDATED_AGE: "pronóstico con más de 24 h", INJURY_AFTER_SNAPSHOT: "cambio de lesiones posterior", CONDITIONAL: "depende de jugadores en duda", STALE_STATS: "faltan partidos recientes en las estadísticas" };
 // V39: a conditional publication names only the doubtful players whose absence really moves the projections
 const sigDoubts = v => (v?.conditional_impact || []).filter(o => o.significant);
 const doubtTxt = o => `${o.player}${o.max_swing_pts >= 1 ? ` (mueve ${o.max_swing_pts.toFixed(1)} pts${o.swing_player ? " a " + o.swing_player : ""})` : o.proj_min ? ` (${o.proj_min.toFixed(0)} min proyectados)` : ""}`;
@@ -741,7 +748,7 @@ function valTag(v, hasOdds) {
 }
 function critAlert(f) {
   const v = f?.validity; if (!v || v.status === "CURRENT") return "";
-  const lead = { ROSTER_UNCERTAIN: "ROSTER_UNCERTAIN", OUTDATED: "INJURY_AFTER", CONDITIONAL: "CONDITIONAL", STALE_STATS: "STALE_STATS" }[v.status] || "";
+  const lead = { ROSTER_UNCERTAIN: "ROSTER_UNCERTAIN", OUTDATED: "INJURY_AFTER", CONDITIONAL: "CONDITIONAL", STALE_STATS: "STALE_STATS", REFRESH_PENDING: "REFRESH_PENDING" }[v.status] || "";
   const rs = [...(v.reasons || [])].sort((a, b) => (b.startsWith(lead) ? 1 : 0) - (a.startsWith(lead) ? 1 : 0) || (b.startsWith("OUTDATED_WINDOW") ? 1 : 0) - (a.startsWith("OUTDATED_WINDOW") ? 1 : 0));
   const why = rs.map(r => { const [k, ...x] = r.split(":"); return (VAL_WHY[k] || k) + (x.length && k !== "OUTDATED_AGE" ? " (" + x.join(" ").slice(0, 80) + ")" : ""); });
   if (v.status === "CONDITIONAL" && v.conditional_impact) {
@@ -900,12 +907,13 @@ function playerDrawer(p, g, labels, preset) {
     <div class="small muted">${esc(p.team)} ${p.home ? "vs" : "@"} ${esc(p.opp)} · ${esc(p.pos || "")} · ${g ? tfmt(g.tip_utc) : ""}</div></div></div>
     ${g ? `<div class="bar">${stateBadge(g)}<span class="small muted">${gs === "PREGAME" ? "Pronóstico pregame" : "Pronóstico pregame congelado (no se actualiza durante el partido)"}</span></div>` : ""}
     ${cond}${late}
-    <div class="kv" style="margin:12px 0"><div><div class="k">Minutos</div><div class="v">${f1(p.minutes.mean)}</div></div>
-      <div><div class="k">Min P10–P90</div><div class="v">${f0(p.minutes.p10)}–${f0(p.minutes.p90)}</div></div>
+    <div class="kv" style="margin:12px 0"><div><div class="k">Minutos${p.given_played ? " si juega" : ""}</div><div class="v">${f1(pmin(p))}</div></div>
+      <div><div class="k">Min P10–P90</div><div class="v">${mrng(p) || "—"}</div></div>
       <div><div class="k">P(no juega)</div><div class="v">${pct(p.p_dnp)}</div></div></div>
     ${photoCredit(p.player_id)}
     ${(() => { const r = p.reliability?.[preset?.market || "PTS"]; return r && r.state !== "VALID" ? `<div class="alert1"><b>${r.state === "BLOCKED" ? "No vigente" : "Precaución"}</b> · ${esc(relWhy(r))}</div>` : ""; })()}
     <div class="hero2" style="margin:10px 0" id="why">${whyLine(p, g, preset?.market)}</div>
+    ${adjNote(p, g)}${changesBlock(p, g)}
     <h3>Champion y modelo experimental</h3><div id="mcmp"><div class="small muted">Cargando comparación…</div></div>
     <h3>Últimos partidos (contexto, no sustituye la simulación)</h3><div id="phist"><div class="small muted">Cargando…</div></div>
     <h3>Distribución Monte Carlo · línea punteada = línea elegida</h3>
@@ -922,6 +930,41 @@ function playerDrawer(p, g, labels, preset) {
   document.querySelectorAll("tr[data-pl]").forEach(r => r.onclick = () => { const [mkk, ln] = r.dataset.pl.split("|"); setCalc(mkk, +ln); });
   $("#dclose").onclick = closeDrawer;
   $("#dplayer").onclick = () => closeDrawer();
+}
+// V56: how much the projection moved between frozen snapshots and which inputs really changed (nothing estimated here)
+function causeList(c, p) {
+  if (!c) return [];
+  const side = p.home ? "home" : "away", opp = p.home ? "away" : "home", ST = s => s ? (STATUS_ES[s] || s) : "sin parte", out = [];
+  for (const [s, lab] of [[side, "su equipo"], [opp, "rival"]]) {
+    const x = c[s] || {};
+    const REAL = z => (z.from && z.to) || ["OUT", "QUESTIONABLE", "DOUBTFUL", "PROBABLE"].includes(z.to);
+    (x.status || []).filter(z => REAL(z) && !(z.from === "NOT_WITH_TEAM" && z.to === "OUT") && !(z.from === "OUT" && z.to === "NOT_WITH_TEAM")).slice(0, 5).forEach(z => out.push(`${z.player} (${lab}): ${ST(z.from)} → ${ST(z.to)}`));
+    if (x.starters_in?.length || x.starters_out?.length) out.push(`Quinteto de ${s === side ? p.team : p.opp}: ${x.starters_in.length ? "entra " + x.starters_in.join(", ") : ""}${x.starters_out.length ? (x.starters_in.length ? "; " : "") + "sale " + x.starters_out.join(", ") : ""}`);
+    if (x.lineup_confirmed) out.push(`Titulares de ${s === side ? p.team : p.opp} confirmados`);
+    if (x.roster_in?.length) out.push(`Altas en plantilla (${lab}): ${x.roster_in.slice(0, 4).join(", ")}`);
+    if (x.roster_out?.length) out.push(`Bajas en plantilla (${lab}): ${x.roster_out.slice(0, 4).join(", ")}`);
+  }
+  if (c.model_inputs_changed) out.push("Nuevos partidos terminados en sus estadísticas y en las de los equipos");
+  return out;
+}
+function changesBlock(p, g) {
+  const C = g?.forecast?.changes; if (!C) return "";
+  const one = (x, lab) => {
+    if (!x) return "";
+    const d = x.players?.[p.player_id];
+    if (!d) return `<div class="small muted">${lab} (${tfmt(x.at)}): sin cambio relevante.</div>`;
+    const v = ["MIN", "PTS", "REB", "AST", "3PM", "PRA"].filter(k => d.d[k] != null), cs = causeList(x.causes, p);
+    return `<div class="small"><b>${lab}</b> <span class="muted">(${tfmt(x.at)})</span></div>
+      <div class="stats5" style="grid-template-columns:repeat(${v.length},1fr)">${v.map(k => `<div><div class="k">${k}</div><div class="v ${Math.abs(d.d[k]) < .05 ? "" : d.d[k] > 0 ? "pos" : "neg"}">${Math.abs(d.d[k]) < .05 ? "0.0" : sgn(d.d[k])}</div></div>`).join("")}</div>
+      ${d.pts_from_minutes != null ? `<div class="small muted">De los puntos: ${sgn(d.pts_from_minutes)} por minutos y ${sgn(d.pts_from_rate)} por producción por minuto (uso, tiros, eficiencia, ritmo, rival).</div>` : ""}
+      <div class="small">${cs.length ? "Qué cambió entre los dos cálculos: " + cs.map(esc).join(" · ") : "Ningún cambio de lesiones, titulares o plantilla: la diferencia viene de otros datos de entrada."}</div>`;
+  };
+  return `<h3>Por qué cambió la proyección</h3><div class="card" style="display:grid;gap:8px" id="pchg">${one(C.previous, "Desde el cálculo anterior")}${C.first ? one(C.first, "Desde el primer cálculo") : ""}
+    <div class="small muted">Si varias cosas cambiaron a la vez, no se reparte cuánto aportó cada una.</div></div>`;
+}
+function adjNote(p, g) {
+  const a = (g?.forecast?.availability_adjustments || []).filter(x => x.rule === "LAST_OFFICIAL_ABSENCE" && x.team === p.team && x.player_id !== p.player_id);
+  return a.length ? `<div class="small muted">Cuenta como baja, por su último parte oficial, a: ${a.slice(0, 6).map(x => esc(x.player)).join(", ")}${a.length > 6 ? ` y ${a.length - 6} más` : ""}. Se revisa cuando salga el parte de este partido.</div>` : "";
 }
 // V45: the same player in the other model, only when both snapshots used the same information (never mixed)
 async function rawJSON(path) { const r = await fetch(path + "?v=" + Math.floor(Date.now() / 60000), { cache: "no-store" }); return r.ok ? r.json() : null; }
@@ -970,8 +1013,8 @@ function whyLine(p, g, mk0) {
   const g1 = gains.sort((a, b) => b.d - a.d)[0];
   setTimeout(async () => { try { const T = await teamPlayers(p.team); const me = T[p.player_id]; const l = me?.last10 || [];
     if (l.length && $("#why-form")) { const av = k => l.reduce((a, x) => a + (x[k] || 0), 0) / l.length; $("#why-form").innerHTML = `Últimos ${l.length} con ${esc(p.team)}: <b>${av("pts").toFixed(1)}</b> pts · <b>${av("reb").toFixed(1)}</b> reb · <b>${av("ast").toFixed(1)}</b> ast en <b>${av("min").toFixed(1)}</b> min.`; } } catch (e) { } }, 0);
-  return `<div class="stats3"><div class="stat"><div class="k">Projected ${esc(mk)}</div><div class="v">${f1(m.mean)}</div></div><div class="stat"><div class="k">Rango P10–P90</div><div class="v">${f0(m.p10)}–${f0(m.p90)}</div></div><div class="stat"><div class="k">Minutos</div><div class="v">${f1(p.minutes.mean)}</div></div></div>
-    <div class="small">Lo esperamos con <b>${f1(p.minutes.mean)}</b> min (${f0(p.minutes.p10)}–${f0(p.minutes.p90)}) como <b>${starter ? "titular" : "suplente"}</b> ${p.home ? "en casa" : "de visita"} vs ${esc(p.opp)}${p.p_dnp > 0.05 ? `, con <b>${pct(p.p_dnp)}</b> de no jugar` : ""}.${g1 ? ` Gana <b>+${f1(g1.d)}</b> min por la baja de ${esc(g1.who)}.` : ""}</div>
+  return `<div class="stats3"><div class="stat"><div class="k">Projected ${esc(mk)}</div><div class="v">${f1(m.mean)}</div></div><div class="stat"><div class="k">Rango P10–P90</div><div class="v">${f0(m.p10)}–${f0(m.p90)}</div></div><div class="stat"><div class="k">Minutos</div><div class="v">${f1(pmin(p))}</div></div></div>
+    <div class="small">Lo esperamos con <b>${f1(pmin(p))}</b> min${mrng(p) ? ` (${mrng(p)})` : ""} como <b>${starter ? "titular" : "suplente"}</b> ${p.home ? "en casa" : "de visita"} vs ${esc(p.opp)}${p.p_dnp > 0.05 ? `, con <b>${pct(p.p_dnp)}</b> de no jugar` : ""}.${g1 ? ` Gana <b>+${f1(g1.d)}</b> min por la baja de ${esc(g1.who)}.` : ""}</div>
     <div class="small muted" id="why-form"></div>`;
 }
 function openDrawer() { $("#drawer").classList.add("open"); $("#drawerBg").classList.add("open"); $("#dclose")?.focus(); }
@@ -985,7 +1028,7 @@ function pcard(p) {
   return `<button class="pcard" data-pid="${esc(p.player_id)}" data-gid="${esc(p._gid)}" data-sc="${esc(p.scenario)}">
     <div class="phead"><div class="avatar">${initials(p.player)}</div><div style="min-width:0"><div class="pname">${esc(p.player)}</div>
     <div class="small muted">${p._live ? `${p._badge} pregame congelado · ` : ""}${esc(p.team)} ${p.home ? "vs" : "@"} ${esc(p.opp)}${p.p_dnp > 0.05 ? ` · <span style="color:var(--warn)">P(no juega) ${pct(p.p_dnp)}</span>` : ""}${p._cond ? ` · <span style="color:var(--warn)">${esc(p._cond)}</span>` : ""}${p.late_status ? ` · <span style="color:var(--bad)">${esc(STATUS_ES[p.late_status.status] || p.late_status.status)} en reporte posterior</span>` : ""}</div></div></div>
-    <div class="stats5">${[["MIN", p.minutes.mean], ["PTS", m("PTS")], ["REB", m("REB")], ["AST", m("AST")], ["3PM", m("3PM")]].map(([k, v]) => `<div><div class="k">${k}</div><div class="v">${f1(v)}</div></div>`).join("")}</div>
+    <div class="stats5">${[["MIN", pmin(p)], ["PTS", m("PTS")], ["REB", m("REB")], ["AST", m("AST")], ["3PM", m("3PM")]].map(([k, v]) => `<div><div class="k">${k}</div><div class="v">${f1(v)}</div></div>`).join("")}</div>
     ${(() => { const mk = MKT_ORDER.includes(S.market) ? S.market : "PTS", x = (S.bestLine || {})[p._gid + "|" + p.player_id + "|" + mk];
       if (!x) return `<div class="small muted">${esc(MKTALL(mk))}: línea real NO DISPONIBLE</div>`;
       const [t, c] = LSTATE[x.state] || ["—", ""];
@@ -1192,9 +1235,18 @@ function evCell(x) {
   const o = (x.ev_over ?? -9) >= (x.ev_under ?? -9);
   return `<span class="small muted">${o ? "O" : "U"}</span> ${evTxt(o ? x.ev_over : x.ev_under)}<span class="sub">${o ? "U" : "O"} ${evPct(o ? x.ev_under : x.ev_over)}</span>`;
 }
+// V56 market state of a row. A quote older than 90 min, or of a game already started, is history: never shown as current.
+const MSTATE = { VIG: ["Mercado vigente", "good"], SIN: ["Sin cuota disponible", ""], HIST: ["Mercado cerrado o histórico", "warn"] };
+function mstate(x) {
+  if (x.noline || x.line == null) return "SIN";
+  const at = x.verified || x.captured, old = !at || Date.now() - new Date(at) > 90 * 6e4, started = x.tip && new Date(x.tip) <= Date.now();
+  return x.state === "CURRENT" && !old && !started ? "VIG" : "HIST";
+}
+const mtag = x => { const [l, c] = MSTATE[mstate(x)]; return `<span class="tag ${c}">${l}</span>`; };
+const PX_PAGE = 200;
 const PX_SORTS = [["diff", "Diferencia"], ["ev", "EV"], ["po", "P(Over)"], ["pu", "P(Under)"], ["proj", "Proyección"], ["line", "Línea"], ["l10", "Últimos 10"], ["player", "Jugador"], ["min", "Minutos"]];
 async function viewProps() {
-  const head = `<div class="page-h"><div><h2>Props Explorer</h2><div class="sub">Líneas reales de las casas frente a la distribución Monte Carlo del modelo. Las casas nunca se usan para proyectar.</div></div>${dateChips()}</div>`;
+  const head = `<div class="page-h"><div><h2>Props Explorer</h2><div class="sub">Todas las proyecciones del modelo, con la línea real de las casas cuando existe. Las casas nunca se usan para proyectar.</div></div>${dateChips()}</div>`;
   $("#app").innerHTML = head + `<div class="skel"></div>`;
   bindDates(viewProps);
   const tok = (S.pvTok = (S.pvTok || 0) + 1);            // a newer call (date change) supersedes this one
@@ -1204,7 +1256,7 @@ async function viewProps() {
   if (tok !== S.pvTok) return;
   S.bestLine = {};
   for (const x of lrows) { const k = x.gid + "|" + x.player_id + "|" + x.market; if (!S.bestLine[k] || x.gap < S.bestLine[k].gap) S.bestLine[k] = x; }
-  const F = S.px || (S.px = { g: "", t: "", m: "", b: "", st: "", mo: "", q: "", all: false, sort: "diff", dir: -1 });
+  const F = S.px || (S.px = { g: "", t: "", m: "", b: "", st: "", mo: "", q: "", all: true, n: PX_PAGE, sort: "diff", dir: -1 });
   const gids = [...new Set(lrows.map(x => x.gid).concat(players.map(p => p._gid)))];
   const gname = Object.fromEntries(S.slate.games.map(g => [g.game_id, `${g.away.tri} @ ${g.home.tri} · ${hfmt(g.tip_utc)}${g.cup ? " · NBA Cup " + g.cup.phase_label : ""}`]));
   const gcup = Object.fromEntries(S.slate.games.map(g => [g.game_id, g]));
@@ -1220,13 +1272,15 @@ async function viewProps() {
         <select id="xb" aria-label="Casa de apuestas">${opt("", "Mejor línea · todas las casas", F.b)}${bks.map(b => opt(b, BOOK_ES(b), F.b)).join("")}</select>
         <select id="xmo" aria-label="Modelo">${opt("", "Modelo: todos", F.mo)}${opt("V18B", "V18-B experimental", F.mo)}${opt("V14", "V14 experimental", F.mo)}${opt("V17", "V17 experimental", F.mo)}${opt("CHAMPION", "Champion", F.mo)}</select>
         <select id="xc" aria-label="Competición">${opt("", "Competición: todas", F.c || "")}${opt("CUP", "NBA Cup", F.c || "")}${opt("REG", "Sin NBA Cup", F.c || "")}</select>
-        <select id="xs" aria-label="Estado de la línea">${opt("", "Cualquier antigüedad", F.st)}${opt("CURRENT", "Solo líneas actuales", F.st)}</select>
+        <select id="xs" aria-label="Estado del mercado">${opt("", "Todos los estados", F.st)}${opt("PROJ", "Proyección disponible", F.st)}${opt("VIG", "Mercado vigente", F.st)}${opt("SIN", "Sin cuota disponible", F.st)}${opt("HIST", "Mercado cerrado o histórico", F.st)}</select>
         <select id="xo" aria-label="Ordenar por">${PX_SORTS.map(([k, l]) => opt(k, "Orden: " + l, F.sort)).join("")}</select>
         <label class="toggle"><input type="checkbox" id="xa" ${F.all ? "checked" : ""}> Incluir sin línea</label>
         <span class="grow"></span><span class="small muted" id="xcount"></span><button type="button" class="lnk" id="xreset">Limpiar filtros</button></div>
     </div>
+    <div class="small muted" id="xsum"></div>
     <div id="xtab"></div>
-    <div class="small muted">Probabilidades y cuotas justas del modelo mostrado en cada fila (${MODEL_PICK === "CHAMPION" ? "Champion" : MODEL_PICK === "V17" ? "V17 experimental o Champion de respaldo, según el partido" : MODEL_PICK === "V14" ? "V14 experimental, o V17 / Champion de respaldo, según el partido" : "V18-B experimental, o V14 / V17 / Champion de respaldo, según el partido"}). EV = valor esperado teórico a la cuota de la casa; nunca es una recomendación mientras el modelo o el mercado no estén validados. Últimos 10 = partidos recientes frente a la línea (verde por encima, rojo por debajo), solo contexto. N/A = sin dato.</div>
+    <div id="xmore"></div>
+    <div class="small muted">Probabilidades y cuotas justas del modelo mostrado en cada fila (${MODEL_PICK === "CHAMPION" ? "Champion" : MODEL_PICK === "V17" ? "V17 experimental o Champion de respaldo, según el partido" : MODEL_PICK === "V14" ? "V14 experimental, o V17 / Champion de respaldo, según el partido" : "V18-B experimental, o V14 / V17 / Champion de respaldo, según el partido"}). EV = valor esperado teórico a la cuota de la casa; nunca es una recomendación mientras el modelo o el mercado no estén validados. Últimos 10 = partidos recientes frente a la línea (verde por encima, rojo por debajo), solo contexto. N/A = sin dato. «Justa» es la línea del propio modelo, no de una casa. Las proyecciones son «si juega»; la probabilidad de que no juegue va aparte. Una cuota de más de 90 minutos, o de un partido empezado, pasa a histórica.</div>
     <details class="note"><summary><b>Opcional, manual:</b> consulta personal con Bovada en tu navegador (no forma parte de la captura automática)</summary>
       <div class="small">1. Arrastra este enlace a tu barra de marcadores: <a id="bovbm" class="tag good" href="#">NBA líneas (personal)</a><br>
       2. Abre <b>www.bovada.lv</b> y pulsa el marcador. Tu navegador lee las líneas pregame del día y vuelve aquí con ellas cruzadas con nuestras proyecciones.<br>
@@ -1238,19 +1292,21 @@ async function viewProps() {
   const ev = x => x.ev_over == null && x.ev_under == null ? null : Math.max(x.ev_over ?? -9, x.ev_under ?? -9);
   const l10 = x => { if (!("_l10" in x)) x._l10 = last10Vals(x.team, x.player_id, x.market); return x._l10; };
   const hitRate = x => { const v = (l10(x) || []).filter(y => y != null); return x.line == null || !v.length ? null : v.filter(y => y > x.line).length / v.length; };
-  const draw = () => {
+  const draw = more => {
+    if (more !== true) F.n = PX_PAGE;
     const q = F.q.trim().toLowerCase();
     let r = lrows.filter(x => (!F.g || x.gid === F.g) && (!F.t || x.team === F.t) && (!F.m || x.market === F.m) && (!F.b || x.book === F.b)
-      && (!F.mo || x.model === F.mo) && (!F.st || x.state === F.st) && (!q || x.player.toLowerCase().includes(q))
+      && (!F.mo || x.model === F.mo) && (!F.st || (F.st === "PROJ" ? x.proj != null : mstate(x) === F.st)) && (!q || x.player.toLowerCase().includes(q))
       && (!F.c || (F.c === "CUP") === !!gcup[x.gid]?.cup));
     if (!F.b) { const best = {}; for (const x of r) { const k = x.gid + x.player_id + x.market; if (!best[k] || x.gap < best[k].gap) best[k] = { ...x, n_books: (best[k]?.n_books || 0) + 1 }; else best[k].n_books++; } r = Object.values(best); }
-    if (F.all && !F.b && !F.st) {
-      const have = new Set(r.map(x => x.gid + x.player_id + x.market)), mks = F.m ? [F.m] : ["PTS"];
+    const covered = new Set(lrows.map(x => x.gid + x.player_id + x.market));
+    if (F.all && !F.b && (!F.st || F.st === "SIN" || F.st === "PROJ")) {
+      const mks = F.m ? [F.m] : PX_MKTS;
       for (const p of players) for (const mk of mks) {
-        if (!p.markets[mk] || have.has(p._gid + p.player_id + mk)) continue;
+        if (!p.markets[mk] || covered.has(p._gid + p.player_id + mk)) continue;
         if ((F.g && p._gid !== F.g) || (F.t && p.team !== F.t) || (F.mo && gmodel[p._gid] !== F.mo) || (F.c && (F.c === "CUP") !== !!gcup[p._gid]?.cup) || (q && !p.player.toLowerCase().includes(q))) continue;
         const g = S.slate.games.find(x => x.game_id === p._gid);
-        r.push({ gid: p._gid, player_id: p.player_id, player: p.player, team: p.team, opp: p.opp, market: mk, line: null, proj: p.markets[mk].mean, tip: g?.tip_utc, minutes: p.minutes?.mean ?? 0, model: gmodel[p._gid], noline: true });
+        r.push({ gid: p._gid, player_id: p.player_id, player: p.player, team: p.team, opp: p.opp, market: mk, line: null, proj: p.markets[mk].mean, fair: p.markets[mk].fair_line, p10: p.markets[mk].p10, p90: p.markets[mk].p90, tip: g?.tip_utc, minutes: pmin(p) ?? 0, model: gmodel[p._gid], noline: true });
       }
     }
     const key = { player: x => x.player, opp: x => x.opp || "", market: x => PX_MKTS.indexOf(x.market), line: x => x.line ?? -1, proj: x => x.proj ?? -1,
@@ -1258,40 +1314,45 @@ async function viewProps() {
       l10: x => hitRate(x) ?? -1, min: x => x.minutes }[F.sort] || (x => x.minutes);
     const probSort = ["diff", "po", "pu", "ev", "l10"].includes(F.sort), hasP = x => x.p_over != null || x.p_under != null ? 1 : 0;
     r.sort((a, b) => (probSort ? hasP(b) - hasP(a) : 0) || (() => { const A = key(a), B = key(b); return (A < B ? -1 : A > B ? 1 : 0) * (F.dir || -1); })() || (b.minutes - a.minutes));
-    $("#xcount").textContent = `${r.length} fila${r.length === 1 ? "" : "s"}${r.length > 500 ? " · se muestran 500" : ""}`;
+    const ms = { VIG: 0, SIN: 0, HIST: 0 }; r.forEach(x => ms[mstate(x)]++);
+    const top = r.slice(0, F.n || PX_PAGE);
+    $("#xcount").textContent = `${r.length.toLocaleString("es-MX")} fila${r.length === 1 ? "" : "s"}${r.length > top.length ? ` · se muestran ${top.length}` : ""}`;
+    $("#xsum").innerHTML = `<b>${r.filter(x => x.proj != null).length.toLocaleString("es-MX")}</b> con proyección disponible · <b>${ms.VIG}</b> con mercado vigente · <b>${ms.SIN.toLocaleString("es-MX")}</b> sin cuota disponible · <b>${ms.HIST}</b> con mercado cerrado o histórico`;
     const mob = matchMedia("(max-width: 760px)").matches;
     const na = '<span class="na">N/A</span>';
     const mchip = x => (x.model && x.model !== "CHAMPION" ? `<span class="model-chip ${chipCls(x.model)}">${esc(MNAME(x.model))}</span>` : "") + (gcup[x.gid]?.cup ? ' <span class="tag cup">CUP</span>' : "");
     if (!r.length) {
       $("#xtab").innerHTML = `<div class="empty">${F.mo && F.mo !== "CHAMPION" && F.mo !== modelOf({ display: { model: F.mo } }) ? `Estás viendo otro modelo: elige «${esc(MNAME(F.mo))} exp.» en el selector de modelo para ver sus filas.` : F.mo ? `Ningún partido de esta fecha muestra ${F.mo === "CHAMPION" ? "el Champion" : esc(F.mo)} en esta vista. Elige otro modelo en el selector «Modelo».` : "Sin líneas para este filtro. NO DISPONIBLE: no se capturó ninguna línea válida (el cupo gratuito prioriza Puntos de todos los partidos). Activa «Incluir sin línea» para ver solo proyecciones."}</div>`;
     } else if (mob) {
-      $("#xtab").innerHTML = `<div class="mlist show-m">${r.slice(0, 500).map(x => { const d = diff(x), best = (x.ev_over ?? -9) >= (x.ev_under ?? -9) ? x._o : x._u;
+      $("#xtab").innerHTML = `<div class="mlist show-m">${top.map(x => { const d = diff(x), best = (x.ev_over ?? -9) >= (x.ev_under ?? -9) ? x._o : x._u;
         return `<div class="mrow" data-lp="${esc(x.gid)}|${esc(x.player_id)}|${esc(x.market)}|${x.line ?? ""}">
           <div class="mr-a">${photo(x.player_id, x.player, "sm")}<div style="min-width:0"><div class="nm">${esc(x.player)}</div><div class="small muted">${esc(x.team)} vs ${esc(x.opp || "—")} · ${x.tip ? hfmt(x.tip) : ""} ${mchip(x)}</div></div>
-            <div class="ln"><span class="mkt">${esc(x.market)}</span> <b>${x.line ?? "—"}</b><div class="small muted">${x.noline ? "sin línea" : `O ${odds(x.price_over)} · U ${odds(x.price_under)}`}</div></div></div>
+            <div class="ln"><span class="mkt">${esc(x.market)}</span> <b>${x.line ?? "—"}</b><div class="small muted">${x.noline ? `justa ${x.fair ?? "—"}` : `O ${odds(x.price_over)} · U ${odds(x.price_under)}`}</div></div></div>
           <div class="mr-n"><div><div class="k">Proy.</div><div class="v">${f1(x.proj)}</div></div><div><div class="k">Dif.</div><div class="v ${d == null ? "" : d > 0 ? "pos" : "neg"}">${d == null ? "—" : sgn(d)}</div></div>
             <div><div class="k">P(O) / P(U)</div><div class="v">${x.p_over == null ? "N/A" : (100 * x.p_over).toFixed(0) + "%"} / ${x.p_under == null ? "N/A" : (100 * x.p_under).toFixed(0) + "%"}</div></div><div><div class="k">EV</div><div class="v">${x.noline || ev(x) == null ? na : `<span class="muted">${(x.ev_over ?? -9) >= (x.ev_under ?? -9) ? "O" : "U"}</span> ${evTxt(ev(x))}`}</div></div></div>
-          <div class="mr-f">${hitBars(l10(x), x.line)}<span class="grow"></span><span class="nowrap">${x.noline ? "" : `${esc(BOOK_ES(x.book))} · justa ${odds(x.fair_over)}/${odds(x.fair_under)}`}</span> ${x.noline ? '<span class="tag">NO MARKET DATA</span>' : decisionTag(best)}</div></div>`; }).join("")}</div>`;
+          <div class="mr-f">${hitBars(l10(x), x.line)}<span class="grow"></span><span class="nowrap">${x.noline ? "" : `${esc(BOOK_ES(x.book))} · justa ${odds(x.fair_over)}/${odds(x.fair_under)}`}</span> ${mtag(x)}${mstate(x) === "VIG" ? " " + decisionTag(best) : ""}</div></div>`; }).join("")}</div>`;
     } else {
       const th = (k, lab, n = true) => `<th class="${n ? "n" : ""}" ${k ? `data-sort="${k}"` : ""} ${F.sort === k ? `aria-sort="${F.dir > 0 ? "ascending" : "descending"}"` : ""}>${lab}</th>`;
-      $("#xtab").innerHTML = `<div class="table-wrap tall"><table class="ptx"><thead><tr>${th("player", "Jugador", false)}${th("opp", "Rival", false)}${th("market", "Mercado", false)}${th("line", "Línea")}${th("", "Over")}${th("", "Under")}${th("proj", "Proy.")}${th("diff", "Dif.")}${th("po", "P(O)")}${th("pu", "P(U)")}${th("", "Justa O / U")}${th("ev", "EV")}${th("l10", "Últimos 10", false)}${th("", "Casa", false)}${th("captured", "Captura", false)}${th("", "Señal", false)}</tr></thead><tbody>
-      ${r.slice(0, 500).map(x => { const d = diff(x), [stt, stc] = LSTATE[x.state] || ["", ""]; const best = (x.ev_over ?? -9) >= (x.ev_under ?? -9) ? x._o : x._u;
+      $("#xtab").innerHTML = `<div class="table-wrap tall"><table class="ptx"><thead><tr>${th("player", "Jugador", false)}${th("opp", "Rival", false)}${th("market", "Mercado", false)}${th("line", "Línea")}${th("", "Over")}${th("", "Under")}${th("proj", "Proy.")}${th("diff", "Dif.")}${th("po", "P(O)")}${th("pu", "P(U)")}${th("", "Justa O / U")}${th("ev", "EV")}${th("l10", "Últimos 10", false)}${th("", "Casa", false)}${th("captured", "Captura", false)}${th("", "Estado", false)}</tr></thead><tbody>
+      ${top.map(x => { const d = diff(x); const best = (x.ev_over ?? -9) >= (x.ev_under ?? -9) ? x._o : x._u;
         return `<tr class="click" data-lp="${esc(x.gid)}|${esc(x.player_id)}|${esc(x.market)}|${x.line ?? ""}">
         <td><div class="pl-cell">${photo(x.player_id, x.player, "sm")}<div><div class="nm">${esc(x.player)}</div><div class="small muted">${esc(x.team)} · ${x.tip ? hfmt(x.tip) : ""} ${mchip(x)}</div></div></div></td>
         <td>${x.opp ? esc(x.opp) : "—"}</td><td><span class="mkt" title="${esc(MKTALL(x.market))}">${esc(x.market)}</span></td>
-        <td class="n"><b>${x.line ?? na}</b></td>
+        <td class="n"><b>${x.line ?? na}</b>${x.noline && x.fair != null ? `<span class="sub" title="Línea justa calculada por el modelo; no es de una casa">justa ${x.fair}</span>` : ""}</td>
         <td class="n">${x.noline ? na : odds(x.price_over)}</td><td class="n">${x.noline ? na : odds(x.price_under)}</td>
-        <td class="n">${f1(x.proj)}</td><td class="n ${d == null ? "" : d > 0 ? "pos" : "neg"}">${d == null ? '<span class="na">—</span>' : sgn(d)}</td>
+        <td class="n">${f1(x.proj)}${x.p10 != null ? `<span class="sub">${f0(x.p10)}–${f0(x.p90)}</span>` : ""}</td><td class="n ${d == null ? "" : d > 0 ? "pos" : "neg"}">${d == null ? '<span class="na">—</span>' : sgn(d)}</td>
         <td class="n">${x.p_over == null ? na : pct(x.p_over)}</td><td class="n">${x.p_under == null ? na : pct(x.p_under)}</td>
         <td class="n">${x.noline ? na : `${odds(x.fair_over)} / ${odds(x.fair_under)}`}</td>
         <td class="n ev">${x.noline ? na : evCell(x)}</td>
         <td>${hitBars(l10(x), x.line)}</td>
         <td class="small">${x.noline ? '<span class="na">—</span>' : esc(BOOK_ES(x.book)) + (x.n_books > 1 ? `<span class="sub">+${x.n_books - 1} casas</span>` : "")}</td>
-        <td class="small" title="${x.captured ? esc(tfmt(x.captured)) : ""}">${x.captured ? `<span class="num">${hfmt(x.captured)}</span><span class="sub tag ${stc}" style="display:inline-block;margin-top:2px">${esc(stt)}</span>` : '<span class="na">—</span>'}</td>
-        <td>${x.noline ? '<span class="tag">NO MARKET DATA</span>' : decisionTag(best)}</td></tr>`; }).join("")}</tbody></table></div>`;
+        <td class="small" title="${x.captured ? esc(tfmt(x.captured)) : ""}">${x.captured ? `<span class="num">${hfmt(x.captured)}</span>` : '<span class="na">—</span>'}</td>
+        <td>${mtag(x)}${mstate(x) === "VIG" ? " " + decisionTag(best) : ""}</td></tr>`; }).join("")}</tbody></table></div>`;
       document.querySelectorAll("th[data-sort]").forEach(h => { h.classList.toggle("on", h.dataset.sort === F.sort); h.classList.toggle("asc", h.dataset.sort === F.sort && F.dir > 0);
         h.onclick = () => { if (F.sort === h.dataset.sort) F.dir = -F.dir; else { F.sort = h.dataset.sort; F.dir = ["player", "opp", "market"].includes(F.sort) ? 1 : -1; } $("#xo").value = PX_SORTS.some(s => s[0] === F.sort) ? F.sort : $("#xo").value; draw(); }; });
     }
+    $("#xmore").innerHTML = r.length > top.length ? `<button type="button" class="chip" id="xm1">Ver ${Math.min(PX_PAGE, r.length - top.length)} más</button>` : "";
+    if ($("#xm1")) $("#xm1").onclick = () => { F.n = (F.n || PX_PAGE) + PX_PAGE; draw(true); };
     bindLineRows();
   };
   const on = (id, fn) => { const el = $(id); if (el) el.onchange = e => { fn(e.target); draw(); }; };
@@ -1299,7 +1360,7 @@ async function viewProps() {
   on("#xa", t => F.all = t.checked); on("#xo", t => { F.sort = t.value; F.dir = ["player"].includes(F.sort) ? 1 : -1; });
   $("#xq").oninput = e => { F.q = e.target.value; draw(); };
   document.querySelectorAll("[data-xm]").forEach(b => b.onclick = () => { F.m = b.dataset.xm; document.querySelectorAll("[data-xm]").forEach(z => z.classList.toggle("on", z === b)); draw(); });
-  $("#xreset").onclick = () => { Object.assign(F, { g: "", t: "", m: "", b: "", st: "", mo: "", c: "", q: "", all: false, sort: "diff", dir: -1 }); viewProps(); };
+  $("#xreset").onclick = () => { Object.assign(F, { g: "", t: "", m: "", b: "", st: "", mo: "", c: "", q: "", all: true, n: PX_PAGE, sort: "diff", dir: -1 }); viewProps(); };
   if (!S.pxMq) { S.pxMq = matchMedia("(max-width: 760px)"); S.pxMq.addEventListener("change", () => { if ((location.hash.slice(1) || "overview") === "props" && S.pxDraw) S.pxDraw(); }); }
   S.pxDraw = draw;
   draw();
@@ -1490,13 +1551,13 @@ async function viewGame(gid) {
     ${winbar(x.markets.p_home_win, d.away.tri, d.home.tri)}
     <div class="kv"><div><div class="k">${esc(d.away.tri)}</div><div class="v">${f1(x.markets.proj_away)}</div></div><div><div class="k">${esc(d.home.tri)}</div><div class="v">${f1(x.markets.proj_home)}</div></div><div><div class="k">Total</div><div class="v">${f1(x.markets.total.mean)}</div></div>
     <div><div class="k">Spread ${esc(d.home.tri)}</div><div class="v">${sgn(x.markets.fair_spread_home)}</div></div><div><div class="k">ML justa ${esc(d.home.tri)}</div><div class="v">${odds(x.markets.fair_ml_home)}</div></div><div><div class="k">Margen P10–P90</div><div class="v">${f0(x.markets.margin.p10)} a ${f0(x.markets.margin.p90)}</div></div></div></div>`).join("");
-  const inj = side => (f.injuries[side] || []).map(i => `<tr><td>${esc(i.player)}</td><td><span class="tag ${i.status === "OUT" ? "out" : "cond"}">${esc(STATUS_ES[i.status] || i.status)}</span></td><td class="small">${esc(i.reason || "")}</td><td class="small muted">Reporte ${i.report_ts ? tfmt(i.report_ts) : "—"}${i.after_snapshot ? " · posterior al snapshot" : ""}</td></tr>`).join("");
+  const inj = side => (f.injuries[side] || []).map(i => `<tr><td>${esc(i.player)}</td><td><span class="tag ${i.status === "OUT" ? "out" : "cond"}">${esc(STATUS_ES[i.status] || i.status)}</span></td><td class="small">${esc(i.reason || "")}</td><td class="small muted">${i.carried ? "Último parte oficial (el de este partido aún no sale) · " : "Reporte "}${i.report_ts ? tfmt(i.report_ts) : "—"}${i.after_snapshot ? " · posterior al snapshot" : ""}</td></tr>`).join("");
   const labels = d.props.labels;
   const props = d.props.players;
   const ptable = lb => {
     const list = props.filter(p => p.scenario === lb);
     return `<div class="table-wrap"><table><thead><tr><th>Jugador</th><th class="n">MIN</th><th class="n">PTS</th><th class="n">REB</th><th class="n">AST</th><th class="n">3PM</th><th class="n">PRA</th><th class="n">P(no juega)</th></tr></thead><tbody>
-    ${list.map(p => `<tr class="click" data-pid="${esc(p.player_id)}" data-sc="${esc(p.scenario)}"><td>${esc(p.player)} <span class="small muted">${esc(p.team)}</span>${p.late_status ? ` <span class="tag out">${esc(STATUS_ES[p.late_status.status] || p.late_status.status)} (reporte posterior)</span>` : ""}</td><td class="n">${f1(p.minutes.mean)}</td>${["PTS", "REB", "AST", "3PM", "PRA"].map(k => `<td class="n">${f1(p.markets[k]?.mean)}</td>`).join("")}<td class="n">${pct(p.p_dnp)}</td></tr>`).join("")}</tbody></table></div>`;
+    ${list.map(p => `<tr class="click" data-pid="${esc(p.player_id)}" data-sc="${esc(p.scenario)}"><td>${esc(p.player)} <span class="small muted">${esc(p.team)}</span>${p.late_status ? ` <span class="tag out">${esc(STATUS_ES[p.late_status.status] || p.late_status.status)} (reporte posterior)</span>` : ""}</td><td class="n">${f1(pmin(p))}</td>${["PTS", "REB", "AST", "3PM", "PRA"].map(k => `<td class="n">${f1(p.markets[k]?.mean)}</td>`).join("")}<td class="n">${pct(p.p_dnp)}</td></tr>`).join("")}</tbody></table></div>`;
   };
   const gm0 = mk[0]?.markets || {}, st0 = gameState(d), fin = st0 === "FINAL" ? d.final : null;
   const favS = gm0.proj_home >= gm0.proj_away ? "home" : "away";
@@ -1730,9 +1791,9 @@ function propPairs(d) {
 function propTable(list, byId, has) {
   const tr = x => {
     const p = byId[x.player_id], m = p.markets[x.market] || {};
-    if (x.model_only) return `<tr class="click" data-pp="${esc(x.player_id)}|${x.market}|"><td>${esc(p.player)}<span class="sub">${esc(p.team)} · ${f1(p.minutes.mean)} min</span></td><td>${x.market}</td><td class="n">${f1(m.mean)}<span class="sub">${f0(m.p10)}–${f0(m.p90)}</span></td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td><span class="tag">NO MARKET DATA</span></td></tr>`;
+    if (x.model_only) return `<tr class="click" data-pp="${esc(x.player_id)}|${x.market}|"><td>${esc(p.player)}<span class="sub">${esc(p.team)} · ${f1(pmin(p))} min</span></td><td>${x.market}</td><td class="n">${f1(m.mean)}<span class="sub">${f0(m.p10)}–${f0(m.p90)}</span></td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td><span class="tag">NO MARKET DATA</span></td></tr>`;
     const o = x.over, u = x.under, b = x.best;
-    return `<tr class="click" data-pp="${esc(x.player_id)}|${x.market}|${x.line}"><td>${esc(p.player)}<span class="sub">${esc(p.team)} · ${f1(p.minutes.mean)} min</span></td><td>${x.market}</td>
+    return `<tr class="click" data-pp="${esc(x.player_id)}|${x.market}|${x.line}"><td>${esc(p.player)}<span class="sub">${esc(p.team)} · ${f1(pmin(p))} min</span></td><td>${x.market}</td>
       <td class="n">${f1(m.mean)}<span class="sub">${f0(m.p10)}–${f0(m.p90)}</span></td><td class="n">${x.line}<span class="sub">${esc(BOOK_ES(x.book))}</span></td>
       <td class="n">${pct(o?.p_model)}</td><td class="n">${pct(u?.p_model)}</td><td class="n">${odds(o?.price)}</td><td class="n">${odds(u?.price)}</td>
       <td class="n">${sgn((m.mean ?? NaN) - x.line)}</td><td class="n">${evp(b?.ev)}<span class="sub">cons. ${evp(b?.ev_conservative)}</span></td><td>${decisionTag(b)}</td></tr>`;
@@ -1769,7 +1830,7 @@ function factorsBlock(p, g) {
   const oabs = (f.important_absences?.[opp] || []);
   const own = [...(f.injuries?.home || []), ...(f.injuries?.away || [])].find(i => i.player_id === p.player_id);
   const items = [
-    ["Minutos proyectados", `${f1(p.minutes.mean)}`, `rango P10–P90 ${f0(p.minutes.p10)}–${f0(p.minutes.p90)}`],
+    ["Minutos proyectados", `${f1(pmin(p))}`, mrng(p) ? `rango P10–P90 ${mrng(p)}` : "según el escenario mostrado"],
     ["Rol", starters.includes(p.player_id) ? "Titular" : "Banca", f.starters?.[side]?.state === "CONFIRMED" ? "titulares confirmados" : "titulares esperados por el modelo"],
     ["P(no juega)", pct(p.p_dnp), own ? `reporte: ${STATUS_ES[own.status] || own.status}` : "sin reporte de lesión"],
     ["Contexto", `${p.home ? "Local" : "Visitante"} vs ${p.opp}`, f.window ? `snapshot ${f.window}` : ""],
@@ -1905,7 +1966,7 @@ async function viewPlayer(pid) {
     </div>
     <div class="plg">
       <div class="panel"><div class="panel-h"><h3>Minutos y oportunidades</h3><span class="small muted">proyección · últimos ${l10.length}</span></div><div class="pb">
-        <div class="ptiles">${tile("Minutos", f1(p.minutes.mean), `P10–P90 ${f0(p.minutes.p10)}–${f0(p.minutes.p90)} · últ. ${f1(av("min"))}`)}${tile("Rol", starter ? "Titular" : "Banca", f.starters?.[side]?.state === "CONFIRMED" ? "quinteto confirmado" : "quinteto esperado")}
+        <div class="ptiles">${tile("Minutos", f1(pmin(p)), `${mrng(p) ? `P10–P90 ${mrng(p)} · ` : ""}últ. ${f1(av("min"))}`)}${tile("Rol", starter ? "Titular" : "Banca", f.starters?.[side]?.state === "CONFIRMED" ? "quinteto confirmado" : "quinteto esperado")}
           ${tile("P(no juega)", pct(p.p_dnp), own ? esc(STATUS_ES[own.status] || own.status) : "sin reporte")}${tile("Bajas que suman minutos", gains.length ? "+" + f1(gains[0].d) : "—", gains.length ? esc(gains[0].who) : "ninguna")}
           ${tile("FGA", f1(p.markets.FGA?.mean), `P10–P90 ${f0(p.markets.FGA?.p10)}–${f0(p.markets.FGA?.p90)} · últ. ${f1(av("fga"))}`)}${tile("FGM", f1(p.markets.FGM?.mean), `últ. ${f1(av("fgm"))}`)}
           ${tile("3PA", f1(p.markets["3PA"]?.mean), `P10–P90 ${f0(p.markets["3PA"]?.p10)}–${f0(p.markets["3PA"]?.p90)} · últ. ${f1(av("fg3a"))}`)}${tile("3PM", f1(p.markets["3PM"]?.mean), `últ. ${f1(av("fg3m"))}`)}</div>
@@ -2397,10 +2458,10 @@ function photo(pid, name, cls = "") {
 function photoCredit(pid) { const ph = S.photos?.[pid]; return ph ? `<div class="credit">Foto: <a href="${esc(ph.page)}" rel="noopener" target="_blank">${esc(ph.author)}</a> · <a href="${esc(ph.license_url || ph.page)}" rel="noopener" target="_blank">${esc(ph.license)}</a></div>` : ""; }
 function vdot(v) {
   if (!v) return `<span class="dot2 off"></span>`;
-  const c = { CURRENT: "ok", CONDITIONAL: "warn", STALE_STATS: "warn", OUTDATED: "bad", ROSTER_UNCERTAIN: "bad" }[v.status] || "off";
+  const c = { CURRENT: "ok", CONDITIONAL: "warn", STALE_STATS: "warn", OUTDATED: "bad", REFRESH_PENDING: "warn", ROSTER_UNCERTAIN: "bad" }[v.status] || "off";
   return `<span class="dot2 ${c}" title="${esc(VAL[v.status]?.[1] || v.status)}"></span>`;
 }
-function vshort(v) { return v ? ({ CURRENT: "Actualizado", CONDITIONAL: "Condicionado", STALE_STATS: "Stats incompletas", OUTDATED: "Desactualizado", ROSTER_UNCERTAIN: "Plantilla incierta" }[v.status] || v.status) : "Sin pronóstico"; }
+function vshort(v) { return v ? ({ CURRENT: "Actualizado", CONDITIONAL: "Condicionado", STALE_STATS: "Stats incompletas", OUTDATED: "Desactualizado", REFRESH_PENDING: "Actualización pendiente", ROSTER_UNCERTAIN: "Plantilla incierta" }[v.status] || v.status) : "Sin pronóstico"; }
 
 function qchip(mk) {
   const m = S.perf?.markets?.[mk];
@@ -2692,7 +2753,7 @@ function bindPropsTab(d) {
   document.querySelectorAll("[data-pps]").forEach(b => b.onclick = () => { S.pps = b.dataset.pps; document.querySelectorAll("[data-pps]").forEach(z => z.classList.toggle("on", z === b)); run(); });
   run();
 }
-const REL_TXT = { A_FORECAST_OUTDATED: "pronóstico sin evaluar en la ventana actual", A_INJURY_NOT_INCORPORATED: "lesión oficial aún no incorporada",
+const REL_TXT = { A_REFRESH_PENDING: "toca recalcular: se muestra el último pronóstico congelado", A_FORECAST_OUTDATED: "pronóstico sin evaluar en la ventana actual", A_INJURY_NOT_INCORPORATED: "lesión oficial aún no incorporada",
   A_STATS_INCOMPLETE: "faltan partidos recientes en las estadísticas", A_SCHEDULE_STALE: "calendario guardado antiguo", A_ROSTER_STALE: "plantillas antiguas",
   B_ROSTER_CONFLICT: "conflicto de plantilla", B_PLAYER_STATUS_CHANGED: "cambió su estatus", B_DOUBTFUL_PARTICIPATION: "en duda en el reporte oficial",
   B_CONDITIONAL: "depende de jugadores en duda", C_NO_PREGAME_SNAPSHOT: "sin snapshot previo", C_NO_DISTRIBUTION: "sin simulación completa",
@@ -2754,7 +2815,40 @@ function gmSimple(d) {
     </div>`;
 }
 
-const VIEWS = { performance: viewPerformance, overview: viewOverview, props: viewProps, markets: viewMarkets, opps: viewOpps, players: viewPlayers, results: viewResults };
+// V56 the 30 teams: roster checked against the last official box, moves of the season, style before and after them
+const TSTY = [["pace", "Ritmo"], ["pts", "PTS"], ["fga", "FGA"], ["fg3a", "3PA"], ["fta", "FTA"], ["ast", "AST"], ["reb", "REB"]];
+async function viewTeams() {
+  $("#app").innerHTML = `<div class="skel"></div>`;
+  let T; try { T = await getJSON("data/teams.json"); } catch (e) { T = null; }
+  if ((location.hash.slice(1) || "") !== "teams") return;
+  if (!T?.teams) { $("#app").innerHTML = `<div class="page-h"><h2>Equipos</h2></div><div class="empty">El informe de equipos aún no se ha publicado.</div>`; return; }
+  const tris = Object.keys(T.teams).sort(), day = s => s ? s.slice(0, 10).split("-").reverse().slice(0, 2).join("/") : "—";
+  const mv = T.moves || [], rep = mv.filter(m => m.reported && !m.official && !m.first_box), cut = mv.filter(m => m.kind === "WAIVED" && !m.first_box), done = mv.filter(m => !rep.includes(m) && !cut.includes(m));
+  const KIND = { TRADE: "Traspaso", WAIVED: "Cortado", BOX: "Cambio de equipo" };
+  const mrow = m => `<tr><td>${esc(m.player)}</td><td>${esc(m.from || "—")} → ${esc(m.to || "—")}</td><td>${esc(m.kind === "WAIVED" && m.first_box ? "Cortado y fichado" : KIND[m.kind] || "Cambio de equipo")}</td><td class="n">${day(m.announced)}</td><td class="n">${day(m.last_box)}</td><td class="n">${day(m.first_box)}</td></tr>`;
+  const row = (lab, x) => x ? `<tr><td>${lab}${x.games ? ` <span class="small muted">${x.games} part.</span>` : ""}</td>${TSTY.map(([k]) => `<td class="n">${f1(x[k])}</td>`).join("")}</tr>` : "";
+  const draw = () => {
+    const tri = S.tsel && T.teams[S.tsel] ? S.tsel : tris[0], t = T.teams[tri], nx = t.projected_next;
+    const use = (l, h) => l?.length ? `<div><div class="small muted">${h}</div><div class="table-wrap"><table><tbody>${l.map(u => `<tr><td>${esc(u.player)}</td><td class="n">${f1(u.share)}%</td><td class="n">${f1(u.min)} min</td></tr>`).join("")}</tbody></table></div></div>` : "";
+    $("#tdet").innerHTML = `<div class="card"><div class="section-title"><h3>${esc(t.name)}</h3><span class="small muted">${t.roster_n} jugadores · comprobado con el partido del ${t.verified_at ? tfmt(t.verified_at) : "—"}</span></div>
+      <div class="table-wrap"><table><thead><tr><th>Estilo por partido</th>${TSTY.map(x => `<th class="n">${x[1]}</th>`).join("")}</tr></thead><tbody>
+        ${row("Temporada", t.season)}${row("Últimos 10", t.last10)}${row(`Antes del último traspaso${t.last_trade_box ? ` (${day(t.last_trade_box)})` : ""}`, t.before_trade)}${row("Después", t.after_trade)}${row(`<b>Proyectado</b>${nx ? ` <span class="small muted">${tfmt(nx.tip_utc)}</span>` : ""}`, nx)}</tbody></table></div>
+      <div class="two">${use(t.usage_before, "Reparto del uso antes del traspaso")}${use(t.usage_now, t.usage_before ? "Reparto del uso después" : "Reparto del uso")}</div>
+      <div class="small"><b>Plantilla:</b> ${t.roster.map(p => `<a href="#player-${esc(p.player_id)}">${esc(p.player)}</a>`).join(" · ")}</div></div>`;
+    document.querySelectorAll("[data-tt]").forEach(b => b.classList.toggle("on", b.dataset.tt === tri));
+  };
+  const th = `<thead><tr><th>Jugador</th><th>Equipos</th><th>Tipo</th><th class="n">Anuncio</th><th class="n">Último con el anterior</th><th class="n">Primero con el nuevo</th></tr></thead>`;
+  $("#app").innerHTML = `<div class="page-h"><div><h2>Equipos</h2><div class="sub">Plantillas, movimientos y estilo de juego de los 30 equipos. El estilo proyectado sale de los jugadores disponibles, sin ajustes a mano.</div></div></div>
+    <div class="mchips2" role="group" aria-label="Equipo" style="flex-wrap:wrap">${tris.map(x => `<button data-tt="${x}">${x}</button>`).join("")}</div>
+    <div id="tdet"></div>
+    <h3>Movimientos de la temporada (${done.length})</h3><div class="table-wrap"><table>${th}<tbody>${done.map(mrow).join("") || `<tr><td colspan="6" class="muted">Ninguno.</td></tr>`}</tbody></table></div>
+    ${rep.length ? `<h3>Informados, aún no oficiales</h3><div class="note">El modelo no los aplica hasta que se confirmen.</div><div class="table-wrap"><table>${th}<tbody>${rep.map(mrow).join("")}</tbody></table></div>` : ""}
+    ${cut.length ? `<details><summary class="small">Jugadores cortados (${cut.length})</summary><div class="table-wrap"><table>${th}<tbody>${cut.map(mrow).join("")}</tbody></table></div></details>` : ""}
+    <div class="small muted">Los cambios de equipo se comprueban con las actas oficiales de los partidos. Traspasos anunciados, cortes y fechas: <a href="https://en.wikipedia.org/wiki/2026%E2%80%9327_NBA_season" target="_blank" rel="noopener">Wikipedia</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>${T.transactions_captured_at ? `, consultada ${tfmt(T.transactions_captured_at)}` : ""}. «Ritmo» son posesiones por partido.${T.coaches?.length ? ` Cambios de entrenador: ${T.coaches.map(c => esc(`${c.team || ""} ${c.coach || c.name || ""}`)).join(" · ")} (informativo: el modelo no tiene un factor de entrenador).` : ""}</div>`;
+  document.querySelectorAll("[data-tt]").forEach(b => b.onclick = () => { S.tsel = b.dataset.tt; draw(); });
+  draw();
+}
+const VIEWS = { teams: viewTeams, performance: viewPerformance, overview: viewOverview, props: viewProps, markets: viewMarkets, opps: viewOpps, players: viewPlayers, results: viewResults };
 function route() {
   const h = location.hash.replace("#", "") || "overview";
   closeDrawer();

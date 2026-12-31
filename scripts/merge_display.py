@@ -133,6 +133,8 @@ def main(ch_dir, v_dir, out_dir, check_path=None, base_dir=None):
         opp["rows"] = rows
         opp["n_total"] = len(rows)
         json.dump(opp, open(os.path.join(out_dir, "opportunities.json"), "w"), separators=(",", ":"))
+    if v_ok and os.path.exists(os.path.join(v_dir, "teams.json")):          # V56: rosters and projected style of the shown model
+        shutil.copy(os.path.join(v_dir, "teams.json"), os.path.join(out_dir, "teams.json"))
     summary["v17_games"] = sum(1 for v in summary["games"].values() if v["model"] == "V17")
     summary[f"{model.lower()}_games"] = len(v_games)
     summary["champion_games"] = sum(1 for v in summary["games"].values() if v["model"] == "CHAMPION")
