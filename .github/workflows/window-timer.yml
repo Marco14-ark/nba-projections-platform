@@ -27,8 +27,8 @@ jobs:
       - name: Compute next window target
         id: t
         run: |
-          git fetch -q --depth 1 origin state
-          git show FETCH_HEAD:web/data/slate.json > "$RUNNER_TEMP/slate.json"
+          git fetch -q --depth 1 --filter=blob:none origin gh-pages
+          git show FETCH_HEAD:data/slate.json > "$RUNNER_TEMP/slate.json"
           if [ -n "${{ inputs.target }}" ]; then
             T="${{ inputs.target }}"; W=$(( $(date -d "$T" +%s) - $(date -u +%s) ))
             echo "{\"target\":\"$T\",\"wait_s\":$W,\"override\":true}" > "$RUNNER_TEMP/next.json"

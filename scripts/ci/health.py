@@ -224,6 +224,14 @@ def check(D=D, cycle_log=None, steps=None, now=None):
         add("PREGAME_LINEUPS_UNAVAILABLE", "CRITICAL" if lu["degraded_hours"] > 24 else "WARN",
             f"data capture degraded for {lu['degraded_hours']:.0f} h (official pregame box scores unreachable); "
             f"{len(lu['games_within_45m'])} game(s) tip within 45 min with EXPECTED (unconfirmed) starters")
+    # ------------------------------------------------ V59 T-10 published before tip?
+    t = t10_lost(D, now)
+    if t:
+        incidents += [{"key": f"{g}:T10", "code": "T10_NOT_PUBLISHED", "game_id": g, "tip_utc": tip, "live_at": live} for g, tip, live in t]
+        recent = [x for x in t if _dt(x[1]) > now - timedelta(hours=24)]
+        if recent:
+            add("T10_NOT_PUBLISHED", "CRITICAL" if len(recent) >= 3 else "WARN",
+                f"{len(recent)} game(s) of the last 24 h started without their T-10 evaluation on the page: {','.join(x[0] for x in recent[:8])}")
     # ------------------------------------------------ steps
     for k in MUST_SUCCEED:
         if steps.get(k) not in (None, "success", "skipped"):
@@ -231,6 +239,26 @@ def check(D=D, cycle_log=None, steps=None, now=None):
     crit = [i for i in issues if i["severity"] == "CRITICAL"]
     return {"checked_at": now.isoformat(timespec="seconds"), "status": "CRITICAL" if crit else ("WARN" if issues else "OK"),
             "n_critical": len(crit), "issues": issues, "incidents_new": incidents, "official_stats": st}
+
+
+T10_SINCE = "2027-01-01T00:30:00+00:00"          # first tips after the deployment of the whole V59 path
+
+
+def t10_lost(D, now):
+    """V59: games already started whose T-10 evaluation was not measured on the public page before tip: [(id, tip, live_at)].
+    A game the fast lane never wrote about counts as lost too."""
+    lp, pp = os.path.join(D, "live", "t10.json"), os.path.join(D, "live", "prospective.db")
+    if not (os.path.exists(lp) and os.path.exists(pp)):
+        return []
+    seen = {x["game_id"]: x for x in json.load(open(lp))["games"]}
+    c = sqlite3.connect(f"file:{pp}?mode=ro", uri=True)
+    try:
+        rows = c.execute("SELECT game_id, tip_utc FROM games WHERE home_team_id > 0 AND away_team_id > 0").fetchall()
+    finally:
+        c.close()
+    lo = max(_dt(T10_SINCE), now - timedelta(hours=72))
+    return [(g, t, (seen.get(g) or {}).get("live_at")) for g, t in sorted(rows, key=lambda r: r[1] or "")
+            if t and lo <= _dt(t) < now - timedelta(minutes=10) and (seen.get(g) or {}).get("state") != "ON_TIME"]
 
 
 def lineup_capture_state(D, now):

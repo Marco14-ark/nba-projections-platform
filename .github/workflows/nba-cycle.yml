@@ -1,4 +1,6 @@
 # NBA platform: fully cloud cycle (no personal computer involved).
+# V59 order: capture -> models -> odds -> page PUBLISHED -> settlement -> state saved. T-10 has its own job (pregame-fast.yml)
+# and the heavy reports theirs (maintenance.yml).
 # main branch = code + page; "state" branch = persistent data (one commit, force-pushed: no repo growth).
 name: nba-cycle
 on:
@@ -25,26 +27,29 @@ jobs:
       ODDS_STATE_KEY: ${{ secrets.ODDS_STATE_KEY }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
-        with: { ref: state, path: state, fetch-depth: 1 }
       - uses: actions/setup-python@v5
         with: { python-version: "3.13", cache: pip, cache-dependency-path: requirements-ci.txt }
       - run: pip install -r requirements-ci.txt
+      - name: Download the state (V59 without the 1.7 GB of concluded models and the generated site; both used to be read every run)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/ci/state_tool.py clone state
       - name: Restore state databases (gzip chunks -> SQLite) and record row-count baseline
         run: |
           echo "RUN_STARTED_AT=$(date -u +%Y-%m-%dT%H:%M:%S)" >> "$GITHUB_ENV"
           python scripts/ci/state_tool.py restore state/data
           python scripts/ci/state_tool.py baseline state/data "$RUNNER_TEMP/baseline.json"
+      - name: Latest reports of the maintenance workflow (V59; heavy audits no longer run here)
+        id: reports
+        continue-on-error: true
+        run: |
+          if git clone -q --depth 1 -b reports "https://github.com/${{ github.repository }}.git" "$RUNNER_TEMP/reports"; then cp -r "$RUNNER_TEMP/reports/data/." state/data/; fi
       - name: Add the T-10 snapshots frozen by the fast lane (V59; only rows not here yet)
         id: lane_merge
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
         run: python scripts/ci/fastlane.py merge state/data
-      - name: Probe NBA sources
-        id: probe
-        continue-on-error: true
-        run: python scripts/ci/probe.py "$RUNNER_TEMP/probe.json"
       - name: Fetch public NBA data
         id: fetch
         continue-on-error: true
@@ -63,14 +68,6 @@ jobs:
         if: steps.fetch.outputs.capture != 'full'
         continue-on-error: true
         run: python scripts/ci/inbox.py take inbox state/data "$RUNNER_TEMP/capture.json"
-      - name: Reported lineups (Highlightly /lineups; REPORTED, never CONFIRMED; used only by shadow STACK_V12_LINEUPS)
-        id: lineups
-        if: always()
-        continue-on-error: true
-        timeout-minutes: 4
-        env:
-          HIGHLIGHTLY_API_KEY: ${{ secrets.HIGHLIGHTLY_API_KEY }}
-        run: python scripts/lineups_cycle.py
       - name: Trades, waivers and coach changes (free page, at most every 3 h; evidence for V18-B rosters)
         id: transactions
         if: always()
@@ -101,7 +98,7 @@ jobs:
         id: alt_results
         if: always()
         continue-on-error: true
-        timeout-minutes: 8
+        timeout-minutes: 2
         env:
           SGO_API_KEY: ${{ secrets.SGO_API_KEY }}
         run: python scripts/alt_results_cycle.py
@@ -109,7 +106,7 @@ jobs:
         id: results_api
         if: always()
         continue-on-error: true
-        timeout-minutes: 8
+        timeout-minutes: 2
         env:
           HIGHLIGHTLY_API_KEY: ${{ secrets.HIGHLIGHTLY_API_KEY }}
           DUNKAPI_KEY: ${{ secrets.DUNKAPI_KEY }}
@@ -118,7 +115,7 @@ jobs:
         id: scores
         if: always()
         continue-on-error: true
-        timeout-minutes: 4
+        timeout-minutes: 2
         env:
           ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
         run: python scripts/odds/scores_cycle.py
@@ -127,6 +124,73 @@ jobs:
         if: always()
         continue-on-error: true
         run: python scripts/odds/credits_report.py
+      - name: Export public JSON and validate against snapshots
+        id: export
+        if: always()
+        continue-on-error: true
+        run: |
+          # Champion export (official, writes the pregame ledger) + its validation; then the read-only experimental exports
+          # and per-game display merges (scripts/merge_display.py), each built on the previous view:
+          #   data/      V18-B (main experimental, authorized 2026-12-11) -> per game V14 -> V17 -> Champion
+          #   data/v14/  V14 -> V17 -> Champion (selectable)     data/v17/  V17 -> Champion (selectable)
+          #   data/champion/  Champion (selectable)
+          # If the V18-B merge fails the V14 view is published (last working model); if that fails, V17; then the Champion.
+          # Rollback: PRIMARY_MODEL=V14 (V14 main again), PRIMARY_MODEL=V17, or DISPLAY_MODEL=CHAMPION.
+          rm -rf state/web/data "$RUNNER_TEMP/web_champion" "$RUNNER_TEMP/web_v17" "$RUNNER_TEMP/web_v14" "$RUNNER_TEMP/web_v18b" "$RUNNER_TEMP/view_v17" "$RUNNER_TEMP/view_v14"
+          # V59: the four exports read different databases, so they run at the same time
+          one() {  # stack name, folder name
+            EXPORT_STACK=$1 python scripts/export_web.py "$RUNNER_TEMP/web_$2" > "$RUNNER_TEMP/export_$2.log" 2>&1 || echo "$1 export failed (the next model of the chain is shown)"
+            EXPORT_STACK=$1 python scripts/check_web_export.py "$RUNNER_TEMP/web_$2" > "$RUNNER_TEMP/check_$2.json" 2>/dev/null || true
+          }
+          one STACK_V17_BOX_VOLUME v17 & one STACK_V14_USAGE v14 & one STACK_V18B_ROLE v18b &
+          CH=0; python scripts/export_web.py "$RUNNER_TEMP/web_champion" > "$RUNNER_TEMP/export_champion.log" || CH=1
+          wait
+          tail -c 1500 "$RUNNER_TEMP/export_champion.log"; [ "$CH" = 0 ]
+          python scripts/check_web_export.py "$RUNNER_TEMP/web_champion" | tee "$RUNNER_TEMP/check.json"
+          MERGE_CHAMPION_COPY=0 python scripts/merge_display.py "$RUNNER_TEMP/web_champion" "$RUNNER_TEMP/web_v17" "$RUNNER_TEMP/view_v17" "$RUNNER_TEMP/check_v17.json" \
+            || cp -r "$RUNNER_TEMP/web_champion" "$RUNNER_TEMP/view_v17"
+          MERGE_CHAMPION_COPY=0 MERGE_MODEL=V14 python scripts/merge_display.py "$RUNNER_TEMP/web_champion" "$RUNNER_TEMP/web_v14" "$RUNNER_TEMP/view_v14" "$RUNNER_TEMP/check_v14.json" "$RUNNER_TEMP/view_v17" \
+            || { echo "::warning::V14 view not built; V17 view used in its place"; rm -rf "$RUNNER_TEMP/view_v14"; cp -r "$RUNNER_TEMP/view_v17" "$RUNNER_TEMP/view_v14"; }
+          PM="${PRIMARY_MODEL:-V18B}"
+          if [ "$PM" = "V18B" ] && MERGE_MODEL=V18B python scripts/merge_display.py "$RUNNER_TEMP/web_champion" "$RUNNER_TEMP/web_v18b" state/web/data "$RUNNER_TEMP/check_v18b.json" "$RUNNER_TEMP/view_v14"; then
+            echo "main view: V18B"
+          elif [ "$PM" = "V17" ]; then
+            rm -rf state/web/data && cp -r "$RUNNER_TEMP/view_v17" state/web/data && cp -r "$RUNNER_TEMP/web_champion" state/web/data/champion
+          else
+            echo "::warning::V18-B main view not built (or PRIMARY_MODEL=$PM); publishing the V14 view (last working model)"
+            rm -rf state/web/data && cp -r "$RUNNER_TEMP/view_v14" state/web/data && cp -r "$RUNNER_TEMP/web_champion" state/web/data/champion
+          fi
+          rm -rf state/web/data/v17 state/web/data/v14 && cp -r "$RUNNER_TEMP/view_v17" state/web/data/v17 && cp -r "$RUNNER_TEMP/view_v14" state/web/data/v14
+          python -c "import json,sys; d=json.load(open('$RUNNER_TEMP/check.json')); sys.exit(1 if d['n_problems'] else 0)"
+      - name: Public status
+        if: always()
+        env:
+          STEPS_JSON: '{"fetch":"${{ steps.fetch.outcome }}","inbox":"${{ steps.inbox.outcome }}","cycle":"${{ steps.cycle.outcome }}","export":"${{ steps.export.outcome }}","odds":"${{ steps.odds.outcome }}","alt_results":"${{ steps.alt_results.outcome }}","results_api":"${{ steps.results_api.outcome }}","scores":"${{ steps.scores.outcome }}","credits":"${{ steps.credits.outcome }}"}'
+        run: mkdir -p state/web/data && python scripts/ci/status.py state/web/data/status.json state/data/live/probe.json "$RUNNER_TEMP/cycle.log"
+      - name: Health on the page (did this run really do its job? incidents are recorded append-only)
+        id: health_page
+        if: always()
+        continue-on-error: true
+        env:
+          STEPS_JSON: '{"cycle":"${{ steps.cycle.outcome }}","export":"${{ steps.export.outcome }}"}'
+        run: python scripts/ci/health.py state/web/data/health.json "$RUNNER_TEMP/cycle.log"
+      - name: Publish site (gh-pages branch, single commit)
+        id: publish
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          rm -rf _site && mkdir -p _site && cp web/index.html _site/ && cp -r state/web/data _site/data && touch _site/.nojekyll
+          if [ -d web/unrecorded ]; then cp -r web/unrecorded _site/data/unrecorded; fi   # owner-requested UNRECORDED projections (never evaluated)
+          python scripts/ci/fastlane.py publish _site      # V59: never undoes a T-10 evaluation published by pregame-fast
+      - name: Reported lineups (Highlightly /lineups; REPORTED, never CONFIRMED; used only by shadow STACK_V12_LINEUPS)
+        id: lineups
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 4
+        env:
+          HIGHLIGHTLY_API_KEY: ${{ secrets.HIGHLIGHTLY_API_KEY }}
+        run: python scripts/lineups_cycle.py
       - name: Odds audit (every stored quote vs game, player, market, line, side, price, time; counts only)
         id: odds_audit
         if: always()
@@ -169,118 +233,23 @@ jobs:
             remote=$(git ls-remote "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" refs/heads/ledger | cut -f1)
             cd .. && python scripts/ci/ledger_branch.py check ledger_branch "${{ github.run_id }}" "$remote" "$(git -C ledger_branch rev-parse HEAD)"
           fi
-      - name: Player props audit (frozen pregame snapshots vs official boxes; read-only)
-        id: props_audit
-        if: always() && steps.urgent.outputs.urgent != 'true'   # V42: deferred to the next run when a tip is near
-        continue-on-error: true
-        timeout-minutes: 8
-        run: python scripts/eval/props_audit.py state/data/live/props_audit.json
-      - name: Starter audit (frozen starter predictions vs official box starters; read-only)
-        id: starters_audit
-        if: always() && steps.urgent.outputs.urgent != 'true'   # V42: deferred to the next run when a tip is near
-        continue-on-error: true
-        timeout-minutes: 8
-        run: |
-          python scripts/eval/starters_audit.py state/data/live/starters_audit.json
-          python scripts/eval/starters_audit.py state/data/live/starters_audit_v18b.json state/data/live/shadow_STACK_V18B_ROLE.db || true   # V54 main model
-          python scripts/ci/concluded.py state/data/live/a2_compare.json || python scripts/eval/a2_compare.py state/data/live/a2_compare.json || true   # V41 rule A2 prospective test
-          python scripts/ci/concluded.py state/data/live/a2_compare.json || python scripts/eval/a2_followup.py state/data/live/a2_tracking.json > /dev/null || true   # descriptive: Champion/V11/A2, exclusions
-      - name: Performance report (published pregame predictions vs verified results; 7d / 30d / all) + Actions reliability
-        id: performance
-        if: always() && steps.urgent.outputs.urgent != 'true'   # V42: deferred to the next run when a tip is near
-        continue-on-error: true
-        timeout-minutes: 8
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          python scripts/eval/performance_report.py state/data/live/performance_report.json
-          python scripts/eval/performance_report.py state/data/live/performance_nov24_30.json --from 2026-11-24 --to 2026-11-30
-          python scripts/ci/actions_audit.py state/data/live/actions_audit.json 30
-          python scripts/eval/daily_report.py state/data/live/reports --days 4
-          python scripts/eval/lines_daily.py state/data/live/lines_report.json --days 7 || true
-          python scripts/ci/concluded.py state/data/live/v43_prereg.json || python scripts/eval/v43_prereg.py state/data/live/v43_prereg.json || true   # V43 pre-registered D2 / A1 (read-only)
-          python scripts/ci/concluded.py state/data/live/v43_prereg.json || python scripts/eval/v43_diag.py state/data/live/v43_diag.json state/data/live/v43_prereg.json || true   # descriptive only
-          python scripts/ci/concluded.py state/data/live/v17_compare.json || python scripts/eval/v17_compare.py state/data/live/v17_compare.json || true   # V44 pre-registered STACK_V17_BOX_VOLUME test
-          python scripts/ci/concluded.py state/data/live/v18_compare.json || python scripts/eval/v18_compare.py state/data/live/v18_compare.json || true   # V50 pre-registered STACK_V18_ROLE test (vs V14)
-          python scripts/ci/concluded.py state/data/live/v18b_compare.json || python scripts/eval/v18b_compare.py state/data/live/v18b_compare.json || true   # V51 pre-registered STACK_V18B_ROLE test (vs V14)
-          python scripts/ci/concluded.py state/data/live/v53_c2_compare.json || python scripts/eval/v53_c2_compare.py state/data/live/v53_c2_compare.json || true   # V53 pre-registered C2 ROLE_PLATT (non-star) on V18-B (evaluation only)
-          timeout 180 python scripts/eval/v47_accuracy.py state/data/live/v47_accuracy.json || true   # V47 accuracy diagnosis, every model (read-only)
-          timeout 180 python scripts/eval/v56_monitor.py state/data/live/v56_monitor.json || true   # V56 V18-B location / dispersion / calibration by role (read-only)
-          timeout 120 python scripts/eval/v48_integrity.py state/data/live/v48_integrity.json --days 3 || true   # V48 snapshot integrity guard (read-only)
-          python scripts/ci/concluded.py state/data/live/v48_experiments.json || timeout 180 python scripts/eval/v48_experiments.py state/data/live/v48_experiments.json || true   # V48 walk-forward experiments + E1 pre-registration
-          python scripts/ci/concluded.py state/data/live/v49_research.json || timeout 300 python scripts/eval/v49_research.py state/data/live/v49_research.json || true   # V49 O/U calibration challengers (pre-registered), FT bias, Cup, role changes
-      - name: Market gate (model vs closing no-vig lines on settled games)
-        id: market_gate
-        if: always() && steps.urgent.outputs.urgent != 'true'   # V42: deferred to the next run when a tip is near
-        continue-on-error: true
-        run: python scripts/odds/validate_vs_market.py
-      - name: Player photos (Wikidata P3647 + Wikimedia Commons free licenses; daily)
-        id: photos
-        if: always() && steps.urgent.outputs.urgent != 'true'   # V42: deferred to the next run when a tip is near
-        continue-on-error: true
-        timeout-minutes: 5
-        run: python scripts/media/player_photos.py state/data/media --from-state state/data --max-age-h 24
-      - name: Export public JSON and validate against snapshots
-        id: export
-        if: always()
-        continue-on-error: true
-        run: |
-          # Champion export (official, writes the pregame ledger) + its validation; then the read-only experimental exports
-          # and per-game display merges (scripts/merge_display.py), each built on the previous view:
-          #   data/      V18-B (main experimental, authorized 2026-12-11) -> per game V14 -> V17 -> Champion
-          #   data/v14/  V14 -> V17 -> Champion (selectable)     data/v17/  V17 -> Champion (selectable)
-          #   data/champion/  Champion (selectable)
-          # If the V18-B merge fails the V14 view is published (last working model); if that fails, V17; then the Champion.
-          # Rollback: PRIMARY_MODEL=V14 (V14 main again), PRIMARY_MODEL=V17, or DISPLAY_MODEL=CHAMPION.
-          rm -rf state/web/data "$RUNNER_TEMP/web_champion" "$RUNNER_TEMP/web_v17" "$RUNNER_TEMP/web_v14" "$RUNNER_TEMP/web_v18b" "$RUNNER_TEMP/view_v17" "$RUNNER_TEMP/view_v14"
-          python scripts/export_web.py "$RUNNER_TEMP/web_champion"
-          python scripts/check_web_export.py "$RUNNER_TEMP/web_champion" | tee "$RUNNER_TEMP/check.json"
-          EXPORT_STACK=STACK_V17_BOX_VOLUME python scripts/export_web.py "$RUNNER_TEMP/web_v17" > "$RUNNER_TEMP/export_v17.log" 2>&1 || echo "V17 export failed (Champion shown)"
-          EXPORT_STACK=STACK_V17_BOX_VOLUME python scripts/check_web_export.py "$RUNNER_TEMP/web_v17" > "$RUNNER_TEMP/check_v17.json" 2>/dev/null || true
-          EXPORT_STACK=STACK_V14_USAGE python scripts/export_web.py "$RUNNER_TEMP/web_v14" > "$RUNNER_TEMP/export_v14.log" 2>&1 || echo "V14 export failed (V17 / Champion shown)"
-          EXPORT_STACK=STACK_V14_USAGE python scripts/check_web_export.py "$RUNNER_TEMP/web_v14" > "$RUNNER_TEMP/check_v14.json" 2>/dev/null || true
-          EXPORT_STACK=STACK_V18B_ROLE python scripts/export_web.py "$RUNNER_TEMP/web_v18b" > "$RUNNER_TEMP/export_v18b.log" 2>&1 || echo "V18-B export failed (V14 / V17 / Champion shown)"
-          EXPORT_STACK=STACK_V18B_ROLE python scripts/check_web_export.py "$RUNNER_TEMP/web_v18b" > "$RUNNER_TEMP/check_v18b.json" 2>/dev/null || true
-          MERGE_CHAMPION_COPY=0 python scripts/merge_display.py "$RUNNER_TEMP/web_champion" "$RUNNER_TEMP/web_v17" "$RUNNER_TEMP/view_v17" "$RUNNER_TEMP/check_v17.json" \
-            || cp -r "$RUNNER_TEMP/web_champion" "$RUNNER_TEMP/view_v17"
-          MERGE_CHAMPION_COPY=0 MERGE_MODEL=V14 python scripts/merge_display.py "$RUNNER_TEMP/web_champion" "$RUNNER_TEMP/web_v14" "$RUNNER_TEMP/view_v14" "$RUNNER_TEMP/check_v14.json" "$RUNNER_TEMP/view_v17" \
-            || { echo "::warning::V14 view not built; V17 view used in its place"; rm -rf "$RUNNER_TEMP/view_v14"; cp -r "$RUNNER_TEMP/view_v17" "$RUNNER_TEMP/view_v14"; }
-          PM="${PRIMARY_MODEL:-V18B}"
-          if [ "$PM" = "V18B" ] && MERGE_MODEL=V18B python scripts/merge_display.py "$RUNNER_TEMP/web_champion" "$RUNNER_TEMP/web_v18b" state/web/data "$RUNNER_TEMP/check_v18b.json" "$RUNNER_TEMP/view_v14"; then
-            echo "main view: V18B"
-          elif [ "$PM" = "V17" ]; then
-            rm -rf state/web/data && cp -r "$RUNNER_TEMP/view_v17" state/web/data && cp -r "$RUNNER_TEMP/web_champion" state/web/data/champion
-          else
-            echo "::warning::V18-B main view not built (or PRIMARY_MODEL=$PM); publishing the V14 view (last working model)"
-            rm -rf state/web/data && cp -r "$RUNNER_TEMP/view_v14" state/web/data && cp -r "$RUNNER_TEMP/web_champion" state/web/data/champion
-          fi
-          rm -rf state/web/data/v17 state/web/data/v14 && cp -r "$RUNNER_TEMP/view_v17" state/web/data/v17 && cp -r "$RUNNER_TEMP/view_v14" state/web/data/v14
-          python -c "import json,sys; d=json.load(open('$RUNNER_TEMP/check.json')); sys.exit(1 if d['n_problems'] else 0)"
-      - name: Public status
-        if: always()
-        env:
-          STEPS_JSON: '{"probe":"${{ steps.probe.outcome }}","fetch":"${{ steps.fetch.outcome }}","inbox":"${{ steps.inbox.outcome }}","cycle":"${{ steps.cycle.outcome }}","export":"${{ steps.export.outcome }}","odds":"${{ steps.odds.outcome }}","market_gate":"${{ steps.market_gate.outcome }}","alt_results":"${{ steps.alt_results.outcome }}","results_api":"${{ steps.results_api.outcome }}","scores":"${{ steps.scores.outcome }}","credits":"${{ steps.credits.outcome }}","odds_audit":"${{ steps.odds_audit.outcome }}","ledger":"${{ steps.ledger.outcome }}","photos":"${{ steps.photos.outcome }}","props_audit":"${{ steps.props_audit.outcome }}","settle_evals":"${{ steps.settle_evals.outcome }}","ledger_restore":"${{ steps.ledger_restore.outcome }}","ledger_save":"${{ steps.ledger_save.outcome }}"}'
-        run: mkdir -p state/web/data && python scripts/ci/status.py state/web/data/status.json "$RUNNER_TEMP/probe.json" "$RUNNER_TEMP/cycle.log"
       - name: Health monitor (did this run really do its job? incidents are recorded append-only)
         id: health
         if: always()
         continue-on-error: true
         env:
           STEPS_JSON: '{"cycle":"${{ steps.cycle.outcome }}","export":"${{ steps.export.outcome }}","settle_evals":"${{ steps.settle_evals.outcome }}","ledger_save":"${{ steps.ledger_save.outcome }}"}'
-        run: python scripts/ci/health.py state/web/data/health.json "$RUNNER_TEMP/cycle.log"
-      - name: Persist state (append-only check, gzip chunks, single commit, force-pushed)
+        run: python scripts/ci/health.py "$RUNNER_TEMP/health.json" "$RUNNER_TEMP/cycle.log"
+      - name: Persist state (append-only check, gzip chunks, single commit; retired databases carried over untouched)
         id: persist
         if: always()
         run: |
           python scripts/ci/state_tool.py verify state/data "$RUNNER_TEMP/baseline.json"
-          cd state
-          ls -t data/live/bundle_*.json 2>/dev/null | tail -n +4 | xargs -r rm -f
-          python ../scripts/ci/state_tool.py pack data
+          (cd state && ls -t data/live/bundle_*.json 2>/dev/null | tail -n +4 | xargs -r rm -f)
+          python scripts/ci/state_tool.py pack state/data
           today=$(date -u +%F)
-          if [ "$(cat data/backup_day.txt 2>/dev/null)" != "$today" ]; then echo "$today" > data/backup_day.txt; echo "backup=true" >> "$GITHUB_OUTPUT"; fi
-          git config user.name "nba-cycle-bot"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout --orphan next && git add -A && git commit -qm "state $(date -u +%FT%TZ) run ${{ github.run_id }}"
-          git push -f origin next:state
+          if [ "$(cat state/data/backup_day.txt 2>/dev/null)" != "$today" ]; then echo "$today" > state/data/backup_day.txt; echo "backup=true" >> "$GITHUB_OUTPUT"; fi
+          python scripts/ci/state_tool.py save state "state $(date -u +%FT%TZ) run ${{ github.run_id }}"
       - name: Daily database backup (90-day retention, independent of the state branch)
         if: always() && steps.persist.outputs.backup == 'true'
         uses: actions/upload-artifact@v4
@@ -290,26 +259,30 @@ jobs:
             state/data/**/*.gz.part*
           retention-days: 90
           compression-level: 0
-      - name: Publish site (gh-pages branch, single commit)
-        if: always()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          rm -rf _site && mkdir -p _site && cp web/index.html _site/ && cp -r state/web/data _site/data && touch _site/.nojekyll
-          if [ -d web/unrecorded ]; then cp -r web/unrecorded _site/data/unrecorded; fi   # owner-requested UNRECORDED projections (never evaluated)
-          python scripts/ci/fastlane.py publish _site      # V59: never undoes a T-10 evaluation published by pregame-fast
       - name: Alert issue (free GitHub notification; opened/updated on CRITICAL, closed when healthy)
         if: always()
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python scripts/ci/alert_issue.py state/web/data/health.json "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+        run: python scripts/ci/alert_issue.py "$RUNNER_TEMP/health.json" "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
       - name: Re-arm the precision window timer
         if: always()
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh api -X POST "repos/${{ github.repository }}/actions/workflows/window-timer.yml/dispatches" -f ref=main
+      - name: Keep the T-10 fast lane on duty and ask for the heavy reports when older than 2 h
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          n=$(gh run list -w pregame-fast.yml -L 10 --json status -q '[.[]|select(.status!="completed")]|length')
+          [ "$n" -ge 2 ] || gh workflow run pregame-fast.yml --ref main
+          at=$(gh api "repos/$GH_REPO/commits/reports" -q .commit.committer.date 2>/dev/null || echo 2026-01-01T00:00:00Z)
+          busy=$(gh run list -w maintenance.yml -L 5 --json status -q '[.[]|select(.status!="completed")]|length')
+          if [ "$busy" = 0 ] && [ $(( $(date -u +%s) - $(date -u -d "$at" +%s) )) -gt 7200 ]; then gh workflow run maintenance.yml --ref main; fi
       - name: Fail the run when health is CRITICAL (a failed run never looks like a successful update)
         if: always()
-        run: python -c "import json,sys; h=json.load(open('state/web/data/health.json')); print(h['status'], [i['code'] for i in h['issues']]); sys.exit(1 if h['status']=='CRITICAL' else 0)"
+        run: python -c "import json,sys; h=json.load(open('$RUNNER_TEMP/health.json')); print(h['status'], [i['code'] for i in h['issues']]); sys.exit(1 if h['status']=='CRITICAL' else 0)"

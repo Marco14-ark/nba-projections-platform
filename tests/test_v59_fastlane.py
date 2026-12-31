@@ -125,3 +125,41 @@ def test_lane_has_its_own_queue_and_is_never_cancelled():
     assert "group: pregame-fast" in y and "cancel-in-progress: false" in y
     c = open(os.path.join(ROOT, ".github", "workflows", "nba-cycle.yml")).read()
     assert "group: nba-cycle" in c and "fastlane.py merge state/data" in c and "fastlane.py publish _site" in c and "push -f" not in c.split("Publish site")[1]
+
+
+def test_page_is_published_before_settlement_state_and_reports():
+    c = open(os.path.join(ROOT, ".github", "workflows", "nba-cycle.yml")).read()
+    at = [c.index(x) for x in ("id: fetch", "id: cycle", "id: odds\n", "id: export", "id: publish", "id: settle_evals", "id: health\n", "id: persist", "id: publish")]
+    assert at[:-1] == sorted(at[:-1])
+    assert "state_tool.py clone state" in c and "state_tool.py save state" in c and "ref: state" not in c
+    m = open(os.path.join(ROOT, ".github", "workflows", "maintenance.yml")).read()
+    assert "group: maintenance" in m and "origin state" not in m and "state_tool.py save" not in m      # never writes the state
+
+
+def test_state_save_carries_retired_databases_without_downloading_them(tmp_path):
+    g = lambda *a, d=None: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=d, check=True, capture_output=True, text=True).stdout
+    r, s, c = (str(tmp_path / x) for x in "rsc")
+    g("init", "-q", "--bare", r); g("--git-dir", r, "config", "uploadpack.allowFilter", "true"); g("--git-dir", r, "config", "uploadpack.allowAnySHA1InWant", "true")
+    os.makedirs(os.path.join(s, "data", "live")); old = os.path.join(s, "data", "live", "shadow_STACK_V3_SIGMA.db.gz.part00")
+    open(old, "wb").write(os.urandom(5000)); open(os.path.join(s, "data", "a.json"), "w").write("1")
+    g("init", "-q", "-b", "state", d=s); g("add", "-A", d=s); g("commit", "-qm", "s", d=s); g("push", "-q", r, "state", d=s)
+    env = {**os.environ, "STATE_REMOTE": "file://" + r}
+    t = lambda *a: subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "ci", "state_tool.py"), *a], env=env, capture_output=True, text=True)
+    assert t("clone", c).returncode == 0 and not os.path.exists(os.path.join(c, "data", "live"))
+    open(os.path.join(c, "data", "b.json"), "w").write("2")
+    x = t("save", c, "m")
+    assert x.returncode == 0, x.stderr
+    assert g("--git-dir", r, "ls-tree", "-r", "--name-only", "state").split() == ["data/a.json", "data/b.json", "data/live/shadow_STACK_V3_SIGMA.db.gz.part00"]
+    assert subprocess.run(["git", "--git-dir", r, "show", "state:data/live/shadow_STACK_V3_SIGMA.db.gz.part00"], capture_output=True).stdout == open(old, "rb").read()
+
+
+def test_a_started_game_without_a_measured_t10_is_reported(tmp_path):
+    s = importlib.util.spec_from_file_location("h59", os.path.join(ROOT, "scripts", "ci", "health.py"))
+    h = importlib.util.module_from_spec(s); s.loader.exec_module(h)
+    os.makedirs(tmp_path / "live")
+    c = sqlite3.connect(tmp_path / "live" / "prospective.db")
+    c.execute("CREATE TABLE games (game_id TEXT, tip_utc TEXT, home_team_id INT, away_team_id INT)")
+    c.executemany("INSERT INTO games VALUES (?,?,1,2)", [("ok", "2027-01-02T01:00:00+00:00"), ("late", "2027-01-02T01:00:00+00:00"), ("never", "2027-01-02T02:00:00+00:00"), ("next", "2027-01-02T09:00:00+00:00")])
+    c.commit(); c.close()
+    json.dump({"games": [{"game_id": "ok", "state": "ON_TIME", "live_at": "x"}, {"game_id": "late", "state": "LATE", "live_at": "y"}]}, open(tmp_path / "live" / "t10.json", "w"))
+    assert [(g, l) for g, _, l in h.t10_lost(str(tmp_path), datetime(2027, 1, 2, 4, tzinfo=timezone.utc))] == [("late", "y"), ("never", None)]

@@ -93,6 +93,6 @@ def test_c2_apply_and_pending():
 
 
 def test_cycle_runs_c2_compare_and_exports_it():
-    wf = open(os.path.join(ROOT, ".github", "workflows", "nba-cycle.yml")).read()
+    wf = open(os.path.join(ROOT, ".github", "workflows", "maintenance.yml")).read()
     assert "scripts/eval/v53_c2_compare.py state/data/live/v53_c2_compare.json" in wf
     assert '"v53_c2_compare.json"' in open(os.path.join(ROOT, "scripts", "export_web.py")).read()

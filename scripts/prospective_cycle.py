@@ -162,10 +162,18 @@ if "--no-forecast" not in sys.argv:
     if _main in runs:
         runs = {_main: runs[_main], **{k: v for k, v in runs.items() if k != _main}}
     log["freeze_order"] = list(runs)
-    for cat, args in runs.items():
+    # V59: every model has its own process and its own database, so they run at the same time (they used to wait in line)
+    from concurrent.futures import ThreadPoolExecutor
+
+    def _freeze(args):
         _t0 = _time.time()
-        r = subprocess.run([py, os.path.join(ROOT, "scripts/live_forecast.py"), *args], capture_output=True, text=True)
-        log["timing_s"][cat] = round(_time.time() - _t0, 1)
+        r = subprocess.run([py, os.path.join(ROOT, "scripts/live_forecast.py"), *args], capture_output=True, text=True,
+                           env={**os.environ, "OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1"})
+        return r, round(_time.time() - _t0, 1)
+    with ThreadPoolExecutor(4) as _ex:
+        _res = {cat: _ex.submit(_freeze, args) for cat, args in runs.items()}
+    for cat in runs:
+        r, log["timing_s"][cat] = _res[cat].result()
         log["forecast"][cat] = r.stdout[-2500:] if r.returncode == 0 else "FAILED " + r.stderr[-1500:]
         if r.returncode == 0 and "FAILED:" in r.stderr:      # per-game refresh tracebacks (game failed, slate continued)
             log.setdefault("refresh_errors", {})[cat] = r.stderr[r.stderr.find("refresh "):][:4000]

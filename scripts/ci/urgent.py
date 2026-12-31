@@ -33,9 +33,9 @@ def active_shadows(shadows) -> list[str]:
 
 
 def urgent_shadows(shadows) -> list[str]:
-    """V54: in an urgent run only the main model and its display fallbacks are frozen; every other shadow is left to the
+    """V59: in an urgent run only the main model is frozen (next to the Champion); every other shadow is left to the
     next run (it could not freeze after tip anyway, and running it first would delay the main model's pregame freeze)"""
-    return [p for p in (MAIN_STACK,) + DISPLAY_FALLBACK if p in list(shadows)]
+    return [p for p in (MAIN_STACK,) if p in list(shadows)]       # V59: the fallbacks V14 / V17 wait for the next normal run
 
 
 def freeze_order(shadows) -> list[str]:

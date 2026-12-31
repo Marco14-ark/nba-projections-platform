@@ -10,7 +10,7 @@ from datetime import datetime, timedelta, timezone
 
 OFFSETS = (355, 87, 28, 10)
 MAX_WAIT_S = 5 * 3600 + 40 * 60      # stay under the 6 h job limit
-MIN_LEAD_S = 60
+MIN_LEAD_S = -120    # V59: a timer re-armed just before or after a target still fires it at once (it used to be skipped)
 
 
 def targets(slate: dict, now: datetime):

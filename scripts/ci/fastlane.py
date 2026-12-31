@@ -397,4 +397,6 @@ if __name__ == "__main__":
     elif cmd == "publish":
         publish_site(sys.argv[2])
     else:
-        print(json.dumps({"merged": merge(lane_clone(os.path.join(TMP, "lane_branch")), sys.argv[2])}))
+        P = lane_clone(os.path.join(TMP, "lane_branch"))
+        print(json.dumps({"merged": merge(P, sys.argv[2])}))
+        json.dump(F.t10_summary(lane_log(P), now()), open(os.path.join(sys.argv[2], "live", "t10.json"), "w"), indent=1)      # read by health.py

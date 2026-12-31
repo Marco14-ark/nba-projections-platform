@@ -139,7 +139,7 @@ def test_v18b_primary_chain_v14_v17_champion(tmp_path):
 
 def test_cycle_publishes_v18b_main_with_v14_v17_views():
     y = open(os.path.join(ROOT, ".github", "workflows", "nba-cycle.yml")).read()
-    assert 'PM="${PRIMARY_MODEL:-V18B}"' in y and "EXPORT_STACK=STACK_V18B_ROLE python scripts/export_web.py" in y
+    assert 'PM="${PRIMARY_MODEL:-V18B}"' in y and "one STACK_V18B_ROLE v18b" in y
     assert 'cp -r "$RUNNER_TEMP/view_v14" state/web/data/v14' in y and 'cp -r "$RUNNER_TEMP/view_v17" state/web/data/v17' in y
     h = open(os.path.join(ROOT, "web", "index.html")).read()
     assert 'V14: "data/v14/"' in h and "V18-B <em>exp.</em>" in h
