@@ -271,3 +271,24 @@ def test_start_floor_keeps_a_regular_starter_and_leaves_the_champion_digest_alon
     new = MinutesEngine(L, G_, "2026-11-25", MinutesConfig(start_floor=True)).start_scores(1, av)
     assert old["T1P1"] < 0.5 <= new["T1P1"]
     assert all(new[p] == old[p] for p in ("T1P7", "T1P8"))
+
+
+def test_a_change_of_settings_reaches_every_upcoming_game_once(tmp_path, monkeypatch):
+    from nba_platform.db.store import Store as Db
+    from nba_platform.minutes.engine import MinutesConfig
+    from nba_platform.pipeline.autopilot import Autopilot
+    s = Db(str(tmp_path / "p.db"))
+    for i, tip in enumerate(("2026-12-18T01:00:00+00:00", "2026-12-19T01:00:00+00:00")):
+        s.upsert_game({"game_id": f"G{i}", "season": "2026-27", "game_date_et": tip[:10], "tip_utc": tip, "home_team_id": 1, "away_team_id": 2, "status": 1})
+    s.commit()
+    g, now = s.q("SELECT * FROM games WHERE game_id='G1'")[0], datetime(2026, 12, 17, 12, tzinfo=timezone.utc)
+    ctx = {"v": "{}"}
+    monkeypatch.setattr(s, "latest_forecast", lambda gid: {"created_at": "x", "context": ctx["v"]})
+    ap = Autopilot(s, cfg=MinutesConfig(start_floor=True), availability_fn=lambda *a: [])
+    assert ap.config_news(g, now) and not Autopilot(s).config_news(g, now)              # main model only, never the Champion
+    assert not ap.config_news(g, datetime(2026, 12, 18, 0, 30, tzinfo=timezone.utc))    # a game tips in 30 min: later
+    s.log_job(f"G1:CONFIG:{ap.cfg.digest()}", "config", "OK")
+    assert not ap.config_news(g, now)
+    s.x("DELETE FROM job_runs")
+    ctx["v"] = json.dumps({"minutes_cfg": ap.cfg.digest()})
+    assert not ap.config_news(g, now)

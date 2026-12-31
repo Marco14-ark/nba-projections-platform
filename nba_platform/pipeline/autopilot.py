@@ -290,6 +290,8 @@ class Autopilot:
                                     "away": {p: s.value for p, s in away.statuses.items()}},
                        "scenarios": {side: [{"name": sc["name"], "prob": sc["prob"], "starters": sc["starters"]}
                                             for sc in fc[side]["scenarios"]] for side in ("home", "away")}}
+            if self.availability_fn:
+                context["minutes_cfg"] = self.cfg.digest()       # V57: a later change of settings reaches this game too
             if self._adjust:       # what was changed and why; `info_basis` = the inputs every model had before it
                 context["availability_adjustments"] = self._adjust
                 context["info_basis"] = self._basis
@@ -402,6 +404,20 @@ class Autopilot:
         # only NEW evidence: one that disappears does so because of a report, which is an EVENT by itself
         return bool(key(self.availability_fn(g, *ctx, now.isoformat())) - key(json.loads(snap["context"] or "{}").get("availability_adjustments") or []))
 
+    CONFIG_QUIET_MIN = 40
+
+    def config_news(self, g, now: datetime) -> bool:
+        """V57 True once per game when the main model's minutes settings changed after its latest snapshot, so a correction reaches
+        every upcoming game and not only the next one. Waits while a game tips within CONFIG_QUIET_MIN (that freeze goes first)."""
+        snap = self.s.latest_forecast(g["game_id"]) if self.availability_fn else None
+        d = self.cfg.digest()
+        if snap is None or json.loads(snap["context"] or "{}").get("minutes_cfg") == d:
+            return False
+        if self.s.q("SELECT 1 FROM games WHERE status=1 AND tip_utc>? AND tip_utc<=? LIMIT 1",
+                    (now.isoformat(), (now + timedelta(minutes=self.CONFIG_QUIET_MIN)).isoformat())):
+            return False
+        return not self.s.q("SELECT 1 FROM job_runs WHERE job_id=? AND status IN ('OK','SKIPPED')", (f"{g['game_id']}:CONFIG:{d}",))
+
     def windows_done(self, game_id: str) -> set[str]:
         return {r["refresh_window"] for r in self.s.q(
             "SELECT DISTINCT refresh_window FROM forecast_snapshots WHERE game_id=?", (game_id,))} | {
@@ -429,9 +445,14 @@ class Autopilot:
                     w = W.RECHECK        # V49: neutral-site game whose latest snapshot still carries a home edge
                 if w is None and now < tip and self.evidence_news(g, now):
                     w = W.RECHECK        # V56: a trade or an official absence the latest snapshot did not use
+                cfg_new = self.config_news(g, now) if now < tip else False
+                if w is None and cfg_new:
+                    w = W.RECHECK
                 if w is None:
                     continue
                 res = self.refresh_game(g, w, now)
+                if cfg_new and res.status in ("COMPUTED", "SKIPPED_NO_CHANGE"):
+                    self.s.log_job(f"{g['game_id']}:CONFIG:{self.cfg.digest()}", "config", "OK")
                 job_id = f"{g['game_id']}:{w.value}" + (f":{now.strftime('%Y%m%dT%H%M%S')}" if w in (W.EVENT, W.RECHECK) else "")
                 self.s.log_job(job_id, f"refresh:{g['game_id']}",
                                {"COMPUTED": "OK", "SKIPPED_NO_CHANGE": "SKIPPED"}.get(res.status, "FAILED"),
