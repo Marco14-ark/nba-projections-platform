@@ -1,0 +1,28 @@
+# V59 pregame fast lane: T-10 of every game, frozen and published by its own job (scripts/ci/fastlane.py).
+# One run stands by for up to ~5 h and one more waits behind it (same concurrency group, never cancelled while running), so
+# a late GitHub start or a crashed runner does not lose a game. It shares no queue with nba-cycle.
+name: pregame-fast
+on:
+  workflow_dispatch: {}
+  schedule:
+    - cron: "3,18,33,48 * * * *"
+permissions:
+  contents: write
+concurrency:
+  group: pregame-fast
+  cancel-in-progress: false
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    env:
+      PYTHONUNBUFFERED: "1"
+      GH_TOKEN: ${{ github.token }}
+      ODDS_STATE_KEY: ${{ secrets.ODDS_STATE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13", cache: pip, cache-dependency-path: requirements-ci.txt }
+      - run: pip install -q -r requirements-ci.txt
+      - name: Stand by, freeze and publish before tip
+        run: python scripts/ci/fastlane.py watch

@@ -105,6 +105,7 @@ def _hl_schedule():
     return {"events": evs, "error": err, "calls": api.calls, "at": now.isoformat()}
 
 
+FAST = {x for x in os.environ.get("FAST_GAMES", "").split(",") if x}   # V59 fast lane: schedule, injury report and these pregame boxes only
 st, sched = get("https://cdn.nba.com/static/json/staticData/scheduleLeagueV2.json")
 degraded = []
 if st == 200:
@@ -165,6 +166,8 @@ for k in range(20):
         break
 pre, finals, missing, live = {}, [], [], {}
 for g in ([] if degraded else games):
+    if FAST and g["gameId"] not in FAST:
+        continue
     dt = (datetime.fromisoformat(g["t"].replace("Z", "+00:00")) - now).total_seconds() / 3600
     if g["st"] == 1 and 0 < dt <= 2.5:
         st, b = get(f"https://cdn.nba.com/static/json/liveData/boxscore/boxscore_{g['gameId']}.json")
@@ -205,7 +208,7 @@ rosters_at = None
 if degraded:
     rosters = B0.get("rosters") or []      # official rosters from the stored capture (clearly older)
     rosters_at = _real_roster_time(B0)
-for tid in ([] if degraded else sorted({x for g in games for x in (g["h"], g["a"]) if x})):
+for tid in ([] if degraded or FAST else sorted({x for g in games for x in (g["h"], g["a"]) if x})):
     st, j = get(f"https://stats.nba.com/stats/commonteamroster?LeagueID=00&Season=2026-27&TeamID={tid}", timeout=12)
     if roster_status is None:
         roster_status = st

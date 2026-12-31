@@ -39,6 +39,7 @@ ap.add_argument("--reported-lineups", default="")
 # V56 main model only: official evidence the base inputs ignore (last official absence with no new report, trades/waivers
 # published by NBA.com before the player's first box with the new team). Never passed to the Champion.
 ap.add_argument("--availability-evidence", default="", help="path of live/transactions.json ('' = off)")
+ap.add_argument("--games", default="", help="V59 fast lane: evaluate only these game ids (comma separated)")
 a = ap.parse_args()
 now = parse_utc(a.now) if a.now else utcnow()
 B = json.load(open(a.bundle))
@@ -241,8 +242,11 @@ pilot = Autopilot(s, cfg=MinutesConfig(**json.loads(a.minutes_cfg)), n_sims=a.si
                                  or json.loads(a.minutes_cfg).get("dnp_garbage") else None))
 # Only the next `horizon-days` ET dates: forecasts weeks ahead have stale rosters/injuries and add noise to the archive.
 dates = a.dates or sorted({r["game_date_et"] for r in s.q("SELECT game_date_et FROM games WHERE status=1 AND tip_utc > ?", (now.isoformat(),))})[:a.horizon_days]
+ONLY = {x for x in a.games.split(",") if x} or None
+if ONLY:
+    dates = sorted({r["game_date_et"] for r in s.q("SELECT game_id, game_date_et FROM games WHERE status=1") if r["game_id"] in ONLY})
 out = []
 for d in dates:
-    for r in pilot.tick(now, d):
+    for r in pilot.tick(now, d, ONLY):
         out.append(r.__dict__)
 print(json.dumps({"now": now.isoformat(), "injury": inj, "alt_logs": ALT_LOGS, "results": out, "seconds": round(time.time() - t0)}, default=str, indent=1))

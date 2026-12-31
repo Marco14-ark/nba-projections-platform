@@ -35,6 +35,12 @@ jobs:
           echo "RUN_STARTED_AT=$(date -u +%Y-%m-%dT%H:%M:%S)" >> "$GITHUB_ENV"
           python scripts/ci/state_tool.py restore state/data
           python scripts/ci/state_tool.py baseline state/data "$RUNNER_TEMP/baseline.json"
+      - name: Add the T-10 snapshots frozen by the fast lane (V59; only rows not here yet)
+        id: lane_merge
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/ci/fastlane.py merge state/data
       - name: Probe NBA sources
         id: probe
         continue-on-error: true
@@ -286,13 +292,12 @@ jobs:
           compression-level: 0
       - name: Publish site (gh-pages branch, single commit)
         if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           rm -rf _site && mkdir -p _site && cp web/index.html _site/ && cp -r state/web/data _site/data && touch _site/.nojekyll
           if [ -d web/unrecorded ]; then cp -r web/unrecorded _site/data/unrecorded; fi   # owner-requested UNRECORDED projections (never evaluated)
-          cd _site && git init -q -b gh-pages
-          git config user.name "nba-cycle-bot"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A && git commit -qm "site $(date -u +%FT%TZ) run ${{ github.run_id }}"
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" gh-pages
+          python scripts/ci/fastlane.py publish _site      # V59: never undoes a T-10 evaluation published by pregame-fast
       - name: Alert issue (free GitHub notification; opened/updated on CRITICAL, closed when healthy)
         if: always()
         continue-on-error: true

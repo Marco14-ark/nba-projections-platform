@@ -429,14 +429,15 @@ class Autopilot:
             r["detail"] for r in self.s.q("SELECT detail FROM job_runs WHERE job=? AND status='SKIPPED'",
                                           (f"refresh:{game_id}",))}
 
-    def tick(self, now: datetime | None = None, game_date_et: str | None = None) -> list[RefreshResult]:
+    def tick(self, now: datetime | None = None, game_date_et: str | None = None, only: set[str] | None = None) -> list[RefreshResult]:
+        """only: V59 fast lane, evaluate just these games (None = every game with something due)"""
         now = now or utcnow()
         from ..core.timeutil import game_date_et as gd
         dates = {game_date_et} if game_date_et else {gd(now).isoformat(), gd(now + timedelta(hours=12)).isoformat()}
         out = []
         for d in sorted(dates):
             for g in self.s.games_on(d):
-                if g["status"] != 1:
+                if g["status"] != 1 or (only is not None and g["game_id"] not in only):
                     continue
                 tip = parse_utc(g["tip_utc"])
                 w = due_window(tip, now, self.windows_done(g["game_id"]))

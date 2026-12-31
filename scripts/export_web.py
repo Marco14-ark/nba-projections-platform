@@ -88,6 +88,9 @@ today_et = NOW.astimezone(ET).date()
 dates = [(today_et + timedelta(days=i)).isoformat() for i in range(-1, DAYS)]
 games = [dict(g) for g in c.execute(
     f"SELECT * FROM games WHERE game_date_et IN ({','.join('?' * len(dates))}) ORDER BY tip_utc", dates)]
+_ONLY = {x for x in os.environ.get("EXPORT_GAMES", "").split(",") if x}          # V59 fast lane: only these games
+if _ONLY:
+    games = [g for g in games if g["game_id"] in _ONLY]
 slate, player_refs = [], defaultdict(list)
 logs = pd.read_pickle(os.path.join(D, "real_logs_v3.pkl"))
 season = logs[logs.game_date_et >= "2026-10-01"]
