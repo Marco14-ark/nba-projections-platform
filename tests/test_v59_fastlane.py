@@ -26,7 +26,7 @@ def test_next_group_same_tip_together_and_skips_done_started_or_too_late():
     assert F.next_group(g, NOW, set())[1] == ["A", "B"]
     assert F.next_group(g, NOW, {"A", "B"})[1] == ["C"]
     assert F.next_group(g, NOW, {"A", "B", "C"}) is None
-    assert F.LEAD_MIN < 15 and F.PREP_MIN - F.LEAD_MIN >= 10          # inside the 15M window; preparation never delays it
+    assert F.LEAD_MIN < 15 and 15 < F.PREP_MIN < 22 and F.PREP_MIN - F.LEAD_MIN >= 6          # inside the 15M window; preparation never delays it
 
 
 def _db(p, rows, inj=()):

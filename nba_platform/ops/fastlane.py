@@ -12,7 +12,8 @@ import sqlite3
 from datetime import datetime, timedelta, timezone
 
 LEAD_MIN = 12            # inputs are captured this long before tip (the T-15 window is open)
-PREP_MIN = 27            # databases are downloaded and unpacked this long before tip
+PREP_MIN = 19            # databases are downloaded and unpacked this long before tip: after the T-28 cycle saved its snapshots
+                         # (T-22), so an unchanged game reuses them instead of simulating again
 LATEST_MIN = 3           # a late start still runs until this long before tip
 GROUP_MIN = 4            # games tipping within this of the first one are frozen together
 KEYED = ("players", "injury_report_coverage", "lineup_snapshots", "forecast_snapshots", "minutes_forecasts", "prop_forecasts",

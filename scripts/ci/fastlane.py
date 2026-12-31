@@ -5,7 +5,7 @@
   python scripts/ci/fastlane.py publish SITE_DIR  publish a normal cycle's site without undoing what the lane published
 
 Why a separate job: a normal cycle takes 13-24 min from start to published page and shares one queue. Here everything slow
-(download, unpack) is done at T-27 and only the essentials run at T-12: official injury report, pregame box (starters,
+(download, unpack) is done at T-19 and only the essentials run at T-12: official injury report, pregame box (starters,
 inactives), V18-B + Champion (10,000 simulations each, reused when no relevant input changed), the quotes already held, page.
 No odds credits are spent. Branch `fastlane`: packs/ (new database rows, encrypted), site/ (public pieces), t10_log.jsonl."""
 from __future__ import annotations
@@ -229,7 +229,7 @@ class Lane:
             self.step("model", t0)
             try:
                 self.newer = odds.result()
-            except Exception as e:  # noqa: BLE001   the quotes downloaded at T-27 stay valid (each keeps its own time)
+            except Exception as e:  # noqa: BLE001   the quotes downloaded at T-19 stay valid (each keeps its own time)
                 self.newer = f"{type(e).__name__}"
             t0 = time.time()
             ch, v, view = (fresh(os.path.join(self.w, x)) for x in ("ch", "v18b", "view"))
@@ -344,10 +344,20 @@ def slate():
     return json.load(urllib.request.urlopen(q, timeout=30))["games"]
 
 
+def _code():
+    return sh("git", "rev-parse", "HEAD:scripts/ci/fastlane.py", "HEAD:nba_platform/ops", cwd=ROOT, check=False)
+
+
 def watch():
     end, bad = time.time() + WATCH_S, 0
+    mine = _code()
     tried: dict[str, int] = {}
     while True:
+        sh("git", "pull", "-q", "--ff-only", cwd=ROOT, check=False)           # models and lane of this moment (a watch lasts hours)
+        if _code() != mine:
+            say("the lane's own code changed: starting it again")
+            os.environ["LANE_WATCH_S"] = str(max(60, int(end - time.time())))
+            os.execv(sys.executable, [sys.executable, os.path.abspath(__file__), "watch"])
         log = lane_log(lane_clone(os.path.join(TMP, "lane_peek")))
         done = {r["game_id"] for r in log if r.get("pushed_at") and not r.get("error")} | {g for g, n in tried.items() if n >= 2}
         games = slate()
@@ -366,7 +376,6 @@ def watch():
         for g in gids:
             tried[g] = tried.get(g, 0) + 1
         try:
-            sh("git", "pull", "-q", "--ff-only", cwd=ROOT, check=False)       # model code of this moment (the watch may be hours old)
             L = Lane(gids[0])
             L.prep()
             time.sleep(max(0, (tip - timedelta(minutes=F.LEAD_MIN) - now()).total_seconds()))
