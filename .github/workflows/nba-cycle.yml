@@ -280,7 +280,7 @@ jobs:
         run: |
           n=$(gh run list -w pregame-fast.yml -L 10 --json status -q '[.[]|select(.status!="completed")]|length')
           [ "$n" -ge 2 ] || gh workflow run pregame-fast.yml --ref main
-          at=$(gh api "repos/$GH_REPO/commits/reports" -q .commit.committer.date 2>/dev/null || echo 2026-01-01T00:00:00Z)
+          at=$(gh api "repos/$GH_REPO/commits/reports" -q .commit.committer.date 2>/dev/null) || at=2026-01-01T00:00:00Z
           busy=$(gh run list -w maintenance.yml -L 5 --json status -q '[.[]|select(.status!="completed")]|length')
           if [ "$busy" = 0 ] && [ $(( $(date -u +%s) - $(date -u -d "$at" +%s) )) -gt 7200 ]; then gh workflow run maintenance.yml --ref main; fi
       - name: Fail the run when health is CRITICAL (a failed run never looks like a successful update)
