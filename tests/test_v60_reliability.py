@@ -96,3 +96,12 @@ def test_timer_heartbeat_closes_the_gap_without_touching_the_windows():
     assert nw.heartbeat(sl, now + m(30), None) == now + m(45)
     assert nw.heartbeat({"generated_at": (now - m(600)).isoformat()}, now, None) == now + m(15)
     assert nw.heartbeat({}, now, None) == now + m(50)
+
+
+def test_runs_never_overlap_and_the_heartbeat_yields_to_a_live_cycle():
+    wf = lambda n: open(os.path.join(ROOT, ".github", "workflows", n), encoding="utf-8").read()  # noqa: E731
+    for n in ("nba-cycle", "pregame-fast", "maintenance"):
+        t = wf(n + ".yml")
+        assert f"group: {n}" in t and "cancel-in-progress: false" in t and "cancel-in-progress: true" not in t
+    t = wf("window-timer.yml")
+    assert "group: window-timer" in t and t.index("heartbeat not needed") < t.index("nba-cycle.yml/dispatches")

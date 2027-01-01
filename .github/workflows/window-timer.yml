@@ -37,6 +37,7 @@ jobs:
           fi
           cat "$RUNNER_TEMP/next.json"
           echo "wait=$(python -c "import json;d=json.load(open('$RUNNER_TEMP/next.json'));print('' if d['wait_s'] is None else max(0,d['wait_s']))")" >> "$GITHUB_OUTPUT"
+          echo "heartbeat=$(python -c "import json;print(int(bool(json.load(open('$RUNNER_TEMP/next.json')).get('heartbeat'))))")" >> "$GITHUB_OUTPUT"
           echo "target=$(python -c "import json;print(json.load(open('$RUNNER_TEMP/next.json'))['target'] or '')")" >> "$GITHUB_OUTPUT"
       - name: Sleep until target
         if: steps.t.outputs.wait != ''
@@ -49,5 +50,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # V60: a heartbeat only covers the runs GitHub skipped. With a cycle queued or running there is nothing to cover (that cycle
+          # re-arms this timer when it ends). If the list cannot be read, fire: nba-cycle never runs twice at once (its own queue).
+          if [ "${{ steps.t.outputs.heartbeat }}" = 1 ]; then
+            n=$(gh run list -R "${{ github.repository }}" -w nba-cycle.yml -L 10 --json status -q '[.[]|select(.status!="completed")]|length') || n=0
+            if [ "${n:-0}" -gt 0 ]; then echo "heartbeat not needed: $n cycle(s) already queued or running"; exit 0; fi
+            echo "heartbeat: no cycle since the last publication, GitHub skipped the scheduled runs"
+          fi
           gh api -X POST "repos/${{ github.repository }}/actions/workflows/nba-cycle.yml/dispatches" -f ref=main
           echo "fired at $(date -u +%FT%TZ) for window target ${{ steps.t.outputs.target }}"
