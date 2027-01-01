@@ -261,7 +261,7 @@ class Lane:
                               "evaluated_at": F.evaluated_at(m["slate"]["forecast"]) if m else None, "result": (r or {}).get("status") or "ALREADY_DONE",
                               "error": None if ok and (r or {}).get("status") != "FAILED" else str((r or {}).get("detail") or "V18-B not shown for this game")[:200],
                               "starters": {s: ((m or {}).get("slate", {}).get("forecast", {}).get("starters") or {}).get(s, {}).get("state") for s in ("home", "away")},
-                              "lane_run": os.environ.get("GITHUB_RUN_ID"), "seconds": self.t})
+                              "lane_run": os.environ.get("GITHUB_RUN_ID"), "code": sh("git", "rev-parse", "--short", "HEAD", cwd=ROOT, check=False).strip(), "seconds": self.t})
         write_pack(self.lane, f"{stamp}-{gids[0]}", {rel: F.make_delta(os.path.join(self.D, rel), m) for rel, m in self.dbs.items() if m is not None})
         prune(self.lane)
         lane_push(self.lane, f"pregame {stamp} {ids}")

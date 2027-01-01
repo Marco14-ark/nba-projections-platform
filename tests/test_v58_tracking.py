@@ -50,7 +50,7 @@ def test_means_distributions_and_over_under_are_reported_apart():
     wide = np.bincount(rng.negative_binomial(4, 4 / 16, 20000)).tolist()
     for counts, lo, hi in ((c, .8, 1.2), (wide, 0, .6)):
         s = [score(0, counts, v) for v in y]
-        q = pd.DataFrame({"g": [f"g{i // 20}" for i in range(400)], "role": ["ESTRELLA", "SUPLENTE"] * 200, "mk": "PTS", "y": y.astype(float), "m": [v[0] for v in s],
+        q = pd.DataFrame({"g": [f"g{i // 20}" for i in range(400)], "role": ["ESTRELLA", "SUPLENTE"] * 200, "mk": "PTS", "gone": "NONE", "y": y.astype(float), "m": [v[0] for v in s],
                           "crps": [v[2] for v in s], "pit": [v[3] for v in s], "pit2": [v[4] for v in s], "in50": [float(v[5]) for v in s], "in80": [float(v[6]) for v in s]})
         o = pd.DataFrame({"g": q.g, "mk": "PTS", "p": .5, "book": .5, "y": (y > 11.5).astype(float), "v58": True, "role": q.role, "med": 12.0, "line": 11.5, "act": q.y,
                           "lead": [30.0, 200.0, 30.0, 30.0] * 100})

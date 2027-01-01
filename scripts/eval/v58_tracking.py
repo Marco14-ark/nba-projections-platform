@@ -18,7 +18,9 @@ the calibration, MIN_QUOTES props of MIN_GAMES_Q games). After that a market IMP
   means           bias and MAE of the projection
   distributions   CRPS, real share inside the 50% / 80% range, width (1 = right; above 1 = too narrow) and centre (0.5 = right)
   over_under      page P(over) and no-vig book P(over) vs the outcome; error of the page median and of the line; `current` keeps
-                  only quotes captured at most CURRENT_MIN minutes before tip"""
+                  only quotes captured at most CURRENT_MIN minutes before tip
+  opportunities   bias and MAE of field goal and three-point attempts (free throw attempts have no stored distribution)
+  key_absence     bias and MAE of the teammates who played, by the most important regular the snapshot had out"""
 import json, os, sqlite3, sys
 from collections import defaultdict
 from datetime import datetime, timezone
@@ -37,6 +39,7 @@ D = os.environ.get("NBA_DATA_DIR", "/home/claude/data")
 CURRENT_MIN = 90
 SINCE, MIN_GAMES, MIN_GAMES_Q, MIN_QUOTES = "2026-12-11", 150, 100, 1500
 MK = ("MIN", "PTS", "REB", "AST", "PRA")
+OPP = ("FGA", "3PA")
 DIGEST = MinutesConfig(start_floor=True, start_mix=True, start_mix_power=4.0).digest() + ":" + RatesConfig(
     k_use=50.0, hl_use_games=20.0, role_prior=True, role_prior_league="p3", use_gamma=1.062, use_gamma_miss=0.116).digest()
 
@@ -69,7 +72,8 @@ def rows():
         sid, cid = V.snapshot_before(g.game_id, g.tip_utc), C.snapshot_before(g.game_id, g.tip_utc)
         if not sid:
             continue
-        v58 = json.loads(c.execute("SELECT context FROM forecast_snapshots WHERE snapshot_id=?", (sid,)).fetchone()[0]).get("minutes_cfg") == DIGEST
+        ctx = json.loads(c.execute("SELECT context FROM forecast_snapshots WHERE snapshot_id=?", (sid,)).fetchone()[0])
+        v58 = ctx.get("minutes_cfg") == DIGEST
         if g.game_id not in act:
             cover["v58_waiting_for_result"] += int(v58 and g.tip_utc < datetime.now(timezone.utc).isoformat())
             continue
@@ -78,17 +82,21 @@ def rows():
         R = role.setdefault(g.game_date_et, None) or roles_on(U, g.game_date_et)
         role[g.game_date_et] = R
         a, b = _sheet(V, sid), _sheet(C, cid)
+        gone = {}
+        for s in ("home", "away"):
+            out_roles = {R.get(p, ("",))[0] for p in ctx[s]["out"]}
+            gone[ctx[s]["team_id"]] = next((k for k in ("ESTRELLA", "TITULAR_SECUNDARIO") if k in out_roles), "NONE")
         sheets[g.game_id] = (bool(v58), a, R)
         for (pid, mk), x in a.items():
-            if mk not in MK or pid not in act[g.game_id].index or (pid, mk) not in b:
+            if mk not in MK + OPP or pid not in act[g.game_id].index or (pid, mk) not in b:
                 continue
             r = act[g.game_id].loc[pid]
             y, q = float(r.minutes if mk == "MIN" else sum(r[k] for k in COL[mk])), []
             for m, lo, cn in (x, b[pid, mk]):
                 q += [m, np.nan] if mk == "MIN" else [score(lo, cn, y)[0], score(lo, cn, y)[2]]
             d = score(x[1], x[2], y)[3:] if mk != "MIN" else (np.nan,) * 4
-            out.append((g.game_id, bool(v58), R.get(pid, ("SIN_HISTORIA",))[0], mk, y, *q, *map(float, d)))
-    return pd.DataFrame(out, columns=["g", "v58", "role", "mk", "y", "m", "crps", "m_ch", "crps_ch", "pit", "pit2", "in50", "in80"]), sheets, act, dict(cover)
+            out.append((g.game_id, bool(v58), R.get(pid, ("SIN_HISTORIA",))[0], mk, y, *q, *map(float, d), gone.get(int(r.team_id), "NONE")))
+    return pd.DataFrame(out, columns=["g", "v58", "role", "mk", "y", "m", "crps", "m_ch", "crps_ch", "pit", "pit2", "in50", "in80", "gone"]), sheets, act, dict(cover)
 
 
 def block(q):
@@ -181,10 +189,15 @@ def separate(q, o):
         if len(z):
             r.update({"mae_median": f((z.med - z.act).abs().mean()), "mae_line": f((z.line - z.act).abs().mean())})
         return r
-    out = {"means": {}, "distributions": {}, "over_under": {}}
+    opp, q = q[q.mk.isin(OPP)], q[~q.mk.isin(OPP)]
+    pick = pd.concat([q[q.mk.isin(("MIN", "PTS"))], opp[opp.mk == "FGA"]])
+    out = {"means": {}, "distributions": {}, "over_under": {}, "opportunities": {},
+           "key_absence": {k: {"ALL": {m: means(z) for m, z in w.groupby("mk")}, **{r: {m: means(z) for m, z in y.groupby("mk")} for r, y in w.groupby("role")}}
+                           for k, w in pick.groupby("gone")}}
     for r in ["ALL", *sorted(q.role.unique())]:
         a, b = (q, o) if r == "ALL" else (q[q.role == r], o[o.role == r])
         out["means"][r] = {m: means(z) for m, z in a.groupby("mk")}
+        out["opportunities"][r] = {m: means(z) for m, z in (opp if r == "ALL" else opp[opp.role == r]).groupby("mk")}
         out["distributions"][r] = {m: dist(z) for m, z in a[a.mk != "MIN"].groupby("mk")}
         out["over_under"][r] = {"all": ou(b), "current": ou(b[b.lead <= CURRENT_MIN])}
     return out
@@ -203,7 +216,7 @@ def main(out):
         mk[m] = {"v58": block(a), "before_v58": block(b), "change_vs_before": ch, "verdict": verdict(ch, n)}
     res = {"generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "model": "V18B", "settings": DIGEST, "rule": __doc__.split("\n\n", 2)[2].strip(),
            "games_v58": n, "games_needed": MIN_GAMES, **cover, "status": "REPORTABLE" if n >= MIN_GAMES else "INSUFFICIENT_DATA", "markets": mk,
-           "by_role": {f"{r}|{m}": block(z) for (r, m), z in new.groupby(["role", "mk"])}, "real_quotes": quotes(o[o.v58 == True]),  # noqa: E712
+           "by_role": {f"{r}|{m}": block(z) for (r, m), z in new[new.mk.isin(MK)].groupby(["role", "mk"])}, "real_quotes": quotes(o[o.v58 == True]),  # noqa: E712
            "separate": {"v58": separate(new, o[o.v58 == True]), "before_v58": separate(old, o[o.v58 == False])}}
     json.dump(res, open(out, "w"), indent=1)
     print(json.dumps({k: res[k] for k in ("status", "games_v58", "games_needed")} | cover | {"quotes": res["real_quotes"]["n"]}

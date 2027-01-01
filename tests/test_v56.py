@@ -58,7 +58,7 @@ WIKI = """== Trades ==
 |-
 | Reported
 | To [[Golden State Warriors]]
-* [[Anthony Davis]]
+* [[John Example]]
 | To [[Washington Wizards]]
 * [[Draymond Green]]
 |}
@@ -68,7 +68,7 @@ WIKI = """== Trades ==
 
 def test_transactions_are_official_only_when_the_release_was_read():
     r = TR.resolve(TR.parse(WIKI), [{"player_id": "P1", "name": "Kris Dunn", "team": 1610612746}, {"player_id": "P2", "name": "Aaron Gordon", "team": 1610612743},
-                                    {"player_id": "P3", "name": "Anthony Davis", "team": 1610612764}])
+                                    {"player_id": "P3", "name": "John Example", "team": 1610612764}])
     e = {x["player_id"]: x for x in r["events"]}
     assert e["P1"]["official"] and e["P1"]["date"] == "2026-12-16" and (e["P1"]["from_team"], e["P1"]["to_team"]) == (1610612746, 1610612743)
     assert e["P1"]["ref"].endswith("nuggets-acquire-rui-hachimura-derrick-jones-jr-and-kris-dunn")             # the release that was read
