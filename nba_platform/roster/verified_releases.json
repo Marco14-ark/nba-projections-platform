@@ -157,6 +157,34 @@
      null
     ]
    ]
+  },
+  {
+   "kind": "TRADE",
+   "date": "2026-12-31",
+   "url": "https://www.nba.com/warriors/news/warriors-acquire-anthony-davis",
+   "read_on": "2027-01-01",
+   "moves": [
+    [
+     "Anthony Davis",
+     "WAS",
+     "GSW"
+    ],
+    [
+     "Draymond Green",
+     "GSW",
+     "WAS"
+    ],
+    [
+     "Moses Moody",
+     "GSW",
+     "WAS"
+    ],
+    [
+     "Kristaps Porziņģis",
+     "GSW",
+     "WAS"
+    ]
+   ]
   }
  ]
 }
