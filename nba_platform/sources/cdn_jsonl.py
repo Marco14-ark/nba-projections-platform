@@ -38,6 +38,15 @@ def actions_frame(g: dict) -> pd.DataFrame:
     return df[PBP_COLS]
 
 
+def only_players(df: pd.DataFrame, box: dict) -> pd.DataFrame:
+    """V60: events of people who are not in the official box (a coach's technical, challenge or ejection) keep their team but
+    lose the person: they were counted as players (73 rows in 506 games, two of them with 12 invented minutes on court)."""
+    ids = {int(p["personId"]) for s in ("homeTeam", "awayTeam") for p in box[s]["players"]}
+    for c in ("personId", "assistPersonId", "stealPersonId", "blockPersonId", "foulDrawnPersonId"):
+        df[c] = df[c].where(df[c].isin(ids), 0)
+    return df
+
+
 def official_box(g: dict) -> list[dict]:
     b = g["box"]
     tip = parse_utc(b["gameTimeUTC"])
@@ -65,7 +74,7 @@ def build_frames(path: str, before_utc=None) -> tuple[pd.DataFrame, pd.DataFrame
         tip = parse_utc(b["gameTimeUTC"])
         if int(b.get("gameStatus", 0)) != 3 or (before_utc is not None and tip >= before_utc):
             continue
-        r = reconstruct_game(actions_frame(g))
+        r = reconstruct_game(only_players(actions_frame(g), b))
         d = game_date_et(tip).isoformat()
         h, a = int(b["homeTeam"]["teamId"]), int(b["awayTeam"]["teamId"])
         games.append({"game_id": r.game_id, "season": "2026-27", "game_date_et": d, "tip_utc": tip.isoformat(),

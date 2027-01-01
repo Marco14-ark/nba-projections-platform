@@ -226,10 +226,18 @@ def play_rates(d):
 
 availability_fn = None
 if a.availability_evidence:
-    from nba_platform.pipeline.availability import make_availability_fn
+    from nba_platform.core.names import name_key as _nk
+    from nba_platform.pipeline.availability import make_availability_fn, pregame_lists
+    PRE = pregame_lists(B.get("pregame_box"))
+    for gid_ in PRE:                          # a player seen for the first time in this box needs his name on file
+        for sd_ in ("homeTeam", "awayTeam"):
+            for p_ in B["pregame_box"][gid_][sd_].get("players") or []:
+                f_, l_ = p_.get("firstName", ""), p_.get("familyName", "")
+                s.x("""INSERT OR IGNORE INTO players(player_id, nba_person_id, full_name, first_name, last_name, name_key, created_at)
+                       VALUES (?,?,?,?,?,?,datetime('now'))""", (f"P{p_['personId']}", int(p_["personId"]), f"{f_} {l_}".strip(), f_, l_, _nk(f_, l_)))
     _tx = json.load(open(a.availability_evidence)) if os.path.exists(a.availability_evidence) else {}
     from nba_platform.roster.transactions import verify
-    availability_fn = make_availability_fn(s, verify(_tx.get("events") or []))
+    availability_fn = make_availability_fn(s, verify(_tx.get("events") or []), PRE)
 play_rates.source = "own_archive|PLAY_RATES_HIST"
 pilot = Autopilot(s, cfg=MinutesConfig(**json.loads(a.minutes_cfg)), n_sims=a.sims, with_sim=True, sim_n=a.sims, anchor_margin_fn=anchor,
                   play_rates_fn=play_rates,

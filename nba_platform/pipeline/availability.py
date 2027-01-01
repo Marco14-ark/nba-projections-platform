@@ -12,10 +12,15 @@
    A trade counts from the day AFTER it (on 2026-12-16 Dunn and Hachimura still played for the team that traded them that
    day), and he is not projected to play for the new team until two days after it (both sat out on the 17th).
 
+3. PREGAME_BOX (V60)  Once the league posts the game's box with the five starters, its list IS the team: who is listed and not
+   inactive belongs to it (a player signed or traded with no injury-report line was not projected at all: 10 appearances of
+   5+ minutes between 2026-12-11 and 2026-12-31), and who is not listed cannot play for it. Kept for the rest of that game.
+
 Every adjustment is returned and stored in the snapshot context with its evidence and timestamps. No post-tip data: only
 rows observed at or before `as_of`. Not used by the Champion."""
 from __future__ import annotations
 
+import json
 from datetime import date, datetime
 
 from ..core.enums import AvailabilityStatus as S
@@ -72,7 +77,64 @@ def current_team(store, player_id: str, stint_team: int | None, events: list[dic
     return cur
 
 
-def make_availability_fn(store, events: list[dict] | None = None):
+def pregame_lists(boxes: dict | None) -> dict:
+    """{game: {team: {"active", "listed"}}} of the official pregame boxes that already carry the five starters"""
+    out = {}
+    for gid, b in (boxes or {}).items():
+        if not isinstance(b, dict):
+            continue
+        for side in ("homeTeam", "awayTeam"):
+            ps = b[side].get("players") or []
+            act = {f"P{p['personId']}" for p in ps if p.get("status") != "INACTIVE"}
+            if sum(str(p.get("starter")) == "1" for p in ps) == 5 and len(act) >= 8:
+                out.setdefault(gid, {})[int(b[side]["teamId"])] = {"active": act, "listed": {f"P{p['personId']}" for p in ps}}
+    return out
+
+
+def _drop(ctx, p):
+    ctx.roster.remove(p)
+    for d in (ctx.statuses, ctx.uncertain, ctx.minutes_caps):
+        d.pop(p, None)
+    ctx.out.discard(p)
+
+
+def _apply_box(store, g, ctxs, lists, out, as_of):
+    """official pregame lists; without them (a later capture may fail) what the game's latest snapshot took from them"""
+    waiting = {a["player_id"] for a in out if a.get("arrival_out")}        # a trade still waiting: the box says he is active
+    need = lambda p, t: t in ctxs and (p not in ctxs[t].roster or (p in waiting and p in ctxs[t].out))  # noqa: E731
+    if lists:
+        add = [(p, t) for t, x in lists.items() for p in sorted(x["active"]) if need(p, t)]
+        gone = [(p, t) for t, x in lists.items() if t in ctxs for p in list(ctxs[t].roster) if p not in x["listed"] and p not in ctxs[t].out]
+    else:
+        last = store.latest_forecast(g["game_id"])
+        old = [a for a in (json.loads(last["context"] or "{}").get("availability_adjustments") or [] if last else []) if a.get("source") == "PREGAME_BOX"]
+        add = [(a["player_id"], a["to_team"]) for a in old if need(a["player_id"], a["to_team"])]
+        gone = [(a["player_id"], a["from_team"]) for a in old if a["from_team"] in ctxs and a["player_id"] in ctxs[a["from_team"]].roster]
+    official = store.injury_state_asof(g["game_id"], as_of)
+    for p in sorted({x for x, _ in add + gone}):
+        to = next((t for x, t in add if x == p), None)
+        frm = next((t for x, t in gone if x == p), None)
+        if frm is not None:
+            _drop(ctxs[frm], p)
+        if to is not None:
+            if p not in ctxs[to].roster:
+                ctxs[to].roster.append(p)
+                ctxs[to].roster.sort()
+            ctxs[to].statuses.pop(p, None)
+            ctxs[to].out.discard(p)
+            if official.get(p) is not None:            # an official status of this game still rules (OUT stays out)
+                st = ctxs[to].statuses[p] = S(official[p]["status"])
+                if st.is_definitely_out:
+                    ctxs[to].out.add(p)
+                elif st.is_uncertain and p not in (ctxs[to].confirmed_starters or []):
+                    ctxs[to].uncertain[p] = st
+        out[:] = [a for a in out if not (a["rule"] == "TEAM_CHANGE" and a["player_id"] == p)]
+        out.append({"rule": "TEAM_CHANGE", "player_id": p, "from_team": frm, "to_team": to, "source": "PREGAME_BOX", "at": g["game_date_et"],
+                    "ref": None, "arrival_out": False})
+
+
+def make_availability_fn(store, events: list[dict] | None = None, pregame: dict | None = None):
+    """pregame: pregame_lists() of this capture"""
     events = events or []
     by_event = {e["player_id"] for e in events if e.get("official") and e.get("date")}
 
@@ -97,10 +159,7 @@ def make_availability_fn(store, events: list[dict] | None = None):
             if old is not None:
                 if old.confirmed_starters and p in old.confirmed_starters:
                     continue                      # the official five of this game is the newest evidence of all
-                old.roster.remove(p)
-                for d in (old.statuses, old.uncertain, old.minutes_caps):
-                    d.pop(p, None)
-                old.out.discard(p)
+                _drop(old, p)
             waits = cur["source"] == "TRADE" and _days(cur["at"], g["game_date_et"]) <= ARRIVAL_DAYS
             if new is not None and p not in new.roster:
                 new.roster.append(p)
@@ -118,6 +177,8 @@ def make_availability_fn(store, events: list[dict] | None = None):
             out.append({"rule": "TEAM_CHANGE", "player_id": p, "from_team": stint, "to_team": cur["team"],
                         "source": cur["source"], "at": cur["at"], "ref": cur.get("ref"),
                         "arrival_out": bool(waits)})
+        _apply_box(store, g, ctxs, (pregame or {}).get(g["game_id"]), out, as_of)
+        out.sort(key=lambda a: a["player_id"])
         for t, c in ctxs.items():
             if c.confirmed_starters:
                 continue

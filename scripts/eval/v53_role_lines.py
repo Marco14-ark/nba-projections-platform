@@ -69,7 +69,7 @@ def page_lines():
         if k in last and last[k]["at"] > at:
             continue
         io, iu = _implied(po), _implied(pu)
-        last[k] = {"gid": gid, "tip": tip, "pid": pid, "mk": mk, "line": line, "at": at, "book_over": io / (io + iu), "gap": abs(io - iu)}
+        last[k] = {"gid": gid, "tip": tip, "pid": pid, "mk": mk, "line": line, "at": at, "cap": cap, "book_over": io / (io + iu), "gap": abs(io - iu)}
     E.close()
     shown = {}
     for x in last.values():

@@ -104,6 +104,9 @@ class Store:
     def injury_state_asof(self, gid, as_of):
         return {}
 
+    def latest_forecast(self, gid):
+        return None
+
 
 def _ctx(t, roster, five=None):
     return SimpleNamespace(team_id=t, roster=list(roster), statuses={}, out=set(), uncertain={}, minutes_caps={}, confirmed_starters=five)
