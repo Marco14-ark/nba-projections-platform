@@ -23,6 +23,10 @@ Sin modelos nuevos. V18-B y su calibración no cambian (huella V58 `7913d9c6979b
 ## Observado, sin cambiar
 - Al cuadrar los 240 minutos, el exceso se reparte según la incertidumbre de cada uno, y un recién traspasado puede perder casi todos los suyos (Hachimura, 19-dic). Sesgo medio en sus 3 primeros
   partidos: -0,8 min (IC95 -3,4 a 1,9; n=35). No está demostrado; cambiarlo sería un cambio predictivo.
+- Corrección (2-ene): esa media mezcla suplentes y titulares. En traspasados que ya jugaban 20 min o más, los 3 primeros partidos salen cortos: proyectados 22,5, reales 24,9, sesgo -2,4 min
+  (IC95 por jugador -4,8 a -0,1; n=19, 9 jugadores). Con titularidad confirmada, -0,4 (n=10). Muestra pequeña: no se cambia nada.
+- Caso Davis (BKN@GSW, 3-ene): el motor le estima 32,9 min antes del cuadre y 18 después, también si se confirma como titular. Causa: la incertidumbre ampliada por cambio de equipo
+  (`new_team_sigma_c`) pesa en el reparto del exceso. Equipo y disponibilidad son correctos; los minutos deben leerse como poco fiables.
 
 ## Informe
 `data/v58_tracking.json` añade `separate`: medias, distribuciones y Over/Under por separado, por rol, para V58 y antes. Es descriptivo; no emite veredictos.
