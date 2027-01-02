@@ -1,0 +1,34 @@
+{
+ "generated_at": "2027-01-02T20:36:50+00:00",
+ "provider": "the_odds_api",
+ "month": "2027-01",
+ "monthly_limit": 500,
+ "consumed": {
+  "total": 20,
+  "by_type": {
+   "props": 17,
+   "game_lines": 3
+  },
+  "calls": {
+   "props": 13,
+   "game_lines": 1
+  },
+  "calls_with_estimated_cost": 0,
+  "by_day": {
+   "2027-01-01": 14,
+   "2027-01-02": 6
+  }
+ },
+ "provider_reported": {
+  "at": "2027-01-02T20:36:44.618220+00:00",
+  "used": 20,
+  "remaining": 480
+ },
+ "reservations": {
+  "margin": 25,
+  "game_days_left": 30,
+  "results_reserve": 60,
+  "pregame_odds_available": 395,
+  "days_left_in_month": 30
+ }
+}

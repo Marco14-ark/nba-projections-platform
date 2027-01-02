@@ -1,0 +1,82 @@
+{
+ "shadow": "STACK_V17_BOX_VOLUME",
+ "since": "2026-12-06T23:29:59.633101+00:00",
+ "rule": "Pre-registered (2026-12-06, before the shadow produced any snapshot):\n  sample   NBA games dated from the shadow's first snapshot on, whose tip has passed and whose final box is known; each\n           model scored on its OWN last snapshot created before tip; players who played and are projected by both.\n  success  with >= 30 NBA games:\n             PTS, FGA and 3PA mean |error| difference (V17 - Champion): game-clustered 95% CI upper bound < 0, AND\n             REB, AST and MIN mean |error| difference: CI upper bound <= +0.02, AND\n             game total mean |error| difference: CI upper bound <= +0.25 points.\n           Fewer games -> PENDING. Nothing is promoted automatically (a MEETS_CRITERIA result needs the owner's approval).\n  python scripts/eval/v17_compare.py OUT.json",
+ "games": 164,
+ "markets": {
+  "PTS": {
+   "n": 3578,
+   "champion_mae": 4.362,
+   "v17_mae": 4.358,
+   "diff": -0.0043,
+   "ci95": [
+    -0.009,
+    0.0002
+   ]
+  },
+  "FGA": {
+   "n": 3578,
+   "champion_mae": 2.541,
+   "v17_mae": 2.538,
+   "diff": -0.0035,
+   "ci95": [
+    -0.0067,
+    -0.0008
+   ]
+  },
+  "3PA": {
+   "n": 3578,
+   "champion_mae": 1.487,
+   "v17_mae": 1.484,
+   "diff": -0.0024,
+   "ci95": [
+    -0.0047,
+    -0.0005
+   ]
+  },
+  "REB": {
+   "n": 3578,
+   "champion_mae": 1.795,
+   "v17_mae": 1.798,
+   "diff": 0.0026,
+   "ci95": [
+    -0.0002,
+    0.0069
+   ]
+  },
+  "AST": {
+   "n": 3578,
+   "champion_mae": 1.282,
+   "v17_mae": 1.282,
+   "diff": -0.0001,
+   "ci95": [
+    -0.0016,
+    0.0012
+   ]
+  },
+  "MIN": {
+   "n": 3578,
+   "champion_mae": 4.594,
+   "v17_mae": 4.588,
+   "diff": -0.0057,
+   "ci95": [
+    -0.013,
+    -0.0002
+   ]
+  }
+ },
+ "total": {
+  "games": 164,
+  "champion_mae": 13.42,
+  "v17_mae": 13.4,
+  "champion_bias": 2.12,
+  "v17_bias": 2.09,
+  "diff": -0.017,
+  "ci95": [
+   -0.0684,
+   0.0306
+  ]
+ },
+ "status": "DOES_NOT_MEET_CRITERIA",
+ "games_needed": 0
+}

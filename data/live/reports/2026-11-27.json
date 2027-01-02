@@ -1,0 +1,801 @@
+{
+ "date": "2026-11-27",
+ "generated_at": "2026-12-01T06:52:53+00:00",
+ "rule": "\u00faltimo snapshot pregame publicado de cada partido contra resultados verificados; nada posterior al inicio se usa para el pron\u00f3stico",
+ "1_games": {
+  "scheduled": 11,
+  "with_pregame_prediction": 11,
+  "with_verified_result": 11,
+  "with_player_box": 11,
+  "with_real_quotes_before_tip": 0,
+  "evaluated_game_markets": 11
+ },
+ "2_best_hits": [
+  {
+   "player": "Brandin Podziemski",
+   "date": "2026-11-27",
+   "proj_PRA": 24.1,
+   "actual_PRA": 24.0
+  },
+  {
+   "player": "Rudy Gobert",
+   "date": "2026-11-27",
+   "proj_PRA": 24.1,
+   "actual_PRA": 24.0
+  },
+  {
+   "player": "Allen Graves",
+   "date": "2026-11-27",
+   "proj_PRA": 19.2,
+   "actual_PRA": 19.0
+  },
+  {
+   "player": "Jalen Brunson",
+   "date": "2026-11-27",
+   "proj_PRA": 38.3,
+   "actual_PRA": 38.0
+  },
+  {
+   "player": "Cameron Johnson",
+   "date": "2026-11-27",
+   "proj_PRA": 19.3,
+   "actual_PRA": 19.0
+  }
+ ],
+ "2_biggest_errors": [
+  {
+   "date": "2026-11-27",
+   "game_id": "0022600066",
+   "player": "Jay Huff",
+   "team": "IND",
+   "market": "PTS",
+   "projected": 3.4,
+   "actual": 18.0,
+   "difference": -14.6,
+   "proj_min": 7.8,
+   "real_min": 22.0,
+   "proj_starter": false,
+   "real_starter": false,
+   "source": "NBA_OFFICIAL",
+   "injury_status_at_snapshot": null,
+   "injury_changes_after_snapshot": [],
+   "decomposition": {
+    "minutes": 6.3,
+    "opportunity": 5.4,
+    "efficiency": 2.8
+   },
+   "probable_causes": [
+    "Sin evidencia suficiente"
+   ],
+   "knowable_before_tip": false,
+   "snapshot_window": "30M"
+  },
+  {
+   "date": "2026-11-27",
+   "game_id": "0022600072",
+   "player": "Jamal Murray",
+   "team": "DEN",
+   "market": "PTS",
+   "projected": 23.2,
+   "actual": 36.0,
+   "difference": -12.8,
+   "proj_min": 35.6,
+   "real_min": 35.3,
+   "proj_starter": true,
+   "real_starter": true,
+   "source": "NBA_OFFICIAL",
+   "injury_status_at_snapshot": null,
+   "injury_changes_after_snapshot": [],
+   "decomposition": {
+    "minutes": -0.2,
+    "opportunity": 4.9,
+    "efficiency": 8.0
+   },
+   "probable_causes": [
+    "Eficiencia"
+   ],
+   "knowable_before_tip": false,
+   "snapshot_window": "15M"
+  },
+  {
+   "date": "2026-11-27",
+   "game_id": "0022600065",
+   "player": "Brayden Burries",
+   "team": "MIL",
+   "market": "PTS",
+   "projected": 10.3,
+   "actual": 23.0,
+   "difference": -12.7,
+   "proj_min": 22.7,
+   "real_min": 27.8,
+   "proj_starter": false,
+   "real_starter": false,
+   "source": "NBA_OFFICIAL",
+   "injury_status_at_snapshot": null,
+   "injury_changes_after_snapshot": [],
+   "decomposition": {
+    "minutes": 2.3,
+    "opportunity": 9.0,
+    "efficiency": 1.3
+   },
+   "probable_causes": [
+    "Oportunidad"
+   ],
+   "knowable_before_tip": false,
+   "snapshot_window": "15M"
+  },
+  {
+   "date": "2026-11-27",
+   "game_id": "0022600065",
+   "player": "Elijah Harkless",
+   "team": "DET",
+   "market": "PTS",
+   "projected": 1.8,
+   "actual": 14.0,
+   "difference": -12.2,
+   "proj_min": 4.0,
+   "real_min": 26.7,
+   "proj_starter": false,
+   "real_starter": false,
+   "source": "NBA_OFFICIAL",
+   "injury_status_at_snapshot": null,
+   "injury_changes_after_snapshot": [],
+   "decomposition": {
+    "minutes": 10.1,
+    "opportunity": 0.3,
+    "efficiency": 1.9
+   },
+   "probable_causes": [
+    "Minutos"
+   ],
+   "knowable_before_tip": false,
+   "snapshot_window": "15M"
+  },
+  {
+   "date": "2026-11-27",
+   "game_id": "0022600070",
+   "player": "Max Christie",
+   "team": "DAL",
+   "market": "PTS",
+   "projected": 3.8,
+   "actual": 16.0,
+   "difference": -12.2,
+   "proj_min": 10.1,
+   "real_min": 20.0,
+   "proj_starter": false,
+   "real_starter": false,
+   "source": "NBA_OFFICIAL",
+   "injury_status_at_snapshot": null,
+   "injury_changes_after_snapshot": [],
+   "decomposition": {
+    "minutes": 3.8,
+    "opportunity": 0.9,
+    "efficiency": 7.5
+   },
+   "probable_causes": [
+    "Eficiencia"
+   ],
+   "knowable_before_tip": false,
+   "snapshot_window": "30M"
+  },
+  {
+   "date": "2026-11-27",
+   "game_id": "0022600070",
+   "player": "Jalen Green",
+   "team": "PHX",
+   "market": "PTS",
+   "projected": 16.4,
+   "actual": 5.0,
+   "difference": 11.4,
+   "proj_min": 28.4,
+   "real_min": 18.8,
+   "proj_starter": true,
+   "real_starter": true,
+   "source": "NBA_OFFICIAL",
+   "injury_status_at_snapshot": null,
+   "injury_changes_after_snapshot": [],
+   "decomposition": {
+    "minutes": -5.5,
+    "opportunity": -6.0,
+    "efficiency": 0.2
+   },
+   "probable_causes": [
+    "Oportunidad"
+   ],
+   "knowable_before_tip": false,
+   "snapshot_window": "30M"
+  },
+  {
+   "date": "2026-11-27",
+   "game_id": "0022600067",
+   "player": "Scottie Barnes",
+   "team": "TOR",
+   "market": "PTS",
+   "projected": 22.7,
+   "actual": 34.0,
+   "difference": -11.3,
+   "proj_min": 35.2,
+   "real_min": 35.7,
+   "proj_starter": true,
+   "real_starter": true,
+   "source": "NBA_OFFICIAL",
+   "injury_status_at_snapshot": null,
+   "injury_changes_after_snapshot": [],
+   "decomposition": {
+    "minutes": 0.3,
+    "opportunity": 3.4,
+    "efficiency": 7.6
+   },
+   "probable_causes": [
+    "Eficiencia"
+   ],
+   "knowable_before_tip": false,
+   "snapshot_window": "15M"
+  },
+  {
+   "date": "2026-11-27",
+   "game_id": "0022600067",
+   "player": "Ja'Kobe Walter",
+   "team": "TOR",
+   "market": "PTS",
+   "projected": 13.8,
+   "actual": 3.0,
+   "difference": 10.8,
+   "proj_min": 31.9,
+   "real_min": 24.1,
+   "proj_starter": true,
+   "real_starter": true,
+   "source": "NBA_OFFICIAL",
+   "injury_status_at_snapshot": null,
+   "injury_changes_after_snapshot": [],
+   "decomposition": {
+    "minutes": -3.4,
+    "opportunity": -2.5,
+    "efficiency": -4.9
+   },
+   "probable_causes": [
+    "Sin evidencia suficiente"
+   ],
+   "knowable_before_tip": false,
+   "snapshot_window": "15M"
+  },
+  {
+   "date": "2026-11-27",
+   "game_id": "0022600070",
+   "player": "Cooper Flagg",
+   "team": "DAL",
+   "market": "PTS",
+   "projected": 23.3,
+   "actual": 34.0,
+   "difference": -10.7,
+   "proj_min": 34.5,
+   "real_min": 42.0,
+   "proj_starter": true,
+   "real_starter": true,
+   "source": "NBA_OFFICIAL",
+   "injury_status_at_snapshot": null,
+   "injury_changes_after_snapshot": [],
+   "decomposition": {
+    "minutes": 5.1,
+    "opportunity": 7.7,
+    "efficiency": -2.1
+   },
+   "probable_causes": [
+    "Oportunidad"
+   ],
+   "knowable_before_tip": false,
+   "snapshot_window": "30M"
+  },
+  {
+   "date": "2026-11-27",
+   "game_id": "0022600068",
+   "player": "Onyeka Okongwu",
+   "team": "ATL",
+   "market": "PTS",
+   "projected": 14.6,
+   "actual": 4.0,
+   "difference": 10.6,
+   "proj_min": 33.0,
+   "real_min": 33.5,
+   "proj_starter": true,
+   "real_starter": true,
+   "source": "NBA_OFFICIAL",
+   "injury_status_at_snapshot": null,
+   "injury_changes_after_snapshot": [],
+   "decomposition": {
+    "minutes": 0.2,
+    "opportunity": -2.4,
+    "efficiency": -8.5
+   },
+   "probable_causes": [
+    "Eficiencia"
+   ],
+   "knowable_before_tip": false,
+   "snapshot_window": "15M"
+  }
+ ],
+ "3_player_props": {
+  "PTS": {
+   "n": 232,
+   "mae": 3.882,
+   "bias_proj_minus_real": 0.438,
+   "cover80": 0.871,
+   "status": "OK"
+  },
+  "REB": {
+   "n": 232,
+   "mae": 1.827,
+   "bias_proj_minus_real": -0.284,
+   "cover80": 0.849,
+   "status": "OK"
+  },
+  "AST": {
+   "n": 232,
+   "mae": 1.364,
+   "bias_proj_minus_real": 0.036,
+   "cover80": 0.888,
+   "status": "OK"
+  },
+  "3PM": {
+   "n": 232,
+   "mae": 0.781,
+   "bias_proj_minus_real": 0.095,
+   "cover80": 0.953,
+   "status": "OK"
+  },
+  "PRA": {
+   "n": 232,
+   "mae": 5.091,
+   "bias_proj_minus_real": 0.19,
+   "cover80": 0.845,
+   "status": "OK"
+  },
+  "PR": {
+   "n": 232,
+   "mae": 4.778,
+   "bias_proj_minus_real": 0.154,
+   "cover80": 0.845,
+   "status": "OK"
+  },
+  "PA": {
+   "n": 232,
+   "mae": 4.223,
+   "bias_proj_minus_real": 0.474,
+   "cover80": 0.871,
+   "status": "OK"
+  },
+  "RA": {
+   "n": 232,
+   "mae": 2.514,
+   "bias_proj_minus_real": -0.248,
+   "cover80": 0.828,
+   "status": "OK"
+  },
+  "FGA": {
+   "n": 232,
+   "mae": 2.34,
+   "bias_proj_minus_real": -0.186,
+   "cover80": 0.918,
+   "status": "OK"
+  },
+  "FGM": {
+   "n": 232,
+   "mae": 1.535,
+   "bias_proj_minus_real": 0.103,
+   "cover80": 0.901,
+   "status": "OK"
+  },
+  "3PA": {
+   "n": 232,
+   "mae": 1.44,
+   "bias_proj_minus_real": -0.219,
+   "cover80": 0.909,
+   "status": "OK"
+  }
+ },
+ "3_game_markets": {
+  "n": 11,
+  "winner_accuracy": 0.545,
+  "margin_mae": 9.13,
+  "margin_bias": 3.34,
+  "total_mae": 18.08,
+  "total_bias_proj_minus_real": 17.72,
+  "team_points_bias": 8.86,
+  "margin_cover50": 0.727,
+  "margin_cover80": 0.909,
+  "total_cover50": 0.455,
+  "total_cover80": 0.727,
+  "status": "INSUFFICIENT SAMPLE",
+  "pace_efficiency_split": "not available: snapshots do not store projected possessions; real possessions exist only with official play-by-play (11 of 11 games)"
+ },
+ "4_over_under": {
+  "all_props": {
+   "decisions": 0,
+   "by_result": {},
+   "over_picks": 0,
+   "under_picks": 0,
+   "over_won": 0,
+   "under_won": 0,
+   "status": "NO DATA"
+  },
+  "by_market": {},
+  "probability_bands": [
+   {
+    "band": "60-65%",
+    "n": 0,
+    "status": "NO DATA"
+   },
+   {
+    "band": "65-70%",
+    "n": 0,
+    "status": "NO DATA"
+   },
+   {
+    "band": "70-75%",
+    "n": 0,
+    "status": "NO DATA"
+   },
+   {
+    "band": ">=75%",
+    "n": 0,
+    "status": "NO DATA"
+   }
+  ]
+ },
+ "5_champion_vs_challengers": {
+  "STACK_V10_MINUTES": {
+   "prospective_since": "2026-11-29T06:56:40.401499+00:00",
+   "games_considered": 0,
+   "metrics": {
+    "MIN": {
+     "games": 0,
+     "status": "NO GAMES YET",
+     "games_needed": 30
+    },
+    "PTS": {
+     "games": 0,
+     "status": "NO GAMES YET",
+     "games_needed": 30
+    },
+    "REB": {
+     "games": 0,
+     "status": "NO GAMES YET",
+     "games_needed": 30
+    },
+    "AST": {
+     "games": 0,
+     "status": "NO GAMES YET",
+     "games_needed": 30
+    },
+    "TOTAL": {
+     "games": 0,
+     "status": "NO GAMES YET",
+     "games_needed": 30
+    },
+    "MARGIN": {
+     "games": 0,
+     "status": "NO GAMES YET",
+     "games_needed": 30
+    },
+    "BRIER_WIN": {
+     "games": 0,
+     "status": "NO GAMES YET",
+     "games_needed": 30
+    }
+   },
+   "starters": {
+    "champion": null,
+    "challenger": null,
+    "team_games": 0
+   },
+   "wrong_role_minutes_mae": {
+    "champion": null,
+    "challenger": null,
+    "n": [
+     0,
+     0
+    ]
+   }
+  },
+  "STACK_V11_STARTERS": {
+   "prospective_since": "2026-12-01T04:01:52.350158+00:00",
+   "games_considered": 0,
+   "metrics": {
+    "MIN": {
+     "games": 0,
+     "status": "NO GAMES YET",
+     "games_needed": 30
+    },
+    "PTS": {
+     "games": 0,
+     "status": "NO GAMES YET",
+     "games_needed": 30
+    },
+    "REB": {
+     "games": 0,
+     "status": "NO GAMES YET",
+     "games_needed": 30
+    },
+    "AST": {
+     "games": 0,
+     "status": "NO GAMES YET",
+     "games_needed": 30
+    },
+    "TOTAL": {
+     "games": 0,
+     "status": "NO GAMES YET",
+     "games_needed": 30
+    },
+    "MARGIN": {
+     "games": 0,
+     "status": "NO GAMES YET",
+     "games_needed": 30
+    },
+    "BRIER_WIN": {
+     "games": 0,
+     "status": "NO GAMES YET",
+     "games_needed": 30
+    }
+   },
+   "starters": {
+    "champion": null,
+    "challenger": null,
+    "team_games": 0
+   },
+   "wrong_role_minutes_mae": {
+    "champion": null,
+    "challenger": null,
+    "n": [
+     0,
+     0
+    ]
+   }
+  },
+  "STACK_V12_LINEUPS": {
+   "prospective_since": "2026-12-01T03:55:50.334479+00:00",
+   "games_considered": 0,
+   "metrics": {
+    "MIN": {
+     "games": 0,
+     "status": "NO GAMES YET",
+     "games_needed": 30
+    },
+    "PTS": {
+     "games": 0,
+     "status": "NO GAMES YET",
+     "games_needed": 30
+    },
+    "REB": {
+     "games": 0,
+     "status": "NO GAMES YET",
+     "games_needed": 30
+    },
+    "AST": {
+     "games": 0,
+     "status": "NO GAMES YET",
+     "games_needed": 30
+    },
+    "TOTAL": {
+     "games": 0,
+     "status": "NO GAMES YET",
+     "games_needed": 30
+    },
+    "MARGIN": {
+     "games": 0,
+     "status": "NO GAMES YET",
+     "games_needed": 30
+    },
+    "BRIER_WIN": {
+     "games": 0,
+     "status": "NO GAMES YET",
+     "games_needed": 30
+    }
+   },
+   "starters": {
+    "champion": null,
+    "challenger": null,
+    "team_games": 0
+   },
+   "wrong_role_minutes_mae": {
+    "champion": null,
+    "challenger": null,
+    "n": [
+     0,
+     0
+    ]
+   }
+  },
+  "STACK_V13_TOTALS": {
+   "prospective_since": "2026-12-01T05:21:11.659715+00:00",
+   "games_considered": 0,
+   "metrics": {
+    "MIN": {
+     "games": 0,
+     "status": "NO GAMES YET",
+     "games_needed": 30
+    },
+    "PTS": {
+     "games": 0,
+     "status": "NO GAMES YET",
+     "games_needed": 30
+    },
+    "REB": {
+     "games": 0,
+     "status": "NO GAMES YET",
+     "games_needed": 30
+    },
+    "AST": {
+     "games": 0,
+     "status": "NO GAMES YET",
+     "games_needed": 30
+    },
+    "TOTAL": {
+     "games": 0,
+     "status": "NO GAMES YET",
+     "games_needed": 30
+    },
+    "MARGIN": {
+     "games": 0,
+     "status": "NO GAMES YET",
+     "games_needed": 30
+    },
+    "BRIER_WIN": {
+     "games": 0,
+     "status": "NO GAMES YET",
+     "games_needed": 30
+    }
+   },
+   "starters": {
+    "champion": null,
+    "challenger": null,
+    "team_games": 0
+   },
+   "wrong_role_minutes_mae": {
+    "champion": null,
+    "challenger": null,
+    "n": [
+     0,
+     0
+    ]
+   }
+  }
+ },
+ "6_starters": {
+  "summary": {
+   "team_games": 22,
+   "starters_correct": 109,
+   "starters_total": 110,
+   "accuracy": 0.9909,
+   "perfect_lineups": 21,
+   "false_starters": 1,
+   "missed_starters": 1,
+   "by_cause": {
+    "NO_NEW_INFORMATION": 0,
+    "INJURY_NEWS_AFTER": 0,
+    "CONFIRMED_AFTER_SNAPSHOT": 0,
+    "SOURCE_ERROR": 1
+   },
+   "mean_abs_min_error_wrong_starters": 3.35
+  },
+  "errors": [
+   {
+    "player_id": "P1629750",
+    "name": "Javonte Green",
+    "kind": "MISSED_STARTER",
+    "cause": "SOURCE_ERROR",
+    "proj_min": 24.210062900085276,
+    "real_min": 27.516666666666666,
+    "min_error": 3.3066037665813894,
+    "proj": {
+     "PTS": 9.6703,
+     "REB": 4.0145,
+     "AST": 1.3223
+    },
+    "real": {
+     "PTS": 10,
+     "REB": 11,
+     "AST": 0
+    },
+    "team": "DET"
+   },
+   {
+    "player_id": "P1630198",
+    "name": "Isaiah Joe",
+    "kind": "FALSE_STARTER",
+    "cause": "SOURCE_ERROR",
+    "proj_min": 30.875262021388753,
+    "real_min": 27.483333333333334,
+    "min_error": -3.391928688055419,
+    "proj": {
+     "PTS": 16.9338,
+     "REB": 4.0674,
+     "AST": 2.6832
+    },
+    "real": {
+     "PTS": 22,
+     "REB": 1,
+     "AST": 3
+    },
+    "team": "DET"
+   }
+  ],
+  "note": "titulares reales: box oficial o quinteto post-partido de Highlightly verificado contra el oficial"
+ },
+ "7_ledger_and_sources": {
+  "ledger_checks_today": [
+   {
+    "at": "2026-12-01T06:45:45+00:00",
+    "run_id": "46592541801",
+    "remote_matches_push": true,
+    "file": "entries/2026-12-01/46592541801.jsonl.gz.enc",
+    "decrypt_ok": true,
+    "rows_in_file": 214,
+    "rows_identical": 214,
+    "duplicates": 0,
+    "ok": true
+   },
+   {
+    "at": "2026-12-01T06:52:04+00:00",
+    "run_id": "46593369787",
+    "remote_matches_push": true,
+    "file": "entries/2026-12-01/46593369787.jsonl.gz.enc",
+    "decrypt_ok": true,
+    "rows_in_file": 3088,
+    "rows_identical": 3088,
+    "duplicates": 0,
+    "ok": true
+   }
+  ],
+  "lineups": {
+   "pregame": {
+    "games_with_full_five_before_tip": 0,
+    "earliest_min_before_tip": null,
+    "latest_min_before_tip": null
+   },
+   "verification_postgame": {
+    "team_games": 40,
+    "exact_five": 40,
+    "starters_matched": 200,
+    "of": 200,
+    "fully_identified": 40,
+    "note": "post-game endpoint vs official box starters: correctness of the provider's five and of our player identification"
+   },
+   "errors": [],
+   "used_today_calls": 48
+  },
+  "scores": {
+   "state": "NOTHING_TO_DO",
+   "still_pending": [],
+   "verification": {
+    "games_compared": 11,
+    "games_exact": 11,
+    "status": "VERIFIED"
+   }
+  },
+  "results_provider": {
+   "state": "NOTHING_TO_DO",
+   "validation": {
+    "games_compared": 30,
+    "games_exact": 29,
+    "status": "VERIFIED",
+    "mode": "EXACT",
+    "gate": {
+     "wrong_games_rejected": 0,
+     "wrong_games_passed": 1,
+     "exact_games_passed": 29
+    },
+    "games_unidentified": 0,
+    "parser": "highlightly@v2"
+   }
+  }
+ },
+ "8_problems_and_actions": [
+  {
+   "problem": "11 partido(s) sin cuotas reales antes del inicio",
+   "action": "presupuesto diario de The Odds API / ventana de props; ver la causa por partido en la p\u00e1gina"
+  }
+ ],
+ "system_health_when_written": [],
+ "content_sha256": "1dd80323e04bb8e160e939803f104dcbba90ee24347a0a09dd512d3ebf897884",
+ "revision": 1
+}
