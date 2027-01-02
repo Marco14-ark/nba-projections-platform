@@ -1,0 +1,111 @@
+{
+ "generated_at": "2027-01-02T20:37:40+00:00",
+ "mode": "V14",
+ "model": "V14",
+ "stack": "STACK_V14_USAGE",
+ "label_v17": "V17 experimental \u2014 validaci\u00f3n en curso",
+ "label": "V14 experimental (uso reciente) \u2014 validaci\u00f3n en curso",
+ "label_champion": "Champion (respaldo)",
+ "games": {
+  "0022600486": {
+   "model": "CHAMPION",
+   "reason": "V14 y el Champion no usaron la misma informaci\u00f3n (estados oficiales, jugadores disponibles o titulares distintos)"
+  },
+  "0022600487": {
+   "model": "CHAMPION",
+   "reason": "V14 y el Champion no usaron la misma informaci\u00f3n (estados oficiales, jugadores disponibles o titulares distintos)"
+  },
+  "0022600488": {
+   "model": "CHAMPION",
+   "reason": "V14 y el Champion no usaron la misma informaci\u00f3n (estados oficiales, jugadores disponibles o titulares distintos)"
+  },
+  "0022600489": {
+   "model": "CHAMPION",
+   "reason": "V14 y el Champion no usaron la misma informaci\u00f3n (estados oficiales, jugadores disponibles o titulares distintos)"
+  },
+  "0022600490": {
+   "model": "CHAMPION",
+   "reason": "V14 y el Champion no usaron la misma informaci\u00f3n (estados oficiales, jugadores disponibles o titulares distintos)"
+  },
+  "0022600491": {
+   "model": "CHAMPION",
+   "reason": "V14 y el Champion no usaron la misma informaci\u00f3n (estados oficiales, jugadores disponibles o titulares distintos)"
+  },
+  "0022600492": {
+   "model": "CHAMPION",
+   "reason": "V14 y el Champion no usaron la misma informaci\u00f3n (estados oficiales, jugadores disponibles o titulares distintos)"
+  },
+  "0022600493": {
+   "model": "V14"
+  },
+  "0022600494": {
+   "model": "V14"
+  },
+  "0022600495": {
+   "model": "V14"
+  },
+  "0022600496": {
+   "model": "V14"
+  },
+  "0022600497": {
+   "model": "V14"
+  },
+  "0022600498": {
+   "model": "V14"
+  },
+  "0022600499": {
+   "model": "V14"
+  },
+  "0022600500": {
+   "model": "V14"
+  },
+  "0022600501": {
+   "model": "V14"
+  },
+  "0022600502": {
+   "model": "V14"
+  },
+  "0022600503": {
+   "model": "V14"
+  },
+  "0022600504": {
+   "model": "V14"
+  },
+  "0022600505": {
+   "model": "V14"
+  },
+  "0022600506": {
+   "model": "V14"
+  },
+  "0022600507": {
+   "model": "V14"
+  },
+  "0022600508": {
+   "model": "V14"
+  },
+  "0022600509": {
+   "model": "V14"
+  },
+  "0022600510": {
+   "model": "V14"
+  },
+  "0022600511": {
+   "model": "V14"
+  },
+  "0022600512": {
+   "model": "V14"
+  },
+  "0022600513": {
+   "model": "V14"
+  },
+  "0022600514": {
+   "model": "V14"
+  },
+  "0022600515": {
+   "model": "V14"
+  }
+ },
+ "v17_games": 0,
+ "v14_games": 23,
+ "champion_games": 7
+}

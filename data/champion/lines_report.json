@@ -1,0 +1,204 @@
+{
+ "generated_at": "2027-01-02T20:15:43+00:00",
+ "provider": "the_odds_api",
+ "provider_remaining": {
+  "at": "2027-01-02T16:35:55.965782+00:00",
+  "remaining": 481
+ },
+ "days": {
+  "2026-12-25": {
+   "games": 0,
+   "games_with_pts": 0,
+   "games_with_game_lines": 0,
+   "players_by_market": {},
+   "first_pts_lead_hours": null,
+   "match_rate": null,
+   "books": 0,
+   "credits": {
+    "props": 4
+   },
+   "credits_total": 4
+  },
+  "2026-12-26": {
+   "games": 8,
+   "games_with_pts": 8,
+   "games_with_game_lines": 8,
+   "players_by_market": {
+    "AST": 11,
+    "PTS": 90,
+    "REB": 86
+   },
+   "first_pts_lead_hours": {
+    "min": 9.3,
+    "median": 14.8,
+    "max": 16.2
+   },
+   "match_rate": 0.9942,
+   "books": 9,
+   "credits": {
+    "game_lines": 3,
+    "props": 17
+   },
+   "credits_total": 20
+  },
+  "2026-12-27": {
+   "games": 12,
+   "games_with_pts": 12,
+   "games_with_game_lines": 12,
+   "players_by_market": {
+    "PTS": 121,
+    "REB": 62
+   },
+   "first_pts_lead_hours": {
+    "min": 10.6,
+    "median": 13.6,
+    "max": 20.6
+   },
+   "match_rate": 0.993,
+   "books": 9,
+   "credits": {
+    "game_lines": 3,
+    "props": 14
+   },
+   "credits_total": 17
+  },
+  "2026-12-28": {
+   "games": 4,
+   "games_with_pts": 4,
+   "games_with_game_lines": 4,
+   "players_by_market": {
+    "PTS": 52,
+    "REB": 56
+   },
+   "first_pts_lead_hours": {
+    "min": 13.8,
+    "median": 15.3,
+    "max": 16.8
+   },
+   "match_rate": 1.0,
+   "books": 9,
+   "credits": {
+    "game_lines": 3,
+    "props": 16
+   },
+   "credits_total": 19
+  },
+  "2026-12-29": {
+   "games": 9,
+   "games_with_pts": 9,
+   "games_with_game_lines": 9,
+   "players_by_market": {
+    "PTS": 107,
+    "REB": 60
+   },
+   "first_pts_lead_hours": {
+    "min": 14.1,
+    "median": 23.5,
+    "max": 24.0
+   },
+   "match_rate": 1.0,
+   "books": 9,
+   "credits": {
+    "game_lines": 3,
+    "props": 9
+   },
+   "credits_total": 12
+  },
+  "2026-12-30": {
+   "games": 6,
+   "games_with_pts": 6,
+   "games_with_game_lines": 6,
+   "players_by_market": {
+    "PTS": 60,
+    "REB": 71
+   },
+   "first_pts_lead_hours": {
+    "min": 15.3,
+    "median": 22.6,
+    "max": 23.6
+   },
+   "match_rate": 1.0,
+   "books": 9,
+   "credits": {
+    "game_lines": 3,
+    "props": 15
+   },
+   "credits_total": 18
+  },
+  "2026-12-31": {
+   "games": 9,
+   "games_with_pts": 9,
+   "games_with_game_lines": 9,
+   "players_by_market": {
+    "3PM": 9,
+    "AST": 50,
+    "PRA": 9,
+    "PTS": 113,
+    "REB": 116
+   },
+   "first_pts_lead_hours": {
+    "min": 15.4,
+    "median": 17.4,
+    "max": 23.9
+   },
+   "match_rate": 1.0,
+   "books": 9,
+   "credits": {
+    "game_lines": 3,
+    "props": 34
+   },
+   "credits_total": 37
+  },
+  "2027-01-01": {
+   "games": 6,
+   "games_with_pts": 6,
+   "games_with_game_lines": 5,
+   "players_by_market": {
+    "PTS": 78,
+    "REB": 55
+   },
+   "first_pts_lead_hours": {
+    "min": 1.4,
+    "median": 1.4,
+    "max": 1.4
+   },
+   "match_rate": 0.9914,
+   "books": 9,
+   "credits": {
+    "props": 10,
+    "game_lines": 3
+   },
+   "credits_total": 13
+  },
+  "2027-01-02": {
+   "games": 10,
+   "games_with_pts": 1,
+   "games_with_game_lines": 0,
+   "players_by_market": {
+    "PTS": 14
+   },
+   "first_pts_lead_hours": {
+    "min": 1.4,
+    "median": 1.4,
+    "max": 1.4
+   },
+   "match_rate": 1.0,
+   "books": 6,
+   "credits": {
+    "props": 1
+   },
+   "credits_total": 1
+  },
+  "2027-01-03": {
+   "games": 8,
+   "games_with_pts": 0,
+   "games_with_game_lines": 0,
+   "players_by_market": {},
+   "first_pts_lead_hours": null,
+   "match_rate": null,
+   "books": 0,
+   "credits": {},
+   "credits_total": 0
+  }
+ }
+}

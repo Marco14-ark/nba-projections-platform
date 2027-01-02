@@ -1,0 +1,104 @@
+{
+ "generated_at": "2027-01-02T20:37:41+00:00",
+ "mode": "V18B",
+ "model": "V18B",
+ "stack": "STACK_V18B_ROLE",
+ "label_v17": "V17 experimental \u2014 validaci\u00f3n en curso",
+ "label": "V18-B experimental (prior por rol) \u2014 principal, autorizado; validaci\u00f3n en curso",
+ "label_champion": "Champion (respaldo)",
+ "games": {
+  "0022600486": {
+   "model": "V18B"
+  },
+  "0022600487": {
+   "model": "V18B"
+  },
+  "0022600488": {
+   "model": "V18B"
+  },
+  "0022600489": {
+   "model": "V18B"
+  },
+  "0022600490": {
+   "model": "V18B"
+  },
+  "0022600491": {
+   "model": "V18B"
+  },
+  "0022600492": {
+   "model": "V18B"
+  },
+  "0022600493": {
+   "model": "V18B"
+  },
+  "0022600494": {
+   "model": "V18B"
+  },
+  "0022600495": {
+   "model": "V18B"
+  },
+  "0022600496": {
+   "model": "V18B"
+  },
+  "0022600497": {
+   "model": "V18B"
+  },
+  "0022600498": {
+   "model": "V18B"
+  },
+  "0022600499": {
+   "model": "V18B"
+  },
+  "0022600500": {
+   "model": "V18B"
+  },
+  "0022600501": {
+   "model": "V18B"
+  },
+  "0022600502": {
+   "model": "V18B"
+  },
+  "0022600503": {
+   "model": "V18B"
+  },
+  "0022600504": {
+   "model": "V18B"
+  },
+  "0022600505": {
+   "model": "V18B"
+  },
+  "0022600506": {
+   "model": "V18B"
+  },
+  "0022600507": {
+   "model": "V18B"
+  },
+  "0022600508": {
+   "model": "V18B"
+  },
+  "0022600509": {
+   "model": "V18B"
+  },
+  "0022600510": {
+   "model": "V18B"
+  },
+  "0022600511": {
+   "model": "V18B"
+  },
+  "0022600512": {
+   "model": "V18B"
+  },
+  "0022600513": {
+   "model": "V18B"
+  },
+  "0022600514": {
+   "model": "V18B"
+  },
+  "0022600515": {
+   "model": "V18B"
+  }
+ },
+ "v17_games": 0,
+ "v18b_games": 30,
+ "champion_games": 0
+}
