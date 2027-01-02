@@ -57,5 +57,10 @@ jobs:
             if [ "${n:-0}" -gt 0 ]; then echo "heartbeat not needed: $n cycle(s) already queued or running"; exit 0; fi
             echo "heartbeat: no cycle since the last publication, GitHub skipped the scheduled runs"
           fi
+          # A cycle created at or after the target and still queued or running already covers this window (2027-01-02: the hourly timer
+          # fired 01:20 again 79 s later). A finished one does not count: if the window is still due, it is retried. Unreadable list: fire.
+          since=$(date -u -d "@$(( $(date -d "${{ steps.t.outputs.target }}" +%s) - 5 ))" +%FT%TZ)
+          d=$(gh run list -R "${{ github.repository }}" -w nba-cycle.yml -L 10 --json createdAt,status -q "[.[]|select(.createdAt>=\"$since\" and .status!=\"completed\")]|length") || d=0
+          if [ "${d:-0}" -gt 0 ]; then echo "window already covered: $d cycle(s) live since ${{ steps.t.outputs.target }}"; exit 0; fi
           gh api -X POST "repos/${{ github.repository }}/actions/workflows/nba-cycle.yml/dispatches" -f ref=main
           echo "fired at $(date -u +%FT%TZ) for window target ${{ steps.t.outputs.target }}"

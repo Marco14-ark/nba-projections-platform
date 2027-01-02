@@ -19,6 +19,8 @@ Sin modelos nuevos. V18-B y su calibración no cambian (huella V58 `7913d9c6979b
 3. **Huecos entre ciclos** (385 min el 1-ene). GitHub omite la mayoría de ejecuciones programadas; el temporizador ahora dispara un ciclo 50 min después de la última publicación
    si no hay una ventana cercana (`scripts/ci/next_window.py`).
    Si ya hay un ciclo en cola o en marcha, el latido no pide otro. `nba-cycle` tiene su propia cola: nunca corren dos a la vez ni se cancela uno empezado.
+   Verificado el 2-ene: primer disparo real a las 03:13:17Z, un solo ciclo, ninguno cancelado y 3.620 snapshots previos idénticos.
+   Incidente: a las 01:21Z el temporizador horario volvió a disparar la ventana de las 01:20Z (ciclo redundante, en serie, sin daño). Ahora no dispara si el ciclo de esa ventana sigue vivo.
 
 ## Observado, sin cambiar
 - Al cuadrar los 240 minutos, el exceso se reparte según la incertidumbre de cada uno, y un recién traspasado puede perder casi todos los suyos (Hachimura, 19-dic). Sesgo medio en sus 3 primeros

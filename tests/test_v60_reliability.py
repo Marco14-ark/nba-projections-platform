@@ -105,3 +105,6 @@ def test_runs_never_overlap_and_the_heartbeat_yields_to_a_live_cycle():
         assert f"group: {n}" in t and "cancel-in-progress: false" in t and "cancel-in-progress: true" not in t
     t = wf("window-timer.yml")
     assert "group: window-timer" in t and t.index("heartbeat not needed") < t.index("nba-cycle.yml/dispatches")
+    # the same window is not fired twice while its cycle is live; a finished cycle does not block a retry
+    assert t.index("heartbeat not needed") < t.index("window already covered") < t.index("nba-cycle.yml/dispatches")
+    assert '.status!=\\"completed\\")]|length") || d=0' in t
