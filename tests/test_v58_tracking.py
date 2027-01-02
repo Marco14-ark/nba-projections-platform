@@ -59,3 +59,15 @@ def test_means_distributions_and_over_under_are_reported_apart():
         assert r["means"]["ESTRELLA"]["PTS"]["n"] == 200 and abs(r["means"]["ALL"]["PTS"]["bias"]) < 1
         assert r["over_under"]["ALL"]["all"]["n"] == 400 and r["over_under"]["ALL"]["current"]["n"] == 300
     assert T.quotes(o)["status"] == "INSUFFICIENT_DATA"
+
+
+def test_new_team_counts_games_with_the_new_team_and_shows_who_was_not_projected():
+    T = _t()
+    L = pd.DataFrame([(f"00226{i:05d}", "P1", 1 if i < 12 else 2, f"2026-11-{i + 1:02d}", 1, 30.0 if i < 12 else 10.0) for i in range(22)]
+                     + [("0012600001", "P2", 1, "2026-10-01", 1, 30.0), ("0022600001", "P2", 2, "2026-11-02", 1, 30.0)],
+                     columns=["game_id", "player_id", "team_id", "game_date_et", "played", "minutes"])
+    m = T.moves(L)
+    assert len(m) == 8 and m["0022600012", "P1"] == (0, 30.0) and m["0022600019", "P1"] == (7, 30.0)      # preseason is not a move
+    q = pd.DataFrame({"g": ["a", "b"], "pid": "P1", "v58": True, "grp": "REGULAR_GAMES_1_3", "lineup": "CONFIRMED_STARTER", "mk": "MIN", "y": [30.0, 30.0], "m": [20.0, np.nan]})
+    r = T.new_team(q)["REGULAR_GAMES_1_3"]["MIN"]["ALL"]
+    assert (r["n"], r["not_projected"], r["bias"]) == (1, 1, -10.0) and "bias_ci95" not in r
