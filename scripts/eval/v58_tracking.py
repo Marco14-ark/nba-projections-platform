@@ -21,7 +21,7 @@ the calibration, MIN_QUOTES props of MIN_GAMES_Q games). After that a market IMP
                   only quotes captured at most CURRENT_MIN minutes before tip
   opportunities   bias and MAE of field goal and three-point attempts (free throw attempts have no stored distribution)
   key_absence     bias and MAE of the teammates who played, by the most important regular the snapshot had out
-  new_team        minutes and points of players who changed team in season, in games 1-3 and 4-8 with the new one, apart for those who
+  new_team        minutes, points, PRA, rebounds, assists, FGA and 3PA (FTA has no stored distribution) of players who changed team in season, in games 1-3 and 4-8 with the new one, apart for those who
                   averaged at least MOVED_MIN minutes over their last 10 games before the move, and by whether the five was confirmed.
                   Does not need a Champion projection. Interval by player, from 10 players on (fixed 2027-01-02)"""
 import json, os, sqlite3, sys
@@ -129,9 +129,9 @@ def new_team_rows(V, L, five):
         r = real.loc[(g, pid)]
         lineup = "CONFIRMED_STARTER" if pid in st else "CONFIRMED_BENCH" if both else "NOT_CONFIRMED"
         grp = ("REGULAR" if before >= MOVED_MIN else "OTHER") + ("_GAMES_1_3" if k < 3 else "_GAMES_4_8")
-        for mk in ("MIN", "PTS"):
+        for mk in MK + OPP:
             x = a.get((pid, mk))
-            y = float(r.minutes if mk == "MIN" else r.pts)
+            y = float(r.minutes if mk == "MIN" else sum(r[k] for k in COL[mk]))
             m = np.nan if x is None else x[0] if mk == "MIN" else score(x[1], x[2], y)[0]
             out.append((g, pid, v58, grp, lineup, mk, y, m))
     return pd.DataFrame(out, columns=["g", "pid", "v58", "grp", "lineup", "mk", "y", "m"])
